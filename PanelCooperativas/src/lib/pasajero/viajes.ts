@@ -157,6 +157,7 @@ async function leerCiudadesConSalidas(): Promise<CiudadesConSalidas> {
       .eq("rutas.activa", true)
       .gt("rutas.precio_pasaje", 0)
       .eq("cooperativas.estado", "ACTIVA")
+      .eq("cooperativas.es_prueba", false)
       .gt("fecha_hora_salida", new Date().toISOString())
       .limit(2000);
     if (error) {
@@ -202,6 +203,7 @@ async function leerViajes(origen: string, destino: string, fecha: string): Promi
       .eq("rutas.activa", true)
       .gt("rutas.precio_pasaje", 0)
       .eq("cooperativas.estado", "ACTIVA")
+      .eq("cooperativas.es_prueba", false)
       // Hoy: solo las que aún no salieron.
       .gt("fecha_hora_salida", desde > ahora ? desde : ahora)
       .lte("fecha_hora_salida", hasta)
@@ -235,6 +237,7 @@ async function leerDias(origen: string, destino: string, desde: string, dias: nu
       .eq("rutas.activa", true)
       .gt("rutas.precio_pasaje", 0)
       .eq("cooperativas.estado", "ACTIVA")
+      .eq("cooperativas.es_prueba", false)
       .gt("fecha_hora_salida", inicio > ahora ? inicio : ahora)
       .lte("fecha_hora_salida", fin)
       .order("fecha_hora_salida", { ascending: true })
@@ -276,6 +279,7 @@ async function leerProximas(limite: number, origen: string): Promise<ViajeResume
       .eq("rutas.activa", true)
       .gt("rutas.precio_pasaje", 0)
       .eq("cooperativas.estado", "ACTIVA")
+      .eq("cooperativas.es_prueba", false)
       .gt("fecha_hora_salida", new Date().toISOString());
     if (origen) consulta = consulta.eq("rutas.ciudad_origen", origen);
     const { data, error } = await consulta.order("fecha_hora_salida", { ascending: true }).limit(limite);
@@ -302,6 +306,8 @@ async function leerViaje(id: string): Promise<ViajePublico | null> {
          cooperativas!inner ( id, estado, nombre, calificacion_promedio, logo_url )`
       )
       .eq("id", id)
+      // Una cooperativa de prueba no existe para la web pública (ni por enlace directo).
+      .eq("cooperativas.es_prueba", false)
       .maybeSingle();
     if (error) {
       console.error("No se pudo leer el viaje:", error.message);

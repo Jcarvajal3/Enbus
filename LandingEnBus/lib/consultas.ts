@@ -333,6 +333,7 @@ export async function origenesConDestinos(): Promise<OrigenConDestinos[]> {
         .select("cooperativa_id, ciudad_origen, ciudad_destino, cooperativas!inner(estado)")
         .eq("activa", true)
         .eq("cooperativas.estado", "ACTIVA")
+        .eq("cooperativas.es_prueba", false)
         .order("id")
         .range(desde, desde + PAGINA_RUTAS - 1);
       if (errorRutas) {

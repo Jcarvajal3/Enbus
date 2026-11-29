@@ -26,6 +26,7 @@ async function leerRutas(): Promise<RutasEnvio> {
       .select("ciudad_origen, estado_origen, ciudad_destino, estado_destino, cooperativas!inner ( estado )")
       .eq("activa", true)
       .eq("cooperativas.estado", "ACTIVA")
+      .eq("cooperativas.es_prueba", false)
       .limit(5000);
     if (error) {
       console.error("No se pudieron leer las rutas de envío:", error.message);
