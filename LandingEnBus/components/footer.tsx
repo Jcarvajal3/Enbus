@@ -26,7 +26,7 @@ export function Footer({ secciones = {} }: FooterProps) {
 
   const cooperativas = [
     { label: "Registra tu cooperativa", href: "/registro-cooperativa" },
-    ...(portal ? [{ label: "Entrar al panel", href: `${portal}/cooperativas/login` }] : []),
+    ...(portal ? [{ label: "Entrar al panel", href: `${portal}/ingresar` }] : []),
   ]
 
   const legales = [

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Buildings } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { limpiarBorradoresLocales } from "@/lib/borradores";
 import { createClient } from "@/lib/supabase/client";
@@ -11,8 +12,9 @@ import { TarjetaAuth } from "./tarjeta-auth";
 import estilos from "./auth.module.css";
 
 /**
- * Una cuenta del panel de cooperativas no compra aquí. Explica y ofrece cerrar la sesión
- * (solo en este navegador) para entrar con una cuenta de pasajero. No redirige a nadie.
+ * Una cuenta del panel no compra aquí. Explica y ofrece ir a su panel (/ingresar sin
+ * motivo la lleva por el rol) o cerrar la sesión (solo en este navegador) para entrar con
+ * una cuenta de pasajero. No redirige sola.
  */
 export function AvisoCuentaPanel({ correo }: { correo: string | null }) {
   const router = useRouter();
@@ -32,7 +34,7 @@ export function AvisoCuentaPanel({ correo }: { correo: string | null }) {
   };
 
   return (
-    <TarjetaAuth titulo="Esta cuenta es del panel de cooperativas">
+    <TarjetaAuth titulo="Esta cuenta no es de pasajero">
       <div className={estilos.estado}>
         <span className="s-icono s-icono--sol">
           <Buildings aria-hidden />
@@ -48,10 +50,22 @@ export function AvisoCuentaPanel({ correo }: { correo: string | null }) {
           )}
         </p>
       </div>
-      <Button size="lg" className="w-full" onClick={cerrar} disabled={saliendo} aria-busy={saliendo || undefined}>
-        {saliendo && <Spinner size="sm" aria-hidden />}
-        Cerrar sesión
-      </Button>
+      <div className="flex flex-col gap-2">
+        <Link href="/ingresar" className={buttonVariants({ size: "lg", className: "w-full" })}>
+          Ir a mi panel
+        </Link>
+        <Button
+          variant="outline"
+          size="lg"
+          className="w-full"
+          onClick={cerrar}
+          disabled={saliendo}
+          aria-busy={saliendo || undefined}
+        >
+          {saliendo && <Spinner size="sm" aria-hidden />}
+          Cerrar sesión
+        </Button>
+      </div>
     </TarjetaAuth>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { CheckCircle, WarningCircle } from "@phosphor-icons/react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -19,7 +18,6 @@ import { TarjetaAuth } from "./tarjeta-auth";
 type Estado = "revisando" | "vencido" | "formulario" | "listo";
 
 export function FormularioRestablecer() {
-  const router = useRouter();
   const [supabase] = useState(() => createClient());
   const [estado, setEstado] = useState<Estado>("revisando");
   const [clave, setClave] = useState("");
@@ -63,11 +61,9 @@ export function FormularioRestablecer() {
       const { error: authError } = await supabase.auth.updateUser({ password: clave });
       if (authError) throw authError;
       setEstado("listo");
-      // Un momento para leer el aviso antes de entrar.
-      setTimeout(() => {
-        router.replace(RUTAS_PASAJERO.cuenta);
-        router.refresh();
-      }, 1800);
+      // Un momento para leer el aviso antes de entrar. /ingresar (con la sesión ya abierta)
+      // lleva a cada cuenta a su zona: pasajero, panel de la cooperativa o admin.
+      setTimeout(() => window.location.assign(RUTAS_PASAJERO.ingresar), 1800);
     } catch (err) {
       setError(humanizeError(err, "guardar la contraseña"));
     } finally {
@@ -108,7 +104,7 @@ export function FormularioRestablecer() {
         <Alert variant="success" role="status">
           <CheckCircle weight="fill" aria-hidden />
           <AlertTitle>Contraseña guardada</AlertTitle>
-          <AlertDescription>Te estamos llevando a tu cuenta…</AlertDescription>
+          <AlertDescription>Ya puedes entrar con ella. Te estamos llevando…</AlertDescription>
         </Alert>
       )}
 

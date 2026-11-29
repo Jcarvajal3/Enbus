@@ -1,12 +1,13 @@
-import { nextSeguro, RUTAS_PASAJERO } from "@/lib/pasajero/rutas";
+import { rutaInterna, RUTAS_PASAJERO } from "@/lib/pasajero/rutas";
 
 /**
  * URL absoluta del callback de Supabase Auth (solo en el navegador). `next` va codificado:
  * GoTrue rechaza `/` sin codificar cuando la Redirect URL no termina en wildcard.
+ * `next` puede ser de cualquier zona: /ingresar solo lo sigue si es de la cuenta.
  */
 export function urlCallback(next?: string | null): string {
   const url = new URL(RUTAS_PASAJERO.authCallback, window.location.origin);
-  const seguro = nextSeguro(next);
+  const seguro = rutaInterna(next);
   if (seguro) url.searchParams.set("next", seguro);
   return url.toString();
 }

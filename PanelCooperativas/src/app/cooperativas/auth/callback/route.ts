@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolverOrigenPublico } from "@/lib/auth/origen-publico";
+import { RUTAS_PASAJERO, urlIngresar } from "@/lib/pasajero/rutas";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 /**
@@ -20,22 +21,23 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const rawNext = searchParams.get("next");
 
-  // Flujo de recuperación de contraseña por correo
+  // Enlaces de recuperación enviados antes del login único: la contraseña nueva se
+  // elige ahora en /restablecer-clave (la de todas las cuentas).
   if (rawNext?.startsWith("/cooperativas/restablecer")) {
-    const next = sanitizeNext(rawNext, "/cooperativas/restablecer");
     if (code) {
       const supabase = await createClient();
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (!error) {
-        return NextResponse.redirect(`${origin}${next}`);
+        return NextResponse.redirect(`${origin}${RUTAS_PASAJERO.restablecerClave}`);
       }
     }
-    return NextResponse.redirect(`${origin}/cooperativas/login?error=auth-callback-failed`);
+    return NextResponse.redirect(`${origin}${RUTAS_PASAJERO.recuperarClave}?error=enlace`);
   }
 
-  // Flujos OAuth (registro o login con Google)
+  // Google desde el registro de cooperativas (aquí se asigna el rol de administrador).
+  // Un login con Google que empezó en el login viejo del panel sigue en /ingresar.
   const esRegistro = rawNext?.startsWith("/cooperativas/registro") ?? false;
-  const falloOAuthUrl = `${origin}${esRegistro ? "/cooperativas/registro?error=google" : "/cooperativas/login?error=google"}`;
+  const falloOAuthUrl = `${origin}${esRegistro ? "/cooperativas/registro?error=google" : `${RUTAS_PASAJERO.ingresar}?error=google`}`;
 
   if (!code) {
     return NextResponse.redirect(falloOAuthUrl);
@@ -46,6 +48,8 @@ export async function GET(request: Request) {
   if (error || !data.session) {
     return NextResponse.redirect(falloOAuthUrl);
   }
+
+  if (!esRegistro) return NextResponse.redirect(`${origin}${urlIngresar(rawNext)}`);
 
   const admin = createAdminClient();
   const { data: profile, error: profileError } = await admin
@@ -62,7 +66,7 @@ export async function GET(request: Request) {
 
   if (profile?.eliminada_at) {
     await supabase.auth.signOut({ scope: "local" });
-    return NextResponse.redirect(`${origin}/cooperativas/login?motivo=sin-acceso`);
+    return NextResponse.redirect(`${origin}${RUTAS_PASAJERO.ingresar}?motivo=sin-acceso`);
   }
 
   if (profile?.role === "super_admin") {
@@ -73,7 +77,6 @@ export async function GET(request: Request) {
     const candidato = sanitizeNext(rawNext, "/cooperativas/dashboard");
     const destino =
       candidato.startsWith("/cooperativas/registro") ||
-      candidato.startsWith("/cooperativas/login") ||
       candidato.startsWith("/cooperativas/auth")
         ? "/cooperativas/dashboard"
         : candidato;
@@ -110,5 +113,5 @@ export async function GET(request: Request) {
   }
 
   await supabase.auth.signOut({ scope: "local" });
-  return NextResponse.redirect(`${origin}/cooperativas/login?motivo=sin-acceso`);
+  return NextResponse.redirect(`${origin}${RUTAS_PASAJERO.ingresar}?motivo=sin-acceso`);
 }

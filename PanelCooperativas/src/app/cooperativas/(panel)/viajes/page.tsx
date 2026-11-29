@@ -32,7 +32,7 @@ export default async function ViajesPage({
   searchParams: Promise<{ [clave: string]: string | string[] | undefined }>;
 }) {
   const user = await getUserProfile();
-  if (!user) redirect("/cooperativas/login");
+  if (!user) redirect("/ingresar");
 
   const sp = await searchParams;
   const fechaParam = primero(sp.fecha) ?? "";

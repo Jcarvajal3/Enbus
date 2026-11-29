@@ -152,7 +152,7 @@ function ReenviarInvitacion({ panel }: { panel: string | null }) {
               {errorGeneral}
             </p>
             {state.cuentaCreada && panel && (
-              <a href={`${panel}/cooperativas/login`} className={`w-fit rounded-sm font-medium text-info-text underline underline-offset-4 ${FOCO}`}>
+              <a href={`${panel}/ingresar`} className={`w-fit rounded-sm font-medium text-info-text underline underline-offset-4 ${FOCO}`}>
                 Iniciar sesión en el panel
               </a>
             )}
@@ -212,7 +212,7 @@ export function RegistroCooperativa() {
               </a>
               <p className="text-sm text-muted-foreground">
                 ¿Ya tienes cuenta?{" "}
-                <a href={`${panel}/cooperativas/login`} className={`rounded-sm font-medium text-info-text underline underline-offset-4 ${FOCO}`}>
+                <a href={`${panel}/ingresar`} className={`rounded-sm font-medium text-info-text underline underline-offset-4 ${FOCO}`}>
                   Inicia sesión
                 </a>
               </p>

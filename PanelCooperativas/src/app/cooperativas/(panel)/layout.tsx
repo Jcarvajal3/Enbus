@@ -15,16 +15,18 @@ export default async function PanelLayout({
   const [user, tasa, almacen] = await Promise.all([getUserProfile(), obtenerTasaBCV(), cookies()]);
 
   // PN-01: sin perfil, con un rol que no es del panel o sin cooperativa_id (invariante
-  // de diseño): al login con el motivo, que cierra la sesión y lo explica. Ni el proxy
-  // ni el login redirigen de vuelta aquí a una cuenta sin acceso (antes eso era un
-  // bucle de redirecciones). El super_admin va a su panel.
-  if (!user) redirect("/cooperativas/login?motivo=sin-acceso");
+  // de diseño): al login único con el motivo, que cierra la sesión y lo explica. Ni el
+  // proxy ni /ingresar redirigen de vuelta aquí a una cuenta sin acceso (antes eso era un
+  // bucle de redirecciones). El super_admin va a su panel y el pasajero a su cuenta
+  // (/ingresar sin motivo lo lleva por el rol, sin cerrarle la sesión).
+  if (!user) redirect("/ingresar?motivo=sin-acceso");
   if (user.role === "super_admin") redirect(INICIO_ADMIN);
   if (user.role === "admin_cooperativa" && !user.cooperativa_id) {
     redirect("/cooperativas/registro");
   }
+  if (String(user.role) === "user") redirect("/ingresar");
   if ((user.role !== "admin_cooperativa" && user.role !== "taquillero") || !user.cooperativa_id) {
-    redirect("/cooperativas/login?motivo=sin-acceso");
+    redirect("/ingresar?motivo=sin-acceso");
   }
 
   // Menú: el último estado elegido (cookie del sidebar); sin cookie decide el ancho (< 1280 px plegado).

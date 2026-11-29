@@ -90,7 +90,7 @@ export function Navbar({ secciones = {} }: NavbarProps) {
           </a>
           {portal && (
             <a
-              href={`${portal}/cooperativas/login`}
+              href={`${portal}/ingresar`}
               className={cn(buttonVariants({ variant: "outline" }), FOCO)}
             >
               Entrar al panel
@@ -141,7 +141,7 @@ export function Navbar({ secciones = {} }: NavbarProps) {
               </a>
               {portal && (
                 <a
-                  href={`${portal}/cooperativas/login`}
+                  href={`${portal}/ingresar`}
                   className={cn(buttonVariants({ size: "lg" }), FOCO)}
                   onClick={() => setOpen(false)}
                 >

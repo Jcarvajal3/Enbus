@@ -567,7 +567,7 @@ export function AppSidebar() {
       <SidebarFooter className="p-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <MenuUsuario nombre={user.nombre_completo} rol={etiquetaRol(user.role)} login="/cooperativas/login" />
+            <MenuUsuario nombre={user.nombre_completo} rol={etiquetaRol(user.role)} login="/ingresar" />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

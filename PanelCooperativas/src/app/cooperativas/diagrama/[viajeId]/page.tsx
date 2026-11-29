@@ -11,7 +11,7 @@ export const metadata = { title: "Asientos del viaje" };
 export default async function DiagramaPantallaPage({ params }: { params: Promise<{ viajeId: string }> }) {
   const { viajeId } = await params;
   const user = await getUserProfile();
-  if (!user) redirect("/cooperativas/login");
+  if (!user) redirect("/ingresar");
   if ((user.role !== "admin_cooperativa" && user.role !== "taquillero") || !user.cooperativa_id) notFound();
 
   const supabase = await createClient();

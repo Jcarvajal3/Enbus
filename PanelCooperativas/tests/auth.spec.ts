@@ -1,12 +1,10 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Flujo de Autenticación y Recuperación (F-03)", () => {
-  test("debe cargar la página de login y mostrar todos los elementos clave", async ({ page }) => {
-    await page.goto("/cooperativas/login");
+test.describe("Login único y recuperación (F-03)", () => {
+  test("debe cargar el login único y mostrar todos los elementos clave", async ({ page }) => {
+    await page.goto("/ingresar");
 
-    // Verificar que el título principal de la sección y del formulario están presentes
-    await expect(page.getByText("Panel de cooperativas")).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: "Iniciar sesión" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Ingresa a tu cuenta" })).toBeVisible();
 
     const emailInput = page.getByLabel("Correo", { exact: true });
     await expect(emailInput).toBeVisible();
@@ -21,84 +19,60 @@ test.describe("Flujo de Autenticación y Recuperación (F-03)", () => {
     await expect(submitBtn).toBeVisible();
     await expect(submitBtn).toHaveAttribute("type", "submit");
 
-    const googleBtn = page.getByRole("button", { name: "Continuar con Google", exact: true });
-    await expect(googleBtn).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continuar con Google", exact: true })).toBeVisible();
 
-    const registroLink = page.getByRole("link", { name: "Registra tu cooperativa" });
+    const registroLink = page.getByRole("link", { name: "Regístrala" });
     await expect(registroLink).toBeVisible();
     await expect(registroLink).toHaveAttribute("href", "/cooperativas/registro");
   });
 
-  test("debe validar credenciales vacías en el login", async ({ page }) => {
+  test("los logins viejos del panel y del admin llevan al login único", async ({ page }) => {
     await page.goto("/cooperativas/login");
-
-    const submitBtn = page.getByRole("button", { name: "Entrar", exact: true });
-    await submitBtn.click();
-
-    // Validación HTML5: los campos requeridos impiden enviar el formulario vacío
-    const emailInput = page.getByLabel("Correo", { exact: true });
-    const isRequired = await emailInput.evaluate((el: HTMLInputElement) => el.required);
-    expect(isRequired).toBe(true);
-    await expect(page).toHaveURL("/cooperativas/login");
+    await expect(page).toHaveURL("/ingresar");
+    await page.goto("/admin/login");
+    await expect(page).toHaveURL("/ingresar");
+    await page.goto("/cooperativas/recuperar");
+    await expect(page).toHaveURL("/recuperar-clave");
   });
 
   test("debe navegar al flujo de recuperación de contraseña", async ({ page }) => {
-    await page.goto("/cooperativas/login");
+    await page.goto("/ingresar");
 
-    const recoverLink = page.getByRole("link", { name: "¿Olvidaste tu contraseña?" });
-    await expect(recoverLink).toBeVisible();
-    await recoverLink.click();
+    await page.getByRole("link", { name: "¿La olvidaste?" }).click();
+    await expect(page).toHaveURL("/recuperar-clave");
+    await expect(page.getByRole("heading", { level: 1, name: "Recupera tu contraseña" })).toBeVisible();
+    await expect(page.getByLabel("Correo", { exact: true })).toHaveAttribute("placeholder", "Ej. tu@correo.com");
 
-    await expect(page).toHaveURL("/cooperativas/recuperar");
-
-    await expect(page.getByRole("heading", { level: 1, name: "Recuperar contraseña" })).toBeVisible();
-
-    const emailInput = page.getByLabel("Correo", { exact: true });
-    await expect(emailInput).toBeVisible();
-    await expect(emailInput).toHaveAttribute("placeholder", "Ej. tu@correo.com");
-
-    const backLink = page.getByRole("link", { name: "Volver a iniciar sesión" });
-    await expect(backLink).toBeVisible();
-    await backLink.click();
-
-    await expect(page).toHaveURL("/cooperativas/login");
+    await page.getByRole("link", { name: "Volver a ingresar" }).click();
+    await expect(page).toHaveURL("/ingresar");
   });
 
   test("debe validar la página de restablecer contraseña sin token", async ({ page }) => {
-    // Si se accede directamente a /cooperativas/restablecer sin token o sesión activa
-    await page.goto("/cooperativas/restablecer");
+    await page.goto("/restablecer-clave");
 
-    await expect(page.getByRole("heading", { level: 1, name: "Nueva contraseña" })).toBeVisible();
-
-    // Debe decir que el enlace no sirve y ofrecer pedir otro
-    const errorAlert = page.locator("[data-slot='alert-title']");
-    await expect(errorAlert).toBeVisible();
-    await expect(errorAlert).toContainText("El enlace venció o ya se usó");
-
+    await expect(page.locator("[data-slot='alert-title']")).toContainText("El enlace venció o ya se usó");
     const otroEnlace = page.getByRole("link", { name: "Pedir otro enlace" });
-    await expect(otroEnlace).toBeVisible();
-    await expect(otroEnlace).toHaveAttribute("href", "/cooperativas/recuperar");
-    await otroEnlace.click();
-
-    await expect(page).toHaveURL("/cooperativas/recuperar");
+    await expect(otroEnlace).toHaveAttribute("href", "/recuperar-clave");
   });
 
-  test("sin sesión, el panel lleva al login (sin bucle de redirecciones)", async ({ page }) => {
+  test("sin sesión, el panel y el admin llevan al login único con el destino (sin bucle)", async ({ page }) => {
     const respuesta = await page.goto("/cooperativas/dashboard");
     expect(respuesta?.ok()).toBe(true);
-    await expect(page).toHaveURL("/cooperativas/login");
+    await expect(page).toHaveURL("/ingresar?next=%2Fcooperativas%2Fdashboard");
     await expect(page.getByLabel("Correo", { exact: true })).toBeVisible();
+
+    await page.goto("/admin/dashboard");
+    await expect(page).toHaveURL("/ingresar?next=%2Fadmin%2Fdashboard");
   });
 
-  test("el login explica cuando la cuenta no tiene acceso al panel", async ({ page }) => {
-    await page.goto("/cooperativas/login?error=sin-acceso");
+  test("el login explica cuando la cuenta no tiene acceso", async ({ page }) => {
+    await page.goto("/ingresar?motivo=sin-acceso");
     await expect(page.locator("[data-slot='alert-title']")).toContainText("Esta cuenta no tiene acceso");
-    await expect(page.locator("[data-slot='alert-description']")).toContainText("No pudimos abrir el panel");
     await expect(page.getByLabel("Correo", { exact: true })).toBeVisible();
   });
 
   test("el login muestra aviso cuando falla el acceso con Google", async ({ page }) => {
-    await page.goto("/cooperativas/login?error=google");
+    await page.goto("/ingresar?error=google");
     await expect(page.locator("[data-slot='alert-title']")).toContainText("No pudiste entrar con Google");
     await expect(page.locator("[data-slot='alert-description']")).toContainText(
       "Intenta de nuevo o usa tu correo y contraseña."
@@ -137,7 +111,7 @@ test.describe("Registro de Cooperativa (Paso 1 de 2)", () => {
 
     const loginLink = page.getByRole("link", { name: "Inicia sesión" });
     await expect(loginLink).toBeVisible();
-    await expect(loginLink).toHaveAttribute("href", "/cooperativas/login");
+    await expect(loginLink).toHaveAttribute("href", "/ingresar");
   });
 
   test("debe validar en cliente los campos del paso 1 sin avanzar al paso 2", async ({ page }) => {

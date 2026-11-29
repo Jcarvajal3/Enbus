@@ -82,7 +82,7 @@ export default function InvitePage() {
   if (estado.tipo === "invalida") {
     return (
       <AuthLayout zona="cooperativas" titulo="Esta invitación ya no sirve" descripcion={estado.mensaje}>
-        <Link href="/cooperativas/login" className={buttonVariants({ size: "lg", className: "w-full" })}>
+        <Link href="/ingresar" className={buttonVariants({ size: "lg", className: "w-full" })}>
           Ir a iniciar sesión
         </Link>
       </AuthLayout>

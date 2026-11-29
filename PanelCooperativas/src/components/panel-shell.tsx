@@ -136,7 +136,7 @@ function CabeceraMovilPanel({ headerExtra }: { headerExtra?: React.ReactNode }) 
       extra={headerExtra}
       nombre={user.nombre_completo}
       rol={etiquetaRol(user.role)}
-      login="/cooperativas/login"
+      login="/ingresar"
     />
   );
 }

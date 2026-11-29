@@ -12,18 +12,11 @@ import { PREFIJOS_CON_SESION, urlIngresar } from "@/lib/pasajero/rutas";
 // el perfil; los layouts mandan a quien no tiene acceso al login con `?motivo=…`, y el
 // login cierra la sesión y explica el motivo.
 
-/** Rutas del panel de cooperativas que se ven sin sesión. */
-const PUBLICAS_COOPERATIVAS = [
-  "/cooperativas/login",
-  "/cooperativas/registro",
-  "/cooperativas/invite",
-  "/cooperativas/recuperar",
-  "/cooperativas/restablecer",
-  "/cooperativas/auth/callback",
-];
-
-/** Rutas del super admin que se ven sin sesión. */
-const PUBLICAS_ADMIN = ["/admin/login", "/admin/auth/callback"];
+/**
+ * Rutas del panel de cooperativas que se ven sin sesión. El login, recuperar y restablecer
+ * son ahora los del login único (/ingresar…); sus URL viejas redirigen en next.config.
+ */
+const PUBLICAS_COOPERATIVAS = ["/cooperativas/registro", "/cooperativas/invite", "/cooperativas/auth/callback"];
 
 /** Mismas secciones que `exigirRolPanel(["admin_cooperativa"])` protege en sus páginas. */
 const SOLO_ADMIN_COOPERATIVA = ["/cooperativas/rutas", "/cooperativas/tarifas", "/cooperativas/buses", "/cooperativas/empleados", "/cooperativas/configuracion"];
@@ -93,8 +86,8 @@ export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
   if (dentroDe(pathname, "/admin")) {
-    const publica = PUBLICAS_ADMIN.some((p) => dentroDe(pathname, p));
-    if (!autenticado && !publica) return redirigir(request, supabaseResponse, "/admin/login");
+    // Sin sesión, al login único; tras entrar vuelve aquí si la cuenta es de super admin.
+    if (!autenticado) return redirigirAIngresar(request, supabaseResponse);
   } else if (dentroDe(pathname, "/cooperativas")) {
     // "/cooperativas" EXACTO es la página pública para captar cooperativas (app/(sitio)/cooperativas);
     // sus subrutas siguen siendo el panel y exigen sesión salvo las de PUBLICAS_COOPERATIVAS.
@@ -102,7 +95,7 @@ export async function updateSession(request: NextRequest) {
       pathname === "/cooperativas" ||
       pathname === "/cooperativas/" ||
       PUBLICAS_COOPERATIVAS.some((p) => dentroDe(pathname, p));
-    if (!autenticado && !publica) return redirigir(request, supabaseResponse, "/cooperativas/login");
+    if (!autenticado && !publica) return redirigirAIngresar(request, supabaseResponse);
 
     // Secciones solo del administrador de la cooperativa: el taquillero que llega por URL
     // vuelve al inicio antes de renderizar (redirigir durante el render con el shell ya

@@ -31,7 +31,8 @@ export const RUTAS_SITIO = {
 /** Rutas del panel que se anuncian en el sitio. */
 export const RUTAS_PANEL = {
   registro: "/cooperativas/registro",
-  login: "/cooperativas/login",
+  /** Login único (pasajeros, cooperativas y admin). */
+  login: "/ingresar",
 } as const;
 
 /** Correo de soporte ("soporte@enbus.com.ve"), o null si no está configurado o no es válido. */

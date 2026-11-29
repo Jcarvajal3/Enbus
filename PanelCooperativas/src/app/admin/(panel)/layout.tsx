@@ -18,17 +18,19 @@ export default async function AdminPanelLayout({
   const [acceso, tasa, almacen] = await Promise.all([verificarSuperAdmin(), obtenerTasaBCV(), cookies()]);
 
   if (acceso.estado === "sin_sesion") {
-    redirect("/admin/login");
+    redirect("/ingresar");
   }
   // Con sesión pero sin rol de super admin (PN-01, sin bucles): un empleado de
-  // cooperativa va a su inicio; cualquier otro caso, al login con `motivo`, que cierra
-  // la sesión y lo explica (ni el proxy ni el login del admin redirigen de vuelta aquí).
+  // cooperativa va a su inicio y un pasajero a su cuenta (por /ingresar, que decide por
+  // el rol); cualquier otro caso, al login único con `motivo`, que cierra la sesión y lo
+  // explica (ni el proxy ni /ingresar redirigen de vuelta aquí).
   if (acceso.estado === "sin_permiso") {
     const user = await getUserProfile();
     if (user && (user.role === "admin_cooperativa" || user.role === "taquillero") && user.cooperativa_id) {
       redirect(INICIO);
     }
-    redirect("/admin/login?motivo=sin-acceso");
+    if (user && String(user.role) === "user") redirect("/ingresar");
+    redirect("/ingresar?motivo=sin-acceso");
   }
 
   const user: UserProfile = {

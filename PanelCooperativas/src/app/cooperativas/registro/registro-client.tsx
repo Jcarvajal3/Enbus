@@ -325,7 +325,7 @@ export default function RegistroCooperativaClient({
         !enOnboarding ? (
           <>
             ¿Ya tienes cuenta?{" "}
-            <Link href="/cooperativas/login" className={ENLACE}>
+            <Link href="/ingresar" className={ENLACE}>
               Inicia sesión
             </Link>
           </>
@@ -343,7 +343,7 @@ export default function RegistroCooperativaClient({
                 {alertaPaso1.conLogin && (
                   <>
                     {" "}
-                    <Link href="/cooperativas/login" className="font-medium underline underline-offset-4">
+                    <Link href="/ingresar" className="font-medium underline underline-offset-4">
                       Ir a iniciar sesión
                     </Link>
                   </>
@@ -384,7 +384,7 @@ export default function RegistroCooperativaClient({
                     {esCorreoDuplicado && (
                       <>
                         {" "}
-                        <Link href="/cooperativas/login" className="font-medium underline underline-offset-4">
+                        <Link href="/ingresar" className="font-medium underline underline-offset-4">
                           Iniciar sesión
                         </Link>
                       </>
@@ -497,7 +497,7 @@ export default function RegistroCooperativaClient({
                 {stateOnboarding?.success && (
                   <>
                     {" "}
-                    <Link href="/cooperativas/login" className="font-medium underline underline-offset-4">
+                    <Link href="/ingresar" className="font-medium underline underline-offset-4">
                       Ir a iniciar sesión
                     </Link>
                   </>

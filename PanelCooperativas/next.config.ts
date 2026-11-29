@@ -18,6 +18,18 @@ const nextConfig: NextConfig = {
       "class-variance-authority",
     ],
   },
+  // Login único (/ingresar): las pantallas de acceso viejas del panel y del admin quedan
+  // como redirecciones (marcadores, PWA instaladas y correos ya enviados). La query pasa
+  // tal cual (`?motivo=`, `?error=`, `?code=` del callback de Google).
+  async redirects() {
+    return [
+      { source: "/cooperativas/login", destination: "/ingresar", permanent: true },
+      { source: "/admin/login", destination: "/ingresar", permanent: true },
+      { source: "/cooperativas/recuperar", destination: "/recuperar-clave", permanent: true },
+      { source: "/cooperativas/restablecer", destination: "/restablecer-clave", permanent: true },
+      { source: "/admin/auth/callback", destination: "/auth/callback", permanent: true },
+    ];
+  },
   // Strip console.log in production for smaller bundles
   compiler: {
     removeConsole:

@@ -14,12 +14,13 @@
 
 // Subir la versión cuando cambien iconos u otros estáticos sin hash (Cache-First):
 // al activarse, el SW borra las cachés anteriores. v3 = marca EB (fase 5). v4 = notificaciones push.
-const CACHE_VERSION = "v4";
+// v5 = login único (/ingresar).
+const CACHE_VERSION = "v5";
 const CACHE_NAME = `enbus-panel-${CACHE_VERSION}`;
 
 /** Shell mínimo que garantiza que la app carga aunque no haya red */
 const PRECACHE_URLS = [
-  "/cooperativas/login",
+  "/ingresar",
 ];
 
 // ─── Install ──────────────────────────────────────────────────────────────────

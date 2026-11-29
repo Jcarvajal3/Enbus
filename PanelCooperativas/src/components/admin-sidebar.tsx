@@ -52,7 +52,7 @@ export function AdminSidebar() {
       <SidebarFooter className="p-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <MenuUsuario nombre={user.nombre_completo} rol={etiquetaRol(user.role)} login="/admin/login" />
+            <MenuUsuario nombre={user.nombre_completo} rol={etiquetaRol(user.role)} login="/ingresar" />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

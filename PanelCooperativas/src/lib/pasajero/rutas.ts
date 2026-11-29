@@ -53,10 +53,11 @@ export function urlEncomienda(id: string) {
 }
 
 /**
- * true si `next` es una ruta interna segura del sitio del pasajero: relativa, sin
- * protocolo ni `//`, y fuera del panel (/cooperativas/…) y del admin.
+ * `next` si es una ruta interna de este sitio (relativa, sin protocolo ni `//`), de
+ * cualquier zona: pasajero, panel o admin. Quien la use decide si sirve para la cuenta
+ * (`destinoAlIngresar` en lib/auth/destino).
  */
-export function nextSeguro(next: string | null | undefined): string | null {
+export function rutaInterna(next: string | null | undefined): string | null {
   if (!next || next.length > 2048 || !next.startsWith("/") || next.startsWith("//")) return null;
   // Tab, salto de línea y otros controles los quita el parser de URL ("/\t/evil.com" → "//evil.com").
   if (/[\u0000-\u001f\u007f\\]/.test(next)) return null;
@@ -65,14 +66,27 @@ export function nextSeguro(next: string | null | undefined): string | null {
   } catch {
     return null;
   }
-  const ruta = next.split(/[?#]/)[0];
-  if (ruta.startsWith("/admin") || (ruta.startsWith("/cooperativas/") && ruta !== "/cooperativas/")) return null;
   return next;
 }
 
-/** `/ingresar?next=…` (o `/ingresar` si `next` no es seguro). */
+/**
+ * true si `next` es una ruta interna segura del sitio del pasajero: relativa, sin
+ * protocolo ni `//`, y fuera del panel (/cooperativas/…) y del admin.
+ */
+export function nextSeguro(next: string | null | undefined): string | null {
+  const segura = rutaInterna(next);
+  if (!segura) return null;
+  const ruta = segura.split(/[?#]/)[0];
+  if (ruta.startsWith("/admin") || (ruta.startsWith("/cooperativas/") && ruta !== "/cooperativas/")) return null;
+  return segura;
+}
+
+/**
+ * `/ingresar?next=…`: el login único de pasajeros, cooperativas y admin. `next` puede ser
+ * de cualquier zona; /ingresar solo lo sigue si es de la zona de la cuenta que entra.
+ */
 export function urlIngresar(next?: string | null) {
-  return conQuery(RUTAS_PASAJERO.ingresar, { next: nextSeguro(next) });
+  return conQuery(RUTAS_PASAJERO.ingresar, { next: rutaInterna(next) });
 }
 
 export function urlCrearCuenta(next?: string | null) {

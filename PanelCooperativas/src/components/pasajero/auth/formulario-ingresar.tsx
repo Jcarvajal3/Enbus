@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { WarningCircle } from "@phosphor-icons/react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -10,17 +10,23 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { humanizeError, MSG } from "@/lib/errores";
-import { RUTAS_PASAJERO, urlCrearCuenta } from "@/lib/pasajero/rutas";
+import { RUTAS_PASAJERO, urlCrearCuenta, urlIngresar } from "@/lib/pasajero/rutas";
+import { RUTAS_PANEL } from "@/lib/sitio/urls";
 import { createClient } from "@/lib/supabase/client";
 import { BotonGoogle } from "./boton-google";
 import { TarjetaAuth } from "./tarjeta-auth";
 import { CLASE_CAMPO_AUTH, correoValido, CORREO_ERROR } from "./utils";
 
-export type AvisoIngreso = "enlace" | "google" | null;
+export type AvisoIngreso = "enlace" | "google" | "sin-acceso" | "sin-cooperativa" | null;
 
 interface Props {
   next: string | null;
   aviso: AvisoIngreso;
+  /**
+   * Cierra la sesión de este navegador al montar (PN-01): la cuenta no tiene adónde
+   * entrar y /ingresar no la redirige, así que no hay bucle. La app móvil sigue abierta.
+   */
+  cerrarSesion?: boolean;
 }
 
 type Mensaje = { titulo: string; detalle?: string };
@@ -28,14 +34,27 @@ type Mensaje = { titulo: string; detalle?: string };
 const AVISOS: Record<Exclude<AvisoIngreso, null>, Mensaje> = {
   enlace: { titulo: "El enlace venció o ya se usó", detalle: "Ingresa con tu contraseña o pide un enlace nuevo." },
   google: { titulo: "No pudiste entrar con Google", detalle: "Intenta de nuevo o usa tu correo y contraseña." },
+  "sin-acceso": {
+    titulo: "Esta cuenta no tiene acceso",
+    detalle:
+      "No pudimos abrir tu cuenta. Si trabajas en una cooperativa, entra con la cuenta que te dio; si sigue pasando, pide al administrador que te invite.",
+  },
+  "sin-cooperativa": {
+    titulo: "Tu cuenta no tiene cooperativa",
+    detalle: "Pide al administrador de tu cooperativa que te invite.",
+  },
 };
 
-export function FormularioIngresar({ next, aviso }: Props) {
+export function FormularioIngresar({ next, aviso, cerrarSesion = false }: Props) {
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
   const [errorCorreo, setErrorCorreo] = useState<string | null>(null);
   const [error, setError] = useState<Mensaje | null>(aviso ? AVISOS[aviso] : null);
   const [cargando, setCargando] = useState(false);
+
+  useEffect(() => {
+    if (cerrarSesion) void createClient().auth.signOut({ scope: "local" });
+  }, [cerrarSesion]);
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
@@ -64,11 +83,10 @@ export function FormularioIngresar({ next, aviso }: Props) {
         setCargando(false);
         return;
       }
-      // El servidor ya ve la sesión y decide por el rol (una cuenta del panel cae en el
-      // aviso de /ingresar, no en un bucle).
-      // Navegación completa: el router del cliente pudo guardar un 307 previo a esta ruta
-      // (precarga sin sesión) y debe releer las cookies. No se apaga `cargando`.
-      window.location.assign(next ?? RUTAS_PASAJERO.cuenta);
+      // Con la sesión abierta, /ingresar (servidor) lleva a cada cuenta a su zona por el rol.
+      // Navegación completa: el router del cliente pudo guardar un 307 previo (precarga sin
+      // sesión) y debe releer las cookies. No se apaga `cargando`.
+      window.location.assign(urlIngresar(next));
     } catch (err) {
       setError({ titulo: "No pudiste entrar", detalle: humanizeError(err, "iniciar sesión") });
       setCargando(false);
@@ -78,14 +96,22 @@ export function FormularioIngresar({ next, aviso }: Props) {
   return (
     <TarjetaAuth
       titulo="Ingresa a tu cuenta"
-      descripcion="Para elegir asientos, enviar encomiendas y ver tus boletos."
+      descripcion="Para comprar boletos y enviar encomiendas, o para entrar al panel de tu cooperativa."
       pie={
-        <>
-          ¿No tienes cuenta?{" "}
-          <Link href={urlCrearCuenta(next)} className="s-enlace">
-            Crea una
-          </Link>
-        </>
+        <div className="flex flex-col gap-2">
+          <p>
+            ¿No tienes cuenta?{" "}
+            <Link href={urlCrearCuenta(next)} className="s-enlace">
+              Crea una
+            </Link>
+          </p>
+          <p>
+            ¿Tienes una cooperativa?{" "}
+            <Link href={RUTAS_PANEL.registro} className="s-enlace">
+              Regístrala
+            </Link>
+          </p>
+        </div>
       }
     >
       <div aria-live="polite">
