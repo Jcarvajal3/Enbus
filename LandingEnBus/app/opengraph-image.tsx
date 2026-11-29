@@ -33,6 +33,7 @@ export default async function Image() {
         }}
       >
         {/* 120 px de alto → 405 de ancho (proporción del logo) */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- Satori (next/og) no admite next/image. */}
         <img src={logo} width={405} height={120} alt="" />
         <div style={{ marginTop: 48, fontSize: 56, fontWeight: 600, lineHeight: 1.2, maxWidth: 960 }}>
           Boletos de bus y encomiendas por toda Venezuela
