@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import type { ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -110,7 +111,7 @@ export function AuthLayout({
       <header className={estilos.barra}>
         <div className={`s-marco ${estilos.barraFila}`}>
           <Link href="/" className={estilos.marca} aria-label="EnBus, ir al sitio">
-            En<span>Bus</span>
+            <BrandMark conNombre tono="claro" alto={28} titulo={null} />
           </Link>
           <span className={estilos.zona}>{ZONA[zona]}</span>
           <Link href="/" className={estilos.volver}>

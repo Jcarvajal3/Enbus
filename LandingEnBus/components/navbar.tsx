@@ -23,11 +23,9 @@ const FOCO =
 interface NavbarProps {
   /** Secciones de la portada que se están mostrando (las que no hay se ocultan del menú). */
   secciones?: { rutas?: boolean; calcular?: boolean }
-  /** true si la página empieza con el amarillo de marca (portada): sin desplazar, la marca va invertida. */
-  sobreMarca?: boolean
 }
 
-export function Navbar({ secciones = {}, sobreMarca = false }: NavbarProps) {
+export function Navbar({ secciones = {} }: NavbarProps) {
   const [scrolled, setScrolled] = React.useState(false)
   const [open, setOpen] = React.useState(false)
   const portal = cooperativasUrl()
@@ -62,7 +60,7 @@ export function Navbar({ secciones = {}, sobreMarca = false }: NavbarProps) {
       <nav aria-label="Principal" className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 lg:px-8">
         {/* Logo */}
         <Link href="/" aria-label="EnBus, inicio" className={cn("rounded-sm text-foreground", FOCO)}>
-          <BrandMark conNombre invertido={sobreMarca && !scrolled} />
+          <BrandMark conNombre />
         </Link>
 
         {/* Desktop navigation */}

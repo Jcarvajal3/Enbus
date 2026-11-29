@@ -29,15 +29,8 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.05em;
   text-decoration: none;
-  color: var(--s-ink);
   margin-right: auto;
-}
-.marca span {
-  color: var(--s-cielo-deep);
 }
 
 .centro {

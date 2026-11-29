@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 
 import { RUTAS_PANEL, RUTAS_SITIO } from "@/lib/sitio/urls";
 import { BarraMenu } from "./barra-menu";
@@ -20,7 +21,7 @@ export function Barra() {
       login={RUTAS_PANEL.login}
       marca={
         <Link href="/" className={estilos.marca} aria-label="EnBus, inicio">
-          En<span>Bus</span>
+          <BrandMark conNombre tono="claro" alto={28} titulo={null} />
         </Link>
       }
     />

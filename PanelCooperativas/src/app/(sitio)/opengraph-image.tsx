@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
+import { svgMarca } from "@/lib/marca.generated";
+
 export const alt = "EnBus: tu pasaje de bus, sin colas y con tu asiento asegurado";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -11,6 +13,9 @@ export default async function Image() {
     readFile(join(process.cwd(), "public/fonts/Onest-Bold.ttf")),
     readFile(join(process.cwd(), "public/fonts/Onest-ExtraBold.ttf")),
   ]);
+
+  // El logo (shared/marca.ts, tono oscuro) va como imagen SVG; 72 px de alto → 243 de ancho.
+  const logo = `data:image/svg+xml;base64,${Buffer.from(svgMarca("oscuro", true)).toString("base64")}`;
 
   return new ImageResponse(
     (
@@ -28,10 +33,8 @@ export default async function Image() {
           fontFamily: "Onest",
         }}
       >
-        <div style={{ display: "flex", fontSize: 64, fontWeight: 800, letterSpacing: -2 }}>
-          <span>En</span>
-          <span style={{ color: "#ffc757" }}>Bus</span>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- Satori solo entiende <img> */}
+        <img src={logo} height={72} width={243} alt="" />
 
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div

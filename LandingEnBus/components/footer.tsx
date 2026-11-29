@@ -41,7 +41,7 @@ export function Footer({ secciones = {} }: FooterProps) {
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3">
           {/* Marca */}
           <div className="flex flex-col gap-4">
-            <BrandMark conNombre className="text-background" />
+            <BrandMark conNombre tono="oscuro" alto={32} className="self-start" />
             <p className="text-sm text-background/80">
               Boletos de bus y encomiendas por toda Venezuela, con cooperativas verificadas.
             </p>

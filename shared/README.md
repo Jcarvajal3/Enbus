@@ -14,6 +14,8 @@ shared/
   correo.ts       plantilla HTML de los correos (panel, edge functions y Supabase Auth)
   bancos.ts       lista única de bancos VE (código SUDEBAN + nombre + alias) y su búsqueda
   asientos.ts     distribución de asientos del bus (puerta adelante, fila trasera de 5); app y panel
+  marca.ts        trazos del logo (isotipo + "enbus") en tono claro/oscuro; fuente: marca/Logo.svg
+  marca/          Logo.svg e Isologo.svg (originales) y generar-iconos.mjs (iconos, favicons, splash)
   generar.mjs     node shared/generar.mjs [--check]   (Node ≥ 18, sin dependencias)
   tests/          pruebas de ve.ts, del catálogo de ciudades y de artefactos.ts (npm test, Node ≥ 22.6)
 ```
@@ -43,7 +45,7 @@ cambio. Edita la fuente en `shared/` y vuelve a generar.
 | Archivo | Contenido |
 |---|---|
 | `EnBusApp/src/tokens.generated.ts` | `palette` (paleta cruda de la app) y `tokens = { claro, movimiento, radio }` en camelCase. La app no tiene modo oscuro. `src/theme.ts` lo consume. |
-| `EnBusApp/src/utils/{ve,artefactos,errores,dinero,bancos}.generated.ts` | copias de los módulos de `shared/` |
+| `EnBusApp/src/utils/{ve,artefactos,errores,dinero,bancos,marca}.generated.ts` | copias de los módulos de `shared/` |
 | `PanelCooperativas/src/app/tokens.generated.css` | `:root { … }` y `.dark { … }` con todas las variables de color, `--radius` y `--duration-*`, y `@theme { --radius-xs … --radius-3xl, --radius-full }` |
 | `PanelCooperativas/src/lib/{ve,artefactos,errores,dinero,bancos}.generated.ts` | copias |
 | `LandingEnBus/app/tokens.generated.css` | `:root { … }` y el mismo `@theme` de radios (la landing no tiene modo oscuro) |

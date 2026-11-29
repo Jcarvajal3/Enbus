@@ -1,68 +1,49 @@
 import { cn } from "@/lib/utils";
+import { piezasMarca, VIEWBOX_ISOTIPO, VIEWBOX_LOGO, type TonoMarca } from "@/lib/marca.generated";
 
-// ─── Marca EnBus (D6) ─────────────────────────────────────────────────────────
-// Bloque "EB" cuadrado: texto `ink` (primary-foreground) 800 sobre `primary`,
-// radio = 30 % del lado y fuente = 42 % del lado. Misma geometría que la app y
-// la landing. Con `conNombre`, "EnBus" y debajo la zona. `sobrePrimario`: para
-// ponerla sobre un fondo `primary` (panel de marca del login): el bloque se
-// invierte (amarillo sobre tinta) y el nombre va en tinta en ambos temas.
-
-const LADO = { sm: 32, md: 40, lg: 48 } as const;
-const NOMBRE = { sm: "text-sm", md: "text-base", lg: "text-lg" } as const;
+// ─── Marca EnBus ──────────────────────────────────────────────────────────────
+// Isotipo (hexágono con el cubo) o, con `conNombre`, el logo completo "enbus".
+// Trazos de shared/marca.ts (fuente: shared/marca/Logo.svg), iguales en app y sitio.
+// `tono`: "claro" para fondos claros, "oscuro" para fondos oscuros (menú lateral,
+// fondo `night`) y "auto" (por defecto) sigue el modo oscuro del panel.
 
 export function BrandMark({
-  tamano = "md",
   conNombre = false,
-  zona,
-  sobrePrimario = false,
-  sobreNoche = false,
+  tono = "auto",
+  alto = 32,
   className,
+  titulo = "EnBus",
 }: {
-  tamano?: "sm" | "md" | "lg";
   conNombre?: boolean;
-  zona?: "Cooperativas" | "Administración";
-  sobrePrimario?: boolean;
-  /** Sobre el fondo `night`: nombre en blanco. */
-  sobreNoche?: boolean;
+  tono?: TonoMarca | "auto";
+  /** Alto en px; el ancho sale de la proporción del logo. */
+  alto?: number;
   className?: string;
+  /** Nombre accesible; `null` si ya hay un texto que nombra la marca al lado. */
+  titulo?: string | null;
 }) {
-  const lado = LADO[tamano];
-  const bloque = (
-    <span
-      aria-hidden={conNombre || undefined}
-      role={conNombre ? undefined : "img"}
-      aria-label={conNombre ? undefined : "EnBus"}
-      className={cn(
-        "inline-flex shrink-0 select-none items-center justify-center font-extrabold leading-none tracking-tight",
-        sobrePrimario ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"
-      )}
-      style={{ width: lado, height: lado, borderRadius: lado * 0.3, fontSize: Math.round(lado * 0.42) }}
-    >
-      EB
-    </span>
-  );
-
-  if (!conNombre) return <span className={cn("inline-flex", className)}>{bloque}</span>;
-
+  const v = conNombre ? VIEWBOX_LOGO : VIEWBOX_ISOTIPO;
+  const piezas = piezasMarca(tono === "oscuro" ? "oscuro" : "claro", conNombre);
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-2.5", className)}>
-      {bloque}
-      <span className="flex min-w-0 flex-col leading-tight">
-        <span
-          className={cn(
-            "truncate font-semibold tracking-tight",
-            sobrePrimario ? "text-primary-foreground" : sobreNoche ? "text-white" : "text-foreground",
-            NOMBRE[tamano]
-          )}
-        >
-          EnBus
-        </span>
-        {zona && (
-          <span className={cn("truncate text-xs", sobrePrimario ? "text-primary-foreground/80" : sobreNoche ? "text-night-muted" : "text-muted-foreground")}>
-            {zona}
-          </span>
-        )}
-      </span>
-    </span>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox={`${v.x} ${v.y} ${v.ancho} ${v.alto}`}
+      height={alto}
+      width={Math.round((alto * v.ancho) / v.alto)}
+      role={titulo ? "img" : undefined}
+      aria-label={titulo ?? undefined}
+      aria-hidden={titulo ? undefined : true}
+      className={cn("shrink-0 select-none", className)}
+    >
+      {piezas.map((p, i) => (
+        <path
+          key={i}
+          d={p.d}
+          fill={p.color}
+          fillRule={p.parImpar ? "evenodd" : undefined}
+          className={tono === "auto" && p.tinta ? "dark:fill-white" : undefined}
+        />
+      ))}
+    </svg>
   );
 }

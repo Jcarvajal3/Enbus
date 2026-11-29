@@ -1,11 +1,11 @@
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
 import { ImageResponse } from "next/og"
+
+import { svgMarca } from "@/lib/marca.generated"
 
 // Vista previa al compartir el enlace (WhatsApp, redes): 1200 × 630, fondo blanco con franja amarilla.
 // Satori no lee variables CSS: los colores son los de shared/tokens.json (primary, foreground).
 // Usa la fuente por defecto de next/og (no carga ningún archivo de fuente).
-// Por eso la marca va como imagen: app/icon.png (bloque "EB", de shared/marca/eb.svg).
+// El logo va como imagen SVG (shared/marca.ts, tono claro).
 
 export const alt = "EnBus: boletos de bus y encomiendas por toda Venezuela"
 export const size = { width: 1200, height: 630 }
@@ -16,7 +16,7 @@ const TINTA = "#202020" // --primary-foreground / --foreground
 const BLANCO = "#FFFFFF" // --background
 
 export default async function Image() {
-  const marca = `data:image/png;base64,${(await readFile(join(process.cwd(), "app/icon.png"))).toString("base64")}`
+  const logo = `data:image/svg+xml;base64,${Buffer.from(svgMarca("claro", true)).toString("base64")}`
   return new ImageResponse(
     (
       <div
@@ -32,10 +32,8 @@ export default async function Image() {
           color: TINTA,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-          <img src={marca} width={112} height={112} alt="" />
-          <div style={{ fontSize: 120, fontWeight: 700, letterSpacing: -4 }}>EnBus</div>
-        </div>
+        {/* 120 px de alto → 405 de ancho (proporción del logo) */}
+        <img src={logo} width={405} height={120} alt="" />
         <div style={{ marginTop: 48, fontSize: 56, fontWeight: 600, lineHeight: 1.2, maxWidth: 960 }}>
           Boletos de bus y encomiendas por toda Venezuela
         </div>

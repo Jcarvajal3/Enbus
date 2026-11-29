@@ -130,6 +130,7 @@ const dinero = copia("dinero.ts");
 const bancos = copia("bancos.ts");
 const asientos = copia("asientos.ts");
 const correo = copia("correo.ts");
+const marca = copia("marca.ts");
 
 const salidas = [
   ["EnBusApp/src/tokens.generated.ts", tsApp],
@@ -139,6 +140,7 @@ const salidas = [
   ["EnBusApp/src/utils/dinero.generated.ts", dinero],
   ["EnBusApp/src/utils/bancos.generated.ts", bancos],
   ["EnBusApp/src/utils/asientos.generated.ts", asientos],
+  ["EnBusApp/src/utils/marca.generated.ts", marca],
   ["PanelCooperativas/src/app/tokens.generated.css", cssPanel],
   ["PanelCooperativas/src/lib/ve.generated.ts", ve],
   ["PanelCooperativas/src/lib/artefactos.generated.ts", artefactos],
@@ -147,6 +149,7 @@ const salidas = [
   ["PanelCooperativas/src/lib/bancos.generated.ts", bancos],
   ["PanelCooperativas/src/lib/asientos.generated.ts", asientos],
   ["PanelCooperativas/src/lib/correo.generated.ts", correo],
+  ["PanelCooperativas/src/lib/marca.generated.ts", marca],
   ["supabase/functions/_shared/correo.generated.ts", correo],
   ["LandingEnBus/app/tokens.generated.css", cssLanding],
   ["LandingEnBus/lib/ve.generated.ts", ve],
@@ -154,6 +157,7 @@ const salidas = [
   ["LandingEnBus/lib/errores.generated.ts", errores],
   ["LandingEnBus/lib/dinero.generated.ts", dinero],
   ["LandingEnBus/lib/bancos.generated.ts", bancos],
+  ["LandingEnBus/lib/marca.generated.ts", marca],
 ];
 
 // ─── Escribir o comprobar ────────────────────────────────────────────────────

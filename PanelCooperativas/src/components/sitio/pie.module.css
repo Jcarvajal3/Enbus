@@ -28,14 +28,8 @@
   color: var(--s-muted);
 }
 .marca {
+  display: inline-flex;
   justify-self: start;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.2;
-}
-.marca span {
-  color: var(--s-cielo-deep);
 }
 
 .contacto {

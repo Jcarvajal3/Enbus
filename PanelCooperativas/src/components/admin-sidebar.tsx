@@ -42,7 +42,7 @@ export function AdminSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      {/* Misma marca que el panel de cooperativas: bloque "EB" + zona (AD5-40). */}
+      {/* Misma marca que el panel de cooperativas: logo + zona (AD5-40). */}
       <CabeceraMenu contexto="Administración" />
 
       <SidebarContent className="px-2">

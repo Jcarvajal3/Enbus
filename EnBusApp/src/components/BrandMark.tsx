@@ -1,10 +1,11 @@
 /**
  * BrandMark — la marca de EnBus.
  *
- * Bloque cuadrado con el sol (gradiente amarillo) y "EB" en tinta, radio = 30 % del
- * lado y letra = 42 % del lado: la misma geometría que el icono de la app
- * (`shared/marca/eb.svg`), el panel y la landing. Con `conNombre`, "EnBus" a la
- * derecha y, si se pasa, una subzona debajo.
+ * El isotipo (hexágono con el cubo) o, con `conNombre`, el logo completo "enbus".
+ * Trazos de `shared/marca.ts` (fuente: `shared/marca/Logo.svg`), los mismos del
+ * panel, el sitio y los iconos de la app. `size` es el alto; el ancho sale de la
+ * proporción. Con `subtitulo`, una línea debajo. La app no tiene modo oscuro:
+ * tono "claro" por defecto.
  *
  *   <BrandMark size={56} />                 // arranque
  *   <BrandMark conNombre />                 // cabecera de Inicio (40)
@@ -12,97 +13,75 @@
  */
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Path } from 'react-native-svg';
 import { Text } from '@/src/components/ui';
-import { Gradients, Shadows, Spacing, type FontSizeToken } from '@/src/theme';
+import { Spacing } from '@/src/theme';
+import {
+  piezasMarca,
+  VIEWBOX_ISOTIPO,
+  VIEWBOX_LOGO,
+  type TonoMarca,
+} from '@/src/utils/marca.generated';
 
 type TamanoMarca = 32 | 40 | 56;
 
-/** Geometría, en fracción del lado del bloque. */
-const RADIO_RELATIVO = 0.3;
-const LETRA_RELATIVA = 0.42;
-
-/** Tamaño del nombre "EnBus" junto a cada bloque. */
-const NOMBRE: Record<TamanoMarca, FontSizeToken> = {
-  32: 'lg',
-  40: 'xl',
-  56: '2xl',
+/** Alto del logo completo para cada tamaño: las letras ocupan menos que el hexágono. */
+const ALTO_CON_NOMBRE: Record<TamanoMarca, number> = {
+  32: 28,
+  40: 32,
+  56: 44,
 };
 
 export function BrandMark({
   size = 40,
   conNombre = false,
   subtitulo,
+  tono = 'claro',
 }: {
   size?: TamanoMarca;
   conNombre?: boolean;
   subtitulo?: string;
+  tono?: TonoMarca;
 }) {
-  const bloque = (
-    <View
-      style={[
-        s.bloque,
-        { width: size, height: size, borderRadius: Math.round(size * RADIO_RELATIVO) },
-      ]}
+  const v = conNombre ? VIEWBOX_LOGO : VIEWBOX_ISOTIPO;
+  const alto = conNombre ? ALTO_CON_NOMBRE[size] : size;
+  const logo = (
+    <Svg
+      width={Math.round((alto * v.ancho) / v.alto)}
+      height={alto}
+      viewBox={`${v.x} ${v.y} ${v.ancho} ${v.alto}`}
       accessible={!conNombre}
       accessibilityRole={conNombre ? undefined : 'image'}
       accessibilityLabel={conNombre ? undefined : 'EnBus'}
     >
-      <LinearGradient
-        colors={[...Gradients.sun]}
-        style={[StyleSheet.absoluteFill, { borderRadius: Math.round(size * RADIO_RELATIVO) }]}
-      />
-      <Text
-        variant="title"
-        weight="heavy"
-        color="foreground"
-        tracking="tight"
-        compact
-        allowFontScaling={false}
-        style={{ fontSize: Math.round(size * LETRA_RELATIVA) }}
-        importantForAccessibility="no"
-        accessibilityElementsHidden
-      >
-        EB
-      </Text>
-    </View>
+      {piezasMarca(tono, conNombre).map((p, i) => (
+        <Path key={i} d={p.d} fill={p.color} fillRule={p.parImpar ? 'evenodd' : 'nonzero'} />
+      ))}
+    </Svg>
   );
 
-  if (!conNombre) return bloque;
+  if (!conNombre) return logo;
 
   return (
     <View
-      style={s.fila}
+      style={s.columna}
       accessible
       accessibilityRole="header"
       accessibilityLabel={subtitulo ? `EnBus, ${subtitulo}` : 'EnBus'}
     >
-      {bloque}
-      <View>
-        <Text variant="heading" size={NOMBRE[size]} weight="bold" tracking="tight" compact>
-          EnBus
+      {logo}
+      {subtitulo ? (
+        <Text variant="caption" color="muted" weight="medium" compact style={s.subtitulo}>
+          {subtitulo}
         </Text>
-        {subtitulo ? (
-          <Text variant="caption" color="muted" weight="medium" compact style={s.subtitulo}>
-            {subtitulo}
-          </Text>
-        ) : null}
-      </View>
+      ) : null}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  bloque: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderCurve: 'continuous',
-    ...Shadows.sun,
-  },
-  fila: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
+  columna: {
+    alignItems: 'flex-start',
   },
   subtitulo: {
     marginTop: Spacing.xs,

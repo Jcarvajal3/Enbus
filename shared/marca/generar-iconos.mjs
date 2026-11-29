@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// Genera los iconos, el splash, los favicons y los iconos de PWA de EnBus a partir de
-// shared/marca/eb.svg (D6 de Audits/fase5/fase5_spec.md).
+// Genera los iconos, el splash, los favicons y los iconos de PWA de EnBus a partir del
+// isotipo de shared/marca.ts (fuente: shared/marca/Logo.svg).
 //
-//   node shared/marca/generar-iconos.mjs
+//   node shared/marca/generar-iconos.mjs        (Node ≥ 23.6: importa marca.ts directo)
 //
-// Sin dependencias del repo: usa el Playwright instalado de forma global (Chromium) para
-// rasterizar con la fuente Onest, y escribe el .ico (PNG embebidos) a mano.
-// Si falta Playwright o la fuente Onest-ExtraBold.ttf, falla con un mensaje claro: nunca genera
-// iconos con otra letra.
+// Rasteriza con Playwright: el global o, si no hay, el de PanelCooperativas. Usa su Chromium
+// y, si no está descargado, el Edge o el Chrome del sistema. Escribe el .ico a mano.
 
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { COLORES_MARCA, piezasMarca, VIEWBOX_ISOTIPO } from "../marca.ts";
 
 const MARCA = dirname(fileURLToPath(import.meta.url));
 const RAIZ = join(MARCA, "..", "..");
@@ -22,59 +22,65 @@ function fallar(mensaje) {
   process.exit(1);
 }
 
-// ─── Entradas ────────────────────────────────────────────────────────────────
+// ─── Playwright ──────────────────────────────────────────────────────────────
 
-let chromium;
-try {
-  ({ chromium } = createRequire(import.meta.url)("playwright"));
-} catch {
-  fallar("no encuentro Playwright. Instálalo de forma global (npm i -g playwright && npx playwright install chromium).");
+function cargarPlaywright() {
+  for (const base of [import.meta.url, join(RAIZ, "PanelCooperativas", "package.json")]) {
+    try {
+      return createRequire(base)("playwright");
+    } catch {
+      /* siguiente */
+    }
+  }
+  fallar("no encuentro Playwright (ni global ni en PanelCooperativas). Instálalo: npm i -g playwright");
 }
 
-const FUENTES = ["PanelCooperativas/public/fonts/Onest-ExtraBold.ttf", "LandingEnBus/public/fonts/Onest-ExtraBold.ttf"];
-const rutaFuente = FUENTES.map((f) => join(RAIZ, f)).find((f) => existsSync(f));
-if (!rutaFuente) fallar(`falta la fuente Onest-ExtraBold.ttf (busqué en ${FUENTES.join(", ")}).`);
+const { chromium } = cargarPlaywright();
 
-const svg = readFileSync(join(MARCA, "eb.svg"), "utf8");
-
-// Los colores del SVG deben ser los de tokens.json (primary y foreground = ink).
-const tokens = JSON.parse(readFileSync(join(RAIZ, "shared/tokens.json"), "utf8"));
-const AMARILLO = tokens.claro.primary.toUpperCase();
-const TINTA = tokens.claro.foreground.toUpperCase();
-if (!svg.toUpperCase().includes(`FILL="${AMARILLO}"`) || !svg.toUpperCase().includes(`FILL="${TINTA}"`)) {
-  fallar(`eb.svg no usa los colores de tokens.json (primary ${AMARILLO}, foreground ${TINTA}).`);
+async function abrirNavegador() {
+  for (const opciones of [{}, { channel: "msedge" }, { channel: "chrome" }]) {
+    try {
+      return await chromium.launch(opciones);
+    } catch {
+      /* siguiente */
+    }
+  }
+  fallar("Playwright no pudo abrir Chromium, Edge ni Chrome. Ejecuta: npx playwright install chromium");
 }
 
 // ─── Qué se genera ───────────────────────────────────────────────────────────
-// forma: "bloque"  cuadrado con radio 30 % sobre transparente (favicons, PWA "any", splash)
-//        "lleno"   cuadrado a sangre, sin radio (iOS y la máscara "maskable" ponen la forma)
-//        "letras"  solo "EB" sobre transparente (primer plano y monocromo de Android)
-//        "fondo"   solo el amarillo (fondo del icono adaptativo de Android)
-// escala: tamaño del bloque (bloque) o de las letras (lleno, letras) respecto al lienzo.
-//   Android adaptativo: lienzo 108 dp, visible 72 dp → letras a 72/108 para que se vean
-//   al 42 % de lo visible, como en el bloque. Maskable: zona segura 80 % → 0,85.
+// forma: "icono"       fondo marino a sangre con el isotipo (iOS, Android legado, maskable)
+//        "isotipo"     solo el isotipo sobre transparente (favicons, PWA "any", splash)
+//        "frente"      isotipo para el primer plano del icono adaptativo de Android
+//        "fondo"       solo el marino (fondo del icono adaptativo de Android)
+//        "monocromo"   aro, cubo y ventana en blanco, sin el hexágono interior (Android 13+)
+// escala: alto del isotipo respecto al lienzo.
+//   Android adaptativo: lienzo 108 dp, zona segura 66 dp → 0,5 deja aire en cualquier máscara.
+//   Maskable: zona segura = círculo del 80 % → 0,6. iOS: 0,62, como el resto de apps.
+// El isotipo va siempre en tono "oscuro" (aro blanco): sobre el marino se ve el aro y
+// sobre fondos claros (pestañas, splash) el aro desaparece y queda el hexágono marino.
 
 const APP = "EnBusApp/assets/images";
 const PANEL = "PanelCooperativas";
 const LANDING = "LandingEnBus";
 
 const PNG = [
-  { ruta: `${APP}/icon.png`, lado: 1024, forma: "lleno" },
-  { ruta: `${APP}/android-icon-foreground.png`, lado: 1024, forma: "letras", escala: 72 / 108 },
+  { ruta: `${APP}/icon.png`, lado: 1024, forma: "icono", escala: 0.62 },
+  { ruta: `${APP}/android-icon-foreground.png`, lado: 1024, forma: "frente", escala: 0.5 },
   { ruta: `${APP}/android-icon-background.png`, lado: 1024, forma: "fondo" },
-  { ruta: `${APP}/android-icon-monochrome.png`, lado: 1024, forma: "letras", escala: 72 / 108 },
-  // Android 12+ recorta el icono del splash en un círculo: el bloque al 60 % cabe entero.
-  { ruta: `${APP}/splash-icon.png`, lado: 1024, forma: "bloque", escala: 0.6 },
-  { ruta: `${APP}/favicon.png`, lado: 48, forma: "bloque" },
+  { ruta: `${APP}/android-icon-monochrome.png`, lado: 1024, forma: "monocromo", escala: 0.5 },
+  // Android 12+ recorta el icono del splash en un círculo: al 60 % cabe entero.
+  { ruta: `${APP}/splash-icon.png`, lado: 1024, forma: "isotipo", escala: 0.6 },
+  { ruta: `${APP}/favicon.png`, lado: 48, forma: "isotipo" },
 
-  { ruta: `${PANEL}/public/icon-192.png`, lado: 192, forma: "bloque" },
-  { ruta: `${PANEL}/public/icon-512.png`, lado: 512, forma: "bloque" },
-  { ruta: `${PANEL}/public/icon-maskable-512.png`, lado: 512, forma: "lleno", escala: 0.85 },
-  { ruta: `${PANEL}/src/app/icon.png`, lado: 192, forma: "bloque" },
-  { ruta: `${PANEL}/src/app/apple-icon.png`, lado: 180, forma: "lleno" },
+  { ruta: `${PANEL}/public/icon-192.png`, lado: 192, forma: "isotipo" },
+  { ruta: `${PANEL}/public/icon-512.png`, lado: 512, forma: "isotipo" },
+  { ruta: `${PANEL}/public/icon-maskable-512.png`, lado: 512, forma: "icono", escala: 0.6 },
+  { ruta: `${PANEL}/src/app/icon.png`, lado: 192, forma: "isotipo" },
+  { ruta: `${PANEL}/src/app/apple-icon.png`, lado: 180, forma: "icono", escala: 0.62 },
 
-  { ruta: `${LANDING}/app/icon.png`, lado: 192, forma: "bloque" },
-  { ruta: `${LANDING}/app/apple-icon.png`, lado: 180, forma: "lleno" },
+  { ruta: `${LANDING}/app/icon.png`, lado: 192, forma: "isotipo" },
+  { ruta: `${LANDING}/app/apple-icon.png`, lado: 180, forma: "icono", escala: 0.62 },
 ];
 
 const ICO = [
@@ -82,160 +88,46 @@ const ICO = [
   { ruta: `${LANDING}/app/favicon.ico`, lados: [16, 32, 48] },
 ];
 
+// ─── SVG de cada forma ───────────────────────────────────────────────────────
+
+const v = VIEWBOX_ISOTIPO;
+
+/** SVG cuadrado de `lado` px con el isotipo centrado a `escala` del alto (1 = toca los bordes). */
+function svgForma({ lado, forma, escala = 1 }) {
+  const fondo = forma === "icono" || forma === "fondo" ? `<rect width="${lado}" height="${lado}" fill="${COLORES_MARCA.marino}"/>` : "";
+  if (forma === "fondo") return envolver(lado, fondo);
+
+  let piezas = piezasMarca("oscuro", false);
+  if (forma === "monocromo") {
+    // El "aro" del original es un hexágono relleno tapado por el interior marino: aquí se
+    // unen los dos en un solo trazo par-impar para que quede el aro de verdad.
+    const [anillo, hexagono, ...resto] = piezas;
+    piezas = [{ d: anillo.d + hexagono.d, parImpar: true }, ...resto].map((p) => ({ ...p, color: COLORES_MARCA.blanco }));
+  }
+  const k = (lado * escala) / v.alto;
+  const dx = (lado - v.ancho * k) / 2 - v.x * k;
+  const dy = (lado - v.alto * k) / 2 - v.y * k;
+  const trazos = piezas
+    .map((p) => `<path d="${p.d}" fill="${p.color}"${p.parImpar ? ' fill-rule="evenodd"' : ""}/>`)
+    .join("");
+  return envolver(lado, `${fondo}<g transform="translate(${dx} ${dy}) scale(${k})">${trazos}</g>`);
+}
+
+const envolver = (lado, contenido) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 ${lado} ${lado}">${contenido}</svg>`;
+
 // ─── Rasterizado ─────────────────────────────────────────────────────────────
 
-const navegador = await chromium.launch().catch((e) =>
-  fallar(`Playwright no pudo abrir Chromium (${e.message.split("\n")[0]}). Ejecuta: npx playwright install chromium`)
-);
+const navegador = await abrirNavegador();
 const pagina = await navegador.newPage({ deviceScaleFactor: 1 });
 await pagina.setContent(
   `<!doctype html><html><head><style>html,body{margin:0;background:transparent}#lienzo{display:inline-block;line-height:0}</style></head><body><div id="lienzo"></div></body></html>`
 );
 
-const fuenteB64 = readFileSync(rutaFuente).toString("base64");
-const cargada = await pagina.evaluate(async (b64) => {
-  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-  const cara = new FontFace("Onest", bytes.buffer, { weight: "800" });
-  try {
-    await cara.load();
-  } catch {
-    return false;
-  }
-  document.fonts.add(cara);
-  return document.fonts.check('800 42px "Onest"');
-}, fuenteB64);
-if (!cargada) fallar(`Chromium no pudo cargar ${relative(RAIZ, rutaFuente)}.`);
-
-// ─── Ajuste óptico de tamaños pequeños ───────────────────────────────────────
-// A 32 y 48 px, "EB" se coloca sobre la rejilla de píxeles: altura de mayúsculas y astas
-// en píxeles enteros, borde izquierdo de cada letra en un píxel entero (nítido, sin
-// medios píxeles grises). A 16 px ninguna letra cabe nítida, así que se dibuja "EB" a
-// mano en la rejilla (7 px de alto, asta de 2 px), como hacen los favicons de marca.
-
-const metricas = await pagina.evaluate(() => {
-  const lienzo = document.createElement("canvas");
-  lienzo.width = 1400;
-  lienzo.height = 1200;
-  const ctx = lienzo.getContext("2d");
-  ctx.font = '800 1000px "Onest"';
-  const eb = ctx.measureText("EB");
-  const e = ctx.measureText("E");
-  const b = ctx.measureText("B");
-  // Grosor del asta de la E: fila entre el brazo medio y el inferior.
-  ctx.fillText("E", 100, 1000);
-  const fila = ctx.getImageData(0, 1000 - 170, 1400, 1).data;
-  let ini = -1;
-  let fin = -1;
-  for (let i = 0; i < 1400; i++) {
-    if (fila[i * 4 + 3] > 127) {
-      if (ini < 0) ini = i;
-      fin = i;
-    }
-  }
-  return {
-    alturaMayus: eb.actualBoundingBoxAscent / 1000,
-    asta: (fin - ini + 1) / 1000,
-    izqE: -e.actualBoundingBoxLeft / 1000,
-    izqB: -b.actualBoundingBoxLeft / 1000,
-    avanceE: e.width / 1000,
-    kern: (eb.width - e.width - b.width) / 1000,
-    derEB: eb.actualBoundingBoxRight / 1000,
-  };
-});
-
-/** Atributos de #letras (en píxeles) para el bloque de `lado` px, encajados en la rejilla. */
-function letrasEnRejilla(lado) {
-  const m = metricas;
-  const f0 = 0.42 * lado;
-  const c0 = m.alturaMayus * f0;
-  // Altura de mayúsculas entera cuyo grosor de asta quede más cerca de un entero.
-  const candidatas = [Math.floor(c0), Math.ceil(c0)].map((c) => {
-    const f = c / m.alturaMayus;
-    const asta = m.asta * f;
-    return { c, f, error: Math.abs(asta - Math.round(asta)) };
-  });
-  const { c, f } = candidatas.sort((a, b) => a.error - b.error || b.c - a.c)[0];
-  const base = Math.floor(lado / 2 + c / 2); // medio píxel arriba si no cuadra: centro óptico
-  let espacio = -0.004 * lado;
-  const anchoTinta = (m.derEB - m.izqE) * f + espacio;
-  const izquierda = Math.round(lado / 2 - anchoTinta / 2);
-  const x = izquierda - m.izqE * f;
-  const astaB = x + (m.avanceE + m.kern) * f + espacio + m.izqB * f;
-  espacio += Math.round(astaB) - astaB;
-  return { x, y: base, tamano: f, espacio };
-}
-
-/** "EB" dibujado a mano en una rejilla de 16 × 16 (filas 4–10, columnas 3–12). */
-const EB_16 = [
-  "XXXX.XXXX.",
-  "XX...XX.XX",
-  "XX...XX.XX",
-  "XXX..XXXX.",
-  "XX...XX.XX",
-  "XX...XX.XX",
-  "XXXX.XXXX.",
-];
-
-/** PNG de `lado` px de la marca en la forma pedida. */
-async function rasterizar({ lado, forma, escala = 1 }) {
-  const ajuste = forma === "bloque" && escala === 1 && lado > 16 && lado <= 64 ? letrasEnRejilla(lado) : null;
-  const pixeles = forma === "bloque" && escala === 1 && lado === 16 ? EB_16 : null;
-  await pagina.evaluate(
-    ({ svg, lado, forma, escala, ajuste, pixeles }) => {
-      const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
-      const raiz = doc.documentElement;
-      raiz.setAttribute("width", String(lado));
-      raiz.setAttribute("height", String(lado));
-      const fondo = raiz.querySelector("#fondo");
-      const letras = raiz.querySelector("#letras");
-      const escalar = (el, k) => el.setAttribute("transform", `translate(50 50) scale(${k}) translate(-50 -50)`);
-      const u = 100 / lado; // unidades del viewBox por píxel
-      if (ajuste) {
-        letras.setAttribute("x", String(ajuste.x * u));
-        letras.setAttribute("y", String(ajuste.y * u));
-        letras.setAttribute("font-size", String(ajuste.tamano * u));
-        letras.setAttribute("letter-spacing", String(ajuste.espacio * u));
-      }
-      if (pixeles) {
-        const ns = "http://www.w3.org/2000/svg";
-        const grupo = doc.createElementNS(ns, "g");
-        grupo.setAttribute("fill", letras.getAttribute("fill"));
-        grupo.setAttribute("shape-rendering", "crispEdges");
-        pixeles.forEach((fila, y) =>
-          [...fila].forEach((p, x) => {
-            if (p !== "X") return;
-            const r = doc.createElementNS(ns, "rect");
-            r.setAttribute("x", String((3 + x) * u));
-            r.setAttribute("y", String((4 + y) * u));
-            r.setAttribute("width", String(u));
-            r.setAttribute("height", String(u));
-            grupo.appendChild(r);
-          })
-        );
-        letras.replaceWith(grupo);
-      }
-      if (forma === "bloque") {
-        if (escala !== 1) {
-          escalar(fondo, escala);
-          escalar(letras, escala);
-        }
-      } else if (forma === "lleno") {
-        fondo.setAttribute("rx", "0");
-        fondo.setAttribute("ry", "0");
-        if (escala !== 1) escalar(letras, escala);
-      } else if (forma === "letras") {
-        fondo.remove();
-        if (escala !== 1) escalar(letras, escala);
-      } else if (forma === "fondo") {
-        fondo.setAttribute("rx", "0");
-        fondo.setAttribute("ry", "0");
-        letras.remove();
-      }
-      document.getElementById("lienzo").innerHTML = new XMLSerializer().serializeToString(raiz);
-    },
-    { svg, lado, forma, escala, ajuste, pixeles }
-  );
-  await pagina.evaluate(() => document.fonts.ready);
+async function rasterizar(salida) {
+  await pagina.evaluate((svg) => {
+    document.getElementById("lienzo").innerHTML = svg;
+  }, svgForma(salida));
   return pagina.locator("#lienzo svg").screenshot({ omitBackground: true, type: "png" });
 }
 
@@ -271,11 +163,11 @@ function guardar(ruta, datos) {
 }
 
 try {
-  console.log(`Marca EB → iconos (fuente: ${relative(RAIZ, rutaFuente)})`);
+  console.log("Isotipo EnBus → iconos");
   for (const salida of PNG) guardar(salida.ruta, await rasterizar(salida));
   for (const { ruta, lados } of ICO) {
     const imagenes = [];
-    for (const lado of lados) imagenes.push({ lado, png: await rasterizar({ lado, forma: "bloque" }) });
+    for (const lado of lados) imagenes.push({ lado, png: await rasterizar({ lado, forma: "isotipo" }) });
     guardar(ruta, escribirIco(imagenes));
   }
 } finally {

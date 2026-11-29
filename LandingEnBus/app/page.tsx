@@ -35,7 +35,7 @@ export default async function Home() {
 
   return (
     <>
-      <Navbar secciones={secciones} sobreMarca />
+      <Navbar secciones={secciones} />
       <main>
         <Hero estadisticas={stats} calculadora={secciones.calcular} />
         <HowItWorks />

@@ -19,6 +19,9 @@ const C = {
   pozo: "#F0EFEB",
   linea: "#E8E6E1",
   sol: "#FFC757",
+  /** Colores del logo (shared/marca.ts). */
+  marino: "#002245",
+  naranja: "#FF8C00",
   noche: "#0F1B33",
   enlace: "#2F5FD0",
   exito: { fondo: "#dcfce7", texto: "#147638" },
@@ -80,13 +83,12 @@ function enLinea(texto: string): string {
 const sinMarcas = (texto: string) => texto.replace(/\*\*(.+?)\*\*/g, "$1");
 
 function marca(): string {
-  // El bloque "EB" de shared/marca/eb.svg hecho con una celda (Gmail no muestra SVG).
+  // El logotipo "enbus" de shared/marca.ts en texto ("en" marino, "bus" naranja):
+  // Gmail y Outlook no muestran SVG y una imagen remota sale bloqueada por defecto.
   return `
   <table role="presentation" cellpadding="0" cellspacing="0" border="0">
     <tr>
-      <td width="40" height="40" align="center" valign="middle" bgcolor="${C.sol}"
-          style="width:40px;height:40px;background:${C.sol};border-radius:12px;font-family:${FUENTE};font-size:17px;font-weight:800;line-height:40px;color:${C.tinta};letter-spacing:-0.5px;">EB</td>
-      <td style="padding-left:12px;font-family:${FUENTE};font-size:20px;font-weight:700;color:${C.tinta};letter-spacing:-0.3px;">EnBus</td>
+      <td style="font-family:${FUENTE};font-size:28px;font-weight:800;line-height:32px;letter-spacing:-0.5px;color:${C.marino};">en<span style="color:${C.naranja};">bus</span></td>
     </tr>
   </table>`;
 }

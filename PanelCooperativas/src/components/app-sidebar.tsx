@@ -496,14 +496,16 @@ export function GruposMenu({
 export function CabeceraMenu({ contexto, children }: { contexto: string; children?: React.ReactNode }) {
   return (
     <SidebarHeader className="px-4 pt-5 pb-3 group-data-[collapsible=icon]:px-2">
-      <div className="flex min-w-0 items-center gap-3 group-data-[collapsible=icon]:justify-center">
-        <BrandMark tamano="md" />
-        <div className="flex min-w-0 flex-1 flex-col leading-tight group-data-[collapsible=icon]:hidden">
-          <span className="truncate text-base font-semibold tracking-tight text-sidebar-foreground">EnBus</span>
-          <span className="truncate text-[13px] text-night-muted" title={contexto}>
-            {contexto}
-          </span>
-        </div>
+      {/* El menú es oscuro en ambos temas: logo en tono "oscuro". Plegado, solo el isotipo. */}
+      <div className="flex min-w-0 flex-col gap-1.5 group-data-[collapsible=icon]:items-center">
+        <BrandMark conNombre tono="oscuro" alto={30} className="group-data-[collapsible=icon]:hidden" />
+        <BrandMark tono="oscuro" alto={30} className="hidden group-data-[collapsible=icon]:block" />
+        <span
+          className="truncate text-[13px] leading-tight text-night-muted group-data-[collapsible=icon]:hidden"
+          title={contexto}
+        >
+          {contexto}
+        </span>
       </div>
       {children}
     </SidebarHeader>

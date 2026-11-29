@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { ArrowUp, EnvelopeSimple, WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
 
 import { correoSoporte, RUTAS_LEGALES, RUTAS_PANEL, RUTAS_SITIO, soporteWhatsApp } from "@/lib/sitio/urls";
@@ -57,7 +58,7 @@ export function Pie() {
         <div className={estilos.superior}>
           <div className={estilos.marcaBloque}>
             <Link href="/" className={estilos.marca} aria-label="EnBus, inicio">
-              En<span>Bus</span>
+              <BrandMark conNombre tono="claro" alto={30} titulo={null} />
             </Link>
             <p>Pasajes de bus y encomiendas con cooperativas verificadas de Venezuela.</p>
           </div>

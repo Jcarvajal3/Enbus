@@ -15,7 +15,7 @@
     "android": {
       "package": "com.enbus.app",
       "adaptiveIcon": {
-        "backgroundColor": "#FFC757",
+        "backgroundColor": "#002245",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"

@@ -252,8 +252,8 @@ color de `canvas`, así que una pantalla con pase va sin velo: `<Screen atmosfer
 | `BottomSheet` | Toda hoja; `onBack` para subpasos; pie con área segura. Anima sola fondo y deslizamiento; ningún campo toma el foco al abrir. |
 | `Field` · `SelectField` | Los inputs. Vacío: pozo `surface`, sin borde visible, marcador en peso regular (`placeholder` es obligatorio). Con valor: blanco con borde. Al enfocar: blanco con borde azul y anillo. Etiqueta, caja y ayuda al mismo borde. `tone="light"` solo sobre `canvas`. |
 
-Componentes de dominio comunes (`src/components`): `BrandMark` (bloque "EB" en gradiente
-sol), `RouteField` (origen/destino con el camino dibujado, en Inicio, compra y envío),
+Componentes de dominio comunes (`src/components`): `BrandMark` (isotipo o logo "enbus",
+de `shared/marca.ts`), `RouteField` (origen/destino con el camino dibujado, en Inicio, compra y envío),
 `LocationSelector`, `CalendarModal` (sobre `BottomSheet`), `CedulaField` · `TelefonoField`,
 `TransactionCard` (sobre `EntityCard`, cuadrito teñido por el estado), `ProximoViajeCard`
 (noche), `ReservaTimer`, `StatusTimeline`, `SeatSelector`, `ScreenSkeleton` (`lista` ·
