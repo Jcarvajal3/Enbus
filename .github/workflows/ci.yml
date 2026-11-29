@@ -73,7 +73,8 @@ jobs:
           cache-dependency-path: PanelCooperativas/package-lock.json
       - run: npm ci
       - name: Tipos
-        run: npx tsc --noEmit
+        # next-env.d.ts (tipos de imágenes y rutas) no se versiona: se genera antes de tsc.
+        run: npx next typegen && npx tsc --noEmit
       - name: Lint
         run: npm run lint
       - name: Build

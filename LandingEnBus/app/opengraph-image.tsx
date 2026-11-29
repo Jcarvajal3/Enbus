@@ -33,7 +33,6 @@ export default async function Image() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- Satori (next/og) no admite next/image. */}
           <img src={marca} width={112} height={112} alt="" />
           <div style={{ fontSize: 120, fontWeight: 700, letterSpacing: -4 }}>EnBus</div>
         </div>
