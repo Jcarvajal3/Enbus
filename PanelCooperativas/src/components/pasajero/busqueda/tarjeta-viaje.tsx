@@ -70,13 +70,11 @@ export function TarjetaViaje({
           <div className={`${s.momento} ${s.momentoLlegada}`}>
             <strong className={`${s.hora} s-num`}>
               {horaLlegada || "—"}
+              {/* Sin marca visible de día siguiente (decisión de diseño); los lectores de pantalla sí la oyen. */}
               {v.diasLlegada > 0 && (
-                <sup className={s.masDia}>
-                  <span aria-hidden>+{v.diasLlegada}</span>
-                  <span className="sr-only">
-                    {v.diasLlegada === 1 ? " al día siguiente" : ` ${v.diasLlegada} días después`}
-                  </span>
-                </sup>
+                <span className="sr-only">
+                  {v.diasLlegada === 1 ? " al día siguiente" : ` ${v.diasLlegada} días después`}
+                </span>
               )}
             </strong>
             <span className={s.lugar}>{contexto ? destino : (v.terminalDestino ?? destino)}</span>

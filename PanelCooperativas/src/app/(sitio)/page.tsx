@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
 import { Descarga } from "@/components/sitio/inicio/descarga";
+import { Destinos } from "@/components/sitio/inicio/destinos";
 import { Encomiendas } from "@/components/sitio/inicio/encomiendas";
 import { Hero } from "@/components/sitio/inicio/hero";
 import { Preguntas } from "@/components/sitio/inicio/preguntas";
 import { ProximasSalidas } from "@/components/sitio/inicio/proximas-salidas";
-import { RutasPopulares } from "@/components/sitio/inicio/rutas";
 import { Revelar } from "@/components/sitio/revelar";
 import { ciudadesConSalidas, proximasSalidas } from "@/lib/pasajero/viajes";
 import { rutasPopulares, tasaBCV } from "@/lib/sitio/consultas";
@@ -36,7 +36,7 @@ export default async function Portada() {
   const [ciudades, salidas, rutas, tasa] = await Promise.all([
     ciudadesConSalidas(),
     proximasSalidas({ limite: 24 }),
-    rutasPopulares(9),
+    rutasPopulares(5),
     tasaBCV(),
   ]);
 
@@ -62,8 +62,8 @@ export default async function Portada() {
   return (
     <>
       <Hero ciudades={ciudades} tasa={tasa} />
+      <Destinos rutas={rutas} tasa={tasa} />
       <ProximasSalidas viajes={salidas} tasa={tasa} />
-      <RutasPopulares rutas={rutas} tasa={tasa} />
       <Encomiendas tasa={tasa} />
       <Preguntas />
       <Descarga />

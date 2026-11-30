@@ -1,124 +1,158 @@
-/* Portada: la foto va enmarcada como una ventana; el buscador monta sobre su borde inferior. */
+/* Portada: titular grande, buscador protagonista y collage de destinos a la derecha (≥ 1024 px).
+   Fondo claro, como un buscador de viajes: la imagen acompaña, no tapa. */
 .hero {
   position: relative;
-  padding-bottom: clamp(28px, 4vw, 48px);
+  z-index: 2; /* las listas desplegables del buscador salen por encima de la sección siguiente */
+  padding-block: clamp(20px, 4vw, 56px) clamp(32px, 4vw, 56px);
+  background:
+    radial-gradient(80% 60% at 0% 0%, var(--s-sol-soft) 0%, transparent 60%),
+    radial-gradient(60% 60% at 100% 0%, var(--s-cielo-soft) 0%, transparent 70%),
+    var(--s-canvas);
 }
 
-.marco {
-  position: relative;
-  width: min(100% - 2 * var(--borde), 1440px);
-  margin-inline: auto;
-  --borde: clamp(8px, 1.4vw, 20px);
-  --monta: clamp(88px, 9vw, 128px); /* cuánto se mete el buscador en la foto */
-  padding-block: clamp(32px, 6.5vw, 96px) calc(var(--monta) + clamp(24px, 4vw, 56px));
-  border-radius: var(--r-xl);
-  overflow: hidden;
-  background: var(--s-ink);
-  color: #fff;
-  isolation: isolate;
-}
-.fondo {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-.foto {
-  object-fit: cover;
-  object-position: center 72%;
-}
-/* Velo de noche: denso donde va el texto (arriba, izquierda), abierto hacia el horizonte. */
-.velo {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(100deg, rgb(12 23 48 / 0.8) 0%, rgb(12 23 48 / 0.46) 44%, rgb(12 23 48 / 0) 78%),
-    linear-gradient(180deg, rgb(12 23 48 / 0.3) 0%, rgb(12 23 48 / 0) 45%, rgb(12 23 48 / 0.3) 100%);
+.rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 24px);
 }
 
 .cabeza {
   display: grid;
-  gap: clamp(12px, 1.4vw, 18px);
+  gap: 10px;
+  align-content: center;
   justify-items: start;
+}
+.titulo {
+  font-size: clamp(40px, 6vw, 80px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+.titulo em {
+  font-style: normal;
+  color: var(--s-coral);
+}
+.bajada {
+  font-size: var(--t-lead);
+  color: var(--s-muted);
 }
 .tasa {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border-radius: var(--r-full);
+  background: var(--s-paper);
+  box-shadow: var(--sh-1);
+  border: 1px solid var(--s-line);
   font-size: var(--t-xs);
-  font-weight: 500;
-  color: rgb(255 255 255 / 0.85);
-  text-shadow: 0 1px 12px rgb(12 23 48 / 0.5);
+  color: var(--s-muted);
+}
+.tasa strong {
+  color: var(--s-ink);
 }
 .tasa svg {
   flex: none;
   width: 16px;
   height: 16px;
-  color: var(--s-sol);
-}
-.titulo {
-  max-width: 13ch;
-  font-size: clamp(36px, 5.6vw, 76px);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  text-shadow: 0 2px 28px rgb(12 23 48 / 0.35);
-}
-.titulo em {
-  font-style: normal;
-  color: var(--s-sol);
-}
-.bajada {
-  max-width: 40ch;
-  font-size: var(--t-lead);
-  line-height: 1.45;
-  color: rgb(255 255 255 / 0.92);
-  text-shadow: 0 1px 16px rgb(12 23 48 / 0.5);
+  color: var(--s-sol-deep);
 }
 
-/* Buscador + garantías: sobre el borde inferior de la foto */
-.contenido {
-  position: relative;
-  z-index: 2; /* sobre las secciones siguientes: las listas desplegables salen del hero */
+/* Collage: en móvil una tira de tres fotos sobre el título; en escritorio una alta y dos apiladas. */
+.collage {
+  order: -1;
   display: grid;
-  gap: clamp(16px, 2vw, 24px);
-  margin-top: calc(-1 * clamp(88px, 9vw, 128px));
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 8px;
+  height: clamp(96px, 26vw, 160px);
+}
+.pieza {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--s-canvas-2);
+  box-shadow: var(--sh-2);
+}
+.foto {
+  object-fit: cover;
 }
 
-.garantias {
+.buscador {
+  min-width: 0;
+}
+
+.ventajas {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 28px;
+  gap: 10px 24px;
   margin: 0;
-  padding: 0 clamp(4px, 1.6vw, 20px);
+  padding: 0;
   list-style: none;
   font-size: var(--t-small);
-  color: var(--s-muted);
+  font-weight: 500;
+  color: var(--s-ink);
 }
-.garantias li {
+.ventajas li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
-.garantias svg {
-  flex: none;
+.ventajaIcono {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-full);
+  background: var(--s-ok-soft);
+  color: var(--s-ok);
+}
+.ventajaIcono svg {
   width: 16px;
   height: 16px;
-  color: var(--s-ok);
+}
+
+@media (min-width: 1024px) {
+  .rejilla {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    grid-template-areas:
+      "cabeza collage"
+      "buscador buscador"
+      "ventajas ventajas";
+    column-gap: 40px;
+  }
+  .cabeza {
+    grid-area: cabeza;
+    padding-block: 24px;
+  }
+  .collage {
+    grid-area: collage;
+    order: 0;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 12px;
+    height: 340px;
+  }
+  .pieza {
+    border-radius: var(--r-xl);
+  }
+  .pieza[data-pieza="0"] {
+    grid-row: 1 / 3;
+  }
+  .buscador {
+    grid-area: buscador;
+    margin-top: -56px; /* monta sobre el pie del collage */
+    position: relative;
+  }
+  .ventajas {
+    grid-area: ventajas;
+  }
 }
 
 @media (max-width: 599px) {
-  .marco {
-    --monta: 64px;
-    border-radius: 28px;
-    padding-top: 28px;
-  }
-  .contenido {
-    margin-top: -64px;
-  }
-  .bajada {
-    display: none;
-  }
-  .velo {
-    background: linear-gradient(180deg, rgb(12 23 48 / 0.72) 0%, rgb(12 23 48 / 0.35) 70%, rgb(12 23 48 / 0.5) 100%);
+  .ventajas {
+    gap: 8px 16px;
+    font-size: var(--t-xs);
   }
 }

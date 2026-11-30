@@ -34,16 +34,11 @@ export function ProximasSalidas({ viajes, tasa }: { viajes: ViajeResumen[]; tasa
   return (
     <section id="salidas" className={s.seccion} aria-labelledby="titulo-salidas">
       <div className="s-marco">
-        <EncabezadoSeccion
-          id="titulo-salidas"
-          etiqueta="Salidas reales"
-          titulo="Próximas salidas"
-          bajada="Lo que sale pronto, con asientos libres. Elige una y escoge tu asiento en el mapa del bus."
-        />
+        <EncabezadoSeccion id="titulo-salidas" titulo="Salen pronto" />
 
         {viajes.length === 0 ? (
           <p className={s.vacio}>
-            Las cooperativas están publicando sus salidas. Busca arriba tu ruta y fecha, o vuelve en un rato.
+            Pronto verás aquí las próximas salidas.
           </p>
         ) : (
           <>
