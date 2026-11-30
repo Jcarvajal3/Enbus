@@ -162,9 +162,12 @@ export function SeatSelector({
     <div className="flex flex-col items-center gap-5">
       <div className="flex flex-col items-center gap-2 text-[13px] text-muted-foreground">
         <Leyenda />
-        <p className="tabular-nums">
-          {libres} libres de {totalAsientos} · máx. {maxSeleccion} {modo === "pasajero" ? "por compra" : "por venta"}
-        </p>
+        {/* El pasajero no necesita el conteo: el mapa ya lo muestra y el límite se avisa al alcanzarlo. */}
+        {modo === "taquilla" && (
+          <p className="tabular-nums">
+            {libres} libres de {totalAsientos} · máx. {maxSeleccion} por venta
+          </p>
+        )}
       </div>
 
       {limiteAlcanzado && (

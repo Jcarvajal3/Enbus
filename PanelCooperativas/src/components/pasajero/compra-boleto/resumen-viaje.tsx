@@ -8,9 +8,16 @@ export function totalEnVivo(totalUsd: number, totalBs: number | null, tasa: Tasa
   return formatMoney({ usd: totalUsd, bs: totalBs, tasa });
 }
 
-/** Línea de apoyo bajo el título (`descripcion` de `FlujoPagina`): "Caracas → Valencia · vie 28 nov, 8:00 a. m. · Cooperativa". */
+/** Línea de apoyo bajo el título (`descripcion` de `FlujoPagina`): "**Caracas → Valencia** · vie 28 nov · 8:00 a. m.". */
 export function descripcionViaje(viaje: ViajePublico) {
-  return `${formatCiudad(viaje.origen)} → ${formatCiudad(viaje.destino)} · ${formatDiaHoraVE(viaje.salida)} · ${viaje.cooperativa.nombre}`;
+  return (
+    <>
+      <span className="font-semibold text-foreground">
+        {formatCiudad(viaje.origen)} → {formatCiudad(viaje.destino)}
+      </span>
+      <span className="tabular-nums"> · {formatDiaHoraVE(viaje.salida)}</span>
+    </>
+  );
 }
 
 /** Total para `BarraFlujo`: principal grande y, apagado, solo "≈ USD 15,00" (sin el sufijo de la tasa). */

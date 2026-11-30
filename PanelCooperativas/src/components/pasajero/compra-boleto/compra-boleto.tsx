@@ -26,6 +26,7 @@ import { ArmazonFlujoSitio } from "@/components/pasajero/flujo-sitio";
 import { ID_FORM_PAGO_PASAJERO, type EstadoBarraPago } from "@/components/pasajero/pago";
 import { formatCiudad } from "@/lib/ciudades";
 import { humanizeError } from "@/lib/errores";
+import { telefonoValido } from "@/lib/ve";
 import { fechaVE, hoyVE } from "@/lib/fechas";
 import type { TasaRef } from "@/lib/dinero";
 import type { DatosPagoPasajero, MetodoPagoPasajero } from "@/lib/pasajero/pagos-comun";
@@ -57,6 +58,7 @@ import { SalidaNoDisponible } from "./salida-no-disponible";
 import {
   PASOS_COMPRA,
   PASOS_VISIBLES,
+  ETIQUETAS_PASOS,
   TITULOS_PASO,
   asientosDelError,
   nuevoId,
@@ -92,7 +94,12 @@ function Esqueleto() {
 }
 
 /** Estado inicial de la barra de pago: aún no hay método elegido. */
-const ESTADO_BARRA_INICIAL: EstadoBarraPago = { modo: "ninguno", etiqueta: "Reportar pago", subiendo: false, deshabilitado: true };
+const ESTADO_BARRA_INICIAL: EstadoBarraPago = { modo: "ninguno", etiqueta: "Elige cómo pagar", subiendo: false, deshabilitado: true };
+
+/** En la web no se pide el teléfono de cada pasajero: si el que trae el perfil no es válido, no se usa. */
+function sinTelefonoInvalido(datos: DatosPasajero): DatosPasajero {
+  return datos.telefono && !telefonoValido(datos.telefono) ? { ...datos, telefono: "" } : datos;
+}
 
 export function CompraBoleto({
   viaje,
@@ -417,6 +424,21 @@ export function CompraBoleto({
     [irAPaso, recargarOcupados]
   );
 
+  // Sin nada escrito todavía, el primer asiento ya trae los datos de quien compra (casi siempre viaja).
+  // Se cambia con un toque en "Soy yo" o escribiendo encima.
+  const autollenarYo = (asientos: string[]) => {
+    if (asientos.length === 0 || !comprador.cedula || comprador.nombre.trim().length < 3) return;
+    const yoDatos = sinTelefonoInvalido({
+      nombre: comprador.nombre.trim(),
+      cedula: comprador.cedula,
+      telefono: comprador.telefono ?? "",
+    });
+    setPasajeros((prev) => {
+      const vacios = asientos.every((a) => !prev[a]?.nombre.trim() && !prev[a]?.cedula.trim());
+      return vacios ? { ...prev, [asientos[0]]: yoDatos } : prev;
+    });
+  };
+
   const reservar = (asientos: string[]) =>
       ejecutar(async () => {
         if (!compraId) return;
@@ -437,7 +459,9 @@ export function CompraBoleto({
             return;
           }
           aplicarReserva(r.data);
-          setSeleccion(ordenarAsientos(r.data.boletos.filter((b) => b.estado === "RESERVADO").map((b) => b.asiento)));
+          const apartados = ordenarAsientos(r.data.boletos.filter((b) => b.estado === "RESERVADO").map((b) => b.asiento));
+          setSeleccion(apartados);
+          autollenarYo(apartados);
           url.siguiente();
         } catch (err) {
           setAviso({ tono: "error", texto: humanizeError(err, "apartar tus asientos") });
@@ -465,7 +489,7 @@ export function CompraBoleto({
     setMarcados((prev) => prev.filter((a) => a !== asiento));
   };
   const rellenarPasajero = (asiento: string, datos: DatosPasajero) => {
-    setPasajeros((prev) => ({ ...prev, [asiento]: datos }));
+    setPasajeros((prev) => ({ ...prev, [asiento]: sinTelefonoInvalido(datos) }));
     setMarcados((prev) => prev.filter((a) => a !== asiento));
   };
 
@@ -662,7 +686,7 @@ export function CompraBoleto({
     total && asientosResumen.length > 0
       ? `${etiquetaAsientos(asientosResumen)} · ${formatCiudad(viaje.origen)} → ${formatCiudad(viaje.destino)}`
       : paso === "asientos"
-        ? "Toca los asientos que quieres."
+        ? "Toca un asiento libre"
         : undefined;
   const totalBarra = total && asientosResumen.length > 0 ? totalParaBarra(total) : undefined;
 
@@ -715,7 +739,8 @@ export function CompraBoleto({
     principal = { etiqueta: barraPago.etiqueta, deshabilitado: true };
   }
 
-  const titulo = paso === "listo" ? (resultado?.modo === "taquilla" ? "Asientos apartados" : "Pago reportado") : TITULOS_PASO[paso];
+  const titulo =
+    paso === "listo" ? (resultado?.modo === "taquilla" ? "Asiento apartado" : "Pago enviado") : TITULOS_PASO[paso];
   const indicePaso = PASOS_VISIBLES.indexOf(paso as (typeof PASOS_VISIBLES)[number]);
 
   if (fase === "iniciando") {
@@ -742,9 +767,11 @@ export function CompraBoleto({
         titulo={titulo}
         paso={indicePaso >= 0 ? indicePaso + 1 : undefined}
         total={indicePaso >= 0 ? PASOS_VISIBLES.length : undefined}
+        etiquetas={ETIQUETAS_PASOS}
         onAtras={paso === "listo" ? undefined : atras}
         atrasEtiqueta={paso === "asientos" ? "Volver a otras salidas" : "Volver al paso anterior"}
         descripcion={descripcionViaje(viaje)}
+        tituloOculto={paso === "listo"}
         barra={<BarraFlujo resumen={resumenBarra} total={totalBarra} principal={principal} secundaria={secundaria} />}
       >
         {expiraAt && paso !== "listo" && (
@@ -812,7 +839,6 @@ export function CompraBoleto({
             viaje={viaje}
             resultado={resultado}
             offsetMs={resultado.offsetMs ?? offsetMs}
-            tasa={tasaActual}
             pasajeros={pasajeros}
             onSalir={() => borrarListo(viaje.id)}
           />

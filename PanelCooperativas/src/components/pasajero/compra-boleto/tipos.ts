@@ -14,6 +14,9 @@ export const TITULOS_PASO: Record<PasoCompra, string> = {
   listo: "Listo",
 };
 
+/** Nombre corto de cada paso visible, bajo su tramo del indicador. */
+export const ETIQUETAS_PASOS = ["Asiento", "Datos", "Pago"] as const;
+
 /** Pasos que se muestran en el indicador (el último, "listo", es la confirmación). */
 export const PASOS_VISIBLES: readonly Exclude<PasoCompra, "listo">[] = ["asientos", "pasajeros", "pago"];
 

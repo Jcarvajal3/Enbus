@@ -40,9 +40,11 @@ export function FlujoPagina({
   titulo,
   paso,
   total,
+  etiquetas,
   onAtras,
   atrasEtiqueta = "Volver al paso anterior",
   descripcion,
+  tituloOculto = false,
   barra,
   children,
   className,
@@ -52,12 +54,16 @@ export function FlujoPagina({
   /** Número del paso, base 1. Sin `paso` y `total` no se dibuja el indicador. */
   paso?: number;
   total?: number;
+  /** Nombre corto de cada paso ("Asiento", "Datos", "Pago"): se ve bajo su tramo en lugar de "Paso n de N". */
+  etiquetas?: readonly string[];
   /** Sin él no se dibuja la flecha (fases en las que no se puede volver). */
   onAtras?: () => void;
   /** `aria-label` de la flecha: "Volver al paso anterior" o "Salir de la venta". */
   atrasEtiqueta?: string;
   /** Línea de apoyo bajo el título. */
   descripcion?: ReactNode;
+  /** El h1 queda solo para lectores de pantalla (la fase final dibuja su propio título visual). */
+  tituloOculto?: boolean;
   /** Normalmente un `<BarraFlujo>`. */
   barra?: ReactNode;
   children: ReactNode;
@@ -96,10 +102,10 @@ export function FlujoPagina({
                   <ArrowLeftIcon aria-hidden className="size-5" />
                 </Button>
               )}
-              {hayIndicador && <Indicador paso={paso} total={total} />}
+              {hayIndicador && <Indicador paso={paso} total={total} etiquetas={etiquetas} />}
             </div>
           )}
-          <div className="flex flex-col gap-1.5">
+          <div className={cn("flex flex-col gap-1.5", tituloOculto && "sr-only")}>
             <h1
               ref={tituloRef}
               tabIndex={-1}
@@ -117,10 +123,42 @@ export function FlujoPagina({
   );
 }
 
-/** Tramos (uno por paso; llenos hasta el actual) + "Paso n de N". */
-function Indicador({ paso, total }: { paso: number; total: number }) {
+/** Tramos (uno por paso; llenos hasta el actual) + "Paso n de N", o el nombre de cada paso bajo su tramo. */
+function Indicador({ paso, total, etiquetas }: { paso: number; total: number; etiquetas?: readonly string[] }) {
   const actual = Math.min(Math.max(paso, 1), total);
   const texto = `Paso ${actual} de ${total}`;
+  if (etiquetas && etiquetas.length === total) {
+    return (
+      <div
+        role="progressbar"
+        aria-label="Progreso"
+        aria-valuemin={1}
+        aria-valuemax={total}
+        aria-valuenow={actual}
+        aria-valuetext={`${texto}: ${etiquetas[actual - 1]}`}
+        className="flex min-w-0 flex-1 gap-1.5"
+      >
+        {etiquetas.map((e, i) => (
+          <div key={e} aria-hidden className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span
+              className={cn(
+                "h-1.5 rounded-full motion-safe:transition-colors motion-safe:duration-300",
+                i + 1 <= actual ? "bg-primary" : "bg-surface-dark"
+              )}
+            />
+            <span
+              className={cn(
+                "truncate text-[12px] font-semibold",
+                i + 1 === actual ? "text-foreground" : "text-muted-foreground"
+              )}
+            >
+              {e}
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  }
   return (
     <div
       role="progressbar"

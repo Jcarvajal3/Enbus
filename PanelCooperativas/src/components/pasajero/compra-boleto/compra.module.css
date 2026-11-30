@@ -102,13 +102,18 @@
   height: 18px;
   color: var(--s-cielo-deep);
 }
+.chip[aria-pressed="true"] {
+  border-color: var(--s-cielo-deep);
+  background: var(--s-cielo-soft);
+  color: var(--s-cielo-deep);
+}
 .chip[disabled] {
   cursor: not-allowed;
   opacity: 0.6;
 }
 
 .cancelar {
-  justify-self: center;
+  align-self: center;
   min-height: 44px;
   padding: 0 12px;
   border: 0;
@@ -127,18 +132,6 @@
 .cancelar[disabled] {
   cursor: not-allowed;
   opacity: 0.6;
-}
-.pasosSiguientes {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding-left: 22px;
-  font-size: var(--t-small);
-  line-height: 1.55;
-  color: var(--s-muted);
-}
-.pasosSiguientes strong {
-  color: var(--s-ink);
 }
 /* ─── Salida que ya no se vende, carga y error ─────────────────────────────── */
 

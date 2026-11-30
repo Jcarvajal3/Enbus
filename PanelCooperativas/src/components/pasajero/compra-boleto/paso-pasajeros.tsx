@@ -2,15 +2,14 @@
 
 // ─── Paso 2: ¿quién viaja? ───────────────────────────────────────────────────
 // Una tarjeta "Asiento N" por asiento, igual que en la taquilla (`boletos/venta/paso-pasajeros`): nombre y
-// apellido, cédula (V, E o P) y teléfono opcional, con los mismos campos y reglas que la app. "Soy yo"
-// rellena con el perfil y las sugerencias traen a quienes ya viajaron contigo. El botón de la barra
-// envía el <form>; al intentar continuar con errores el foco va al primer campo con error.
+// apellido y cédula (V, E o P). En la web no se pide el teléfono de cada pasajero (es opcional y quien
+// compra ya dejó el suyo). "Soy yo" rellena con el perfil y las sugerencias traen a quienes ya viajaron
+// contigo. El botón de la barra envía el <form>; con errores el foco va al primer campo con error.
 
 import { useEffect, type FormEvent, type ReactNode } from "react";
 import { ClockCounterClockwiseIcon, UserCircleIcon } from "@phosphor-icons/react";
 import { AvisoError } from "@/components/aviso-error";
-import { Campo, CedulaField, TelefonoField } from "@/components/campos";
-import { IconTile } from "@/components/icon-tile";
+import { Campo, CedulaField } from "@/components/campos";
 import { Card } from "@/components/ui/card";
 import { PASAJERO_VACIO, erroresPasajero, type DatosPasajero } from "@/components/boletos/venta/tipos";
 import { cn } from "@/lib/utils";
@@ -63,7 +62,7 @@ export function PasoPasajeros({
     if (focoToken === 0) return;
     for (const asiento of asientos) {
       const e = erroresPasajero(pasajeros[asiento]);
-      const campo = e.nombre ? "nombre" : e.cedula ? "cedula" : e.telefono ? "telefono" : null;
+      const campo = e.nombre ? "nombre" : e.cedula ? "cedula" : null;
       if (campo) {
         document.getElementById(idCampo(asiento, campo))?.focus();
         return;
@@ -82,17 +81,24 @@ export function PasoPasajeros({
         const errores = erroresPasajero(p);
         const mostrar = intento ? errores : { nombre: null, cedula: null, telefono: null };
         const conError = Boolean(mostrar.nombre || mostrar.cedula || mostrar.telefono) || marcados.includes(asiento);
+        const esYo = Boolean(yo && p.cedula && p.cedula === yo.cedula);
         // Sugerencias que no están ya puestas en otro asiento.
         const usadas = new Set(asientos.map((a) => pasajeros[a]?.cedula).filter(Boolean));
         const disponibles = sugerencias.filter((g) => !usadas.has(g.cedula) || g.cedula === p.cedula);
         const yoUsado = yo ? asientos.some((a) => a !== asiento && pasajeros[a]?.cedula === yo.cedula) : false;
         const ultimo = i === asientos.length - 1;
         return (
-          <TarjetaPasajero key={asiento} asiento={asiento} conError={conError} bloqueado={bloqueado}>
+          <TarjetaPasajero key={asiento} asiento={asiento} nombre={p.nombre} conError={conError} bloqueado={bloqueado}>
             {(yo || disponibles.length > 0) && (
               <div className={s.sugerencias} role="group" aria-label={`Rellenar los datos del asiento ${asiento}`}>
                 {yo && (
-                  <button type="button" className={s.chip} disabled={yoUsado} onClick={() => onRellenar(asiento, yo)}>
+                  <button
+                    type="button"
+                    className={s.chip}
+                    aria-pressed={esYo}
+                    disabled={yoUsado}
+                    onClick={() => onRellenar(asiento, esYo ? PASAJERO_VACIO : yo)}
+                  >
                     <UserCircleIcon aria-hidden weight="bold" />
                     Soy yo
                   </button>
@@ -133,18 +139,7 @@ export function PasoPasajeros({
               value={p.cedula}
               onChange={(v) => onEditar(asiento, "cedula", v)}
               error={mostrar.cedula}
-              ayuda={i === 0 ? "Un menor sin cédula usa la de su representante." : undefined}
               letras={LETRAS_PASAJERO}
-              enterKeyHint="next"
-              disabled={bloqueado}
-            />
-            <TelefonoField
-              id={idCampo(asiento, "telefono")}
-              label="Teléfono"
-              opcional
-              value={p.telefono}
-              onChange={(v) => onEditar(asiento, "telefono", v)}
-              error={mostrar.telefono}
               enterKeyHint={ultimo ? "done" : "next"}
               disabled={bloqueado}
             />
@@ -157,11 +152,14 @@ export function PasoPasajeros({
 
 function TarjetaPasajero({
   asiento,
+  nombre,
   conError,
   bloqueado,
   children,
 }: {
   asiento: string;
+  /** Lo escrito en el nombre: titula la tarjeta en cuanto hay algo. */
+  nombre: string;
   conError: boolean;
   bloqueado: boolean;
   children: ReactNode;
@@ -175,8 +173,16 @@ function TarjetaPasajero({
     >
       <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0" disabled={bloqueado}>
         <legend className="mb-4 flex items-center gap-3 p-0">
-          <IconTile icon={UserCircleIcon} tone="sky" />
-          <span className="text-[17px] font-semibold">Asiento {asiento}</span>
+          <span
+            aria-hidden
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm bg-accent-strong text-[17px] font-bold text-accent-strong-foreground tabular-nums"
+          >
+            {asiento}
+          </span>
+          <span className="sr-only">Asiento {asiento}</span>
+          <span aria-hidden className={cn("min-w-0 truncate text-[17px] font-semibold", !nombre.trim() && "text-muted-foreground")}>
+            {nombre.trim() || "Pasajero"}
+          </span>
         </legend>
         {children}
       </fieldset>

@@ -15,5 +15,10 @@ import { cn } from "@/lib/utils";
 import s from "./flujo-sitio.module.css";
 
 export function ArmazonFlujoSitio({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn(s.armazon, className)}>{children}</div>;
+  // `data-flujo-sitio`: mientras se compra o se envía, el sitio oculta su pie (sitio.css) para no distraer.
+  return (
+    <div data-flujo-sitio="" className={cn(s.armazon, className)}>
+      {children}
+    </div>
+  );
 }

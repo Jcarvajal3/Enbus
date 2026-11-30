@@ -1,15 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react";
+// ─── Pago del pasajero (web) ─────────────────────────────────────────────────
+// Elegir la forma de pago (filas con radio), y con un método elegido dos bloques numerados:
+//   1 · Paga   → los datos de la cuenta, cada uno con su botón de copiar (y "Copiar todo" en Pago Móvil).
+//   2 · Reporta → referencia, banco y capture. Fecha (hoy) y monto (el total) ya vienen puestos y se
+//                 pliegan en una línea con "Cambiar": casi nadie los toca.
+// Con `onBarra` (flujo de compra sobre el canvas) los bloques son tarjetas blancas y el total y el botón
+// los pone la `BarraFlujo` de la página; sin él (diálogos de la cuenta) son planos y traen su botón.
+
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   BankIcon,
-  CameraIcon,
+  CheckCircleIcon,
   CheckIcon,
   CopyIcon,
   CurrencyDollarIcon,
   DeviceMobileIcon,
   ImageIcon,
-  InfoIcon,
   MoneyIcon,
   TrashIcon,
   WarningIcon,
@@ -17,12 +24,12 @@ import {
 } from "@phosphor-icons/react";
 import { BancoField, Campo, FechaField, MontoField } from "@/components/campos";
 import { AvisoError } from "@/components/aviso-error";
-import { GrupoOpciones, OpcionTile } from "@/components/opcion-tile";
+import { GrupoOpciones } from "@/components/opcion-tile";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { mostrarBanco } from "@/lib/bancos";
 import { fechaTasaCorta, formatBs, formatNumeroVE, formatUsd, leerMonto, usdABs } from "@/lib/dinero";
-import { hoyVE, sumarDiasVE } from "@/lib/fechas";
+import { formatFechaCalendario, hoyVE, sumarDiasVE } from "@/lib/fechas";
 import {
   DIAS_ATRAS_PAGO,
   validarDatosPago,
@@ -74,15 +81,103 @@ export const ID_FORM_PAGO_PASAJERO = "pago-pasajero";
 
 const TAQUILLA = "taquilla";
 
-const INFO_METODO: Record<TipoMetodoPagoPasajero, { titulo: string; detalle: string; icono: Icon }> = {
-  PAGO_MOVIL: { titulo: "Pago Móvil", detalle: "En bolívares, al instante", icono: DeviceMobileIcon },
-  TRANSFERENCIA_BANCARIA: { titulo: "Transferencia", detalle: "Desde tu cuenta en Venezuela", icono: BankIcon },
-  ZELLE: { titulo: "Zelle", detalle: "En dólares", icono: CurrencyDollarIcon },
+const INFO_METODO: Record<TipoMetodoPagoPasajero, { titulo: string; detalle: string; icono: Icon; paga: string }> = {
+  PAGO_MOVIL: { titulo: "Pago Móvil", detalle: "Bolívares · al instante", icono: DeviceMobileIcon, paga: "Haz el Pago Móvil" },
+  TRANSFERENCIA_BANCARIA: { titulo: "Transferencia", detalle: "Bolívares", icono: BankIcon, paga: "Haz la transferencia" },
+  ZELLE: { titulo: "Zelle", detalle: "Dólares", icono: CurrencyDollarIcon, paga: "Envía el Zelle" },
 };
 
 const sinSeparadores = (v: string) => v.replace(/[\s.\-_/]/g, "");
 /** "1250,00": lo que acepta pegado una app bancaria venezolana. */
 const montoParaPegar = (n: number) => n.toFixed(2).replace(".", ",");
+
+// ─── Piezas ──────────────────────────────────────────────────────────────────
+
+/** Bloque numerado ("1 · Paga", "2 · Reporta"). En tarjeta blanca dentro del flujo; plano en un diálogo. */
+function Bloque({
+  numero,
+  titulo,
+  tarjeta,
+  children,
+}: {
+  numero: number;
+  titulo: string;
+  tarjeta: boolean;
+  children: ReactNode;
+}) {
+  const idTitulo = useId();
+  return (
+    <section
+      aria-labelledby={idTitulo}
+      className={cn("flex flex-col gap-4", tarjeta && "rounded-xl bg-card p-5 shadow-card")}
+    >
+      <h3 id={idTitulo} className="flex items-center gap-3 text-[17px] font-semibold text-foreground">
+        <span
+          aria-hidden
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-[14px] font-bold text-background tabular-nums"
+        >
+          {numero}
+        </span>
+        {titulo}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/** Una forma de pago: fila con icono, nombre, detalle corto y el radio a la derecha. */
+function OpcionPago({
+  seleccionado,
+  onSelect,
+  icono: Icono,
+  titulo,
+  detalle,
+  disabled,
+}: {
+  seleccionado: boolean;
+  onSelect(): void;
+  icono: Icon;
+  titulo: string;
+  detalle: string;
+  disabled: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={seleccionado}
+      disabled={disabled}
+      onClick={() => {
+        if (!seleccionado) onSelect();
+      }}
+      className={cn(
+        "flex min-h-[72px] w-full items-center gap-4 rounded-xl border-2 border-transparent bg-card px-4 py-3 text-left shadow-card transition-colors outline-none",
+        "hover:border-border focus-visible:ring-[3px] focus-visible:ring-accent-strong/30",
+        "disabled:cursor-not-allowed disabled:opacity-50",
+        seleccionado && "border-accent-strong hover:border-accent-strong"
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "inline-flex size-11 shrink-0 items-center justify-center rounded-2xl [&_svg]:size-6",
+          seleccionado ? "bg-accent-light text-accent-strong" : "bg-surface text-foreground"
+        )}
+      >
+        <Icono weight="fill" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[16px] font-semibold text-foreground">{titulo}</span>
+        <span className="text-[13px] text-muted-foreground">{detalle}</span>
+      </span>
+      {seleccionado ? (
+        <CheckCircleIcon aria-hidden weight="fill" className="size-7 shrink-0 text-accent-strong" />
+      ) : (
+        <span aria-hidden className="size-6 shrink-0 rounded-full border-2 border-input-border" />
+      )}
+    </button>
+  );
+}
 
 // ─── Copiar ──────────────────────────────────────────────────────────────────
 
@@ -114,6 +209,7 @@ function FilaDato({
   valor,
   copiar,
   copiado,
+  destacado = false,
   onCopiar,
 }: {
   etiqueta: string;
@@ -121,23 +217,32 @@ function FilaDato({
   /** Texto que se copia (por defecto, el mismo valor). */
   copiar?: string;
   copiado: boolean;
+  /** El monto: más grande. */
+  destacado?: boolean;
   onCopiar(texto: string): void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2">
+    <div className="flex items-center justify-between gap-3 py-3">
       <div className="min-w-0">
         <dt className="text-[13px] text-muted-foreground">{etiqueta}</dt>
-        <dd className="text-[15px] font-semibold break-words text-foreground tabular-nums">{valor}</dd>
+        <dd
+          className={cn(
+            "font-semibold break-words text-foreground tabular-nums",
+            destacado ? "text-[20px] tracking-tight" : "text-[16px]"
+          )}
+        >
+          {valor}
+        </dd>
       </div>
       <Button
         type="button"
-        variant="secondary"
-        size="sm"
+        variant={copiado ? "secondary" : "outline"}
+        size="icon"
         onClick={() => onCopiar(copiar ?? valor)}
         aria-label={copiado ? `${etiqueta} copiado` : `Copiar ${etiqueta.toLowerCase()}`}
+        className={cn("shrink-0", copiado && "text-success-text")}
       >
         {copiado ? <CheckIcon aria-hidden weight="bold" /> : <CopyIcon aria-hidden />}
-        {copiado ? "Copiado" : "Copiar"}
       </Button>
     </div>
   );
@@ -145,12 +250,10 @@ function FilaDato({
 
 function DatosParaPagar({
   metodo,
-  montoEtiqueta,
   montoTexto,
   montoCopia,
 }: {
   metodo: MetodoPagoPasajero;
-  montoEtiqueta: string;
   montoTexto: string | null;
   montoCopia: string | null;
 }) {
@@ -175,13 +278,19 @@ function DatosParaPagar({
     : null;
 
   return (
-    <section aria-label="Datos para pagar" className="rounded-xl bg-surface p-4">
-      <h3 className="text-[13px] font-semibold tracking-wide text-muted-foreground uppercase">Datos para pagar</h3>
-      <dl className="divide-y divide-border">
-        {banco && <FilaDato etiqueta="Banco" valor={banco} copiado={copiado === "banco"} onCopiar={(t) => copiar("banco", t)} />}
-        {metodo.titular && (
-          <FilaDato etiqueta="Titular" valor={metodo.titular} copiado={copiado === "titular"} onCopiar={(t) => copiar("titular", t)} />
+    <div className="flex flex-col gap-3">
+      <dl className="-my-3 divide-y divide-border">
+        {montoTexto && (
+          <FilaDato
+            etiqueta="Monto"
+            valor={montoTexto}
+            copiar={montoCopia ?? undefined}
+            destacado
+            copiado={copiado === "monto"}
+            onCopiar={(t) => copiar("monto", t)}
+          />
         )}
+        {banco && <FilaDato etiqueta="Banco" valor={banco} copiado={copiado === "banco"} onCopiar={(t) => copiar("banco", t)} />}
         {movil && metodo.numeroCuenta && (
           <FilaDato
             etiqueta="Teléfono"
@@ -193,7 +302,7 @@ function DatosParaPagar({
         )}
         {metodo.tipo === "TRANSFERENCIA_BANCARIA" && metodo.numeroCuenta && (
           <FilaDato
-            etiqueta="Número de cuenta"
+            etiqueta="Cuenta"
             valor={metodo.numeroCuenta}
             copiar={sinSeparadores(metodo.numeroCuenta)}
             copiado={copiado === "cuenta"}
@@ -212,37 +321,30 @@ function DatosParaPagar({
             onCopiar={(t) => copiar("cedula", t)}
           />
         )}
-        {montoTexto && (
-          <FilaDato
-            etiqueta={montoEtiqueta}
-            valor={montoTexto}
-            copiar={montoCopia ?? undefined}
-            copiado={copiado === "monto"}
-            onCopiar={(t) => copiar("monto", t)}
-          />
+        {/* En Pago Móvil el titular no se pide: solo estorba. */}
+        {!movil && metodo.titular && (
+          <FilaDato etiqueta="Titular" valor={metodo.titular} copiado={copiado === "titular"} onCopiar={(t) => copiar("titular", t)} />
         )}
       </dl>
       {todo && (
         <Button
           type="button"
-          variant="outline"
-          size="sm"
-          className="mt-2"
+          variant="secondary"
+          size="lg"
+          className="mt-2 w-full"
           onClick={() => copiar("todo", todo)}
           aria-label={copiado === "todo" ? "Datos del Pago Móvil copiados" : "Copiar todos los datos del Pago Móvil"}
         >
           {copiado === "todo" ? <CheckIcon aria-hidden weight="bold" /> : <CopyIcon aria-hidden />}
-          {copiado === "todo" ? "Copiado" : "Copiar todo"}
+          {copiado === "todo" ? "¡Copiado!" : "Copiar todo"}
         </Button>
       )}
-      {metodo.instrucciones && <p className="mt-3 text-[13px] text-muted-foreground">{metodo.instrucciones}</p>}
+      {metodo.instrucciones && <p className="text-[13px] text-muted-foreground">{metodo.instrucciones}</p>}
       <p role="status" className="sr-only">
         {copiado ? "Copiado al portapapeles" : falloCopiar ? "No se pudo copiar" : ""}
       </p>
-      {falloCopiar && (
-        <p className="mt-2 text-[13px] text-destructive-text">No pudimos copiar. Selecciona el dato y cópialo a mano.</p>
-      )}
-    </section>
+      {falloCopiar && <p className="text-[13px] text-destructive-text">No se pudo copiar. Cópialo a mano.</p>}
+    </div>
   );
 }
 
@@ -273,7 +375,7 @@ function SelectorComprobante({
     if (!f) return;
     onArchivo(validarArchivoComprobante(f) ? null : f, validarArchivoComprobante(f));
   };
-  const soltar = (e: DragEvent<HTMLDivElement>) => {
+  const soltar = (e: DragEvent<HTMLElement>) => {
     e.preventDefault();
     setArrastrando(false);
     if (!disabled) elegir(e.dataTransfer.files?.[0]);
@@ -282,8 +384,8 @@ function SelectorComprobante({
 
   return (
     <div className="flex flex-col gap-2">
-      <span id={`${idCampo}-etiqueta`} className="text-[15px] font-semibold text-foreground">
-        Capture del Pago Móvil
+      <span id={`${idCampo}-etiqueta`} className="text-[13px] font-medium text-foreground">
+        Capture del pago
       </span>
       <input
         ref={entrada}
@@ -301,14 +403,14 @@ function SelectorComprobante({
         }}
       />
       {archivo && vista ? (
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
+        <div className="flex items-center gap-3 rounded-md border border-input-border bg-card p-2 pr-3">
           {/* Vista previa local (blob:): next/image no aplica. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={vista} alt="Vista previa del capture" className="size-20 shrink-0 rounded-md object-cover" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold">{archivo.name}</p>
-            <p className="text-[13px] text-muted-foreground tabular-nums">{formatNumeroVE(archivo.size / 1024 / 1024)} MB</p>
-          </div>
+          <img src={vista} alt="Vista previa del capture" className="size-14 shrink-0 rounded-sm object-cover" />
+          <p className="flex min-w-0 flex-1 items-center gap-2 text-[15px] font-semibold text-success-text">
+            <CheckCircleIcon aria-hidden weight="fill" className="size-5 shrink-0" />
+            <span className="truncate">Capture listo</span>
+          </p>
           <Button
             type="button"
             variant="ghost"
@@ -321,47 +423,29 @@ function SelectorComprobante({
           </Button>
         </div>
       ) : (
-        // Arrastrar y soltar es un extra: el teclado y el táctil usan los botones de abajo.
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions
-        <div
+        // Todo el recuadro abre el selector (en el teléfono ofrece cámara o galería); soltar es un extra.
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => entrada.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
             if (!disabled) setArrastrando(true);
           }}
           onDragLeave={() => setArrastrando(false)}
           onDrop={soltar}
+          aria-describedby={error ? errorId : undefined}
           className={cn(
-            "flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-input-border bg-surface p-5 text-center",
+            "flex min-h-[64px] items-center justify-center gap-3 rounded-md border-2 border-dashed border-input-border bg-surface px-4 text-[15px] font-semibold text-foreground transition-colors outline-none",
+            "hover:border-accent-strong hover:bg-card focus-visible:ring-[3px] focus-visible:ring-accent-strong/30",
+            "disabled:cursor-not-allowed disabled:opacity-50",
             arrastrando && "border-accent-strong bg-card",
             error && "border-destructive"
           )}
         >
-          <ImageIcon className="size-8 text-muted-foreground" aria-hidden />
-          <p className="text-[14px] text-muted-foreground">Arrastra aquí tu capture o elígelo desde tu teléfono.</p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => entrada.current?.click()}>
-              <ImageIcon aria-hidden />
-              Elegir imagen
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={disabled}
-              onClick={() => {
-                const el = entrada.current;
-                if (!el) return;
-                el.setAttribute("capture", "environment");
-                el.click();
-                el.removeAttribute("capture");
-              }}
-            >
-              <CameraIcon aria-hidden />
-              Tomar foto
-            </Button>
-          </div>
-          <p className="text-[12px] text-muted-foreground">JPG, PNG o WEBP · hasta 5 MB</p>
-        </div>
+          <ImageIcon aria-hidden weight="bold" className="size-6 text-accent-strong" />
+          Subir capture
+        </button>
       )}
       {error && (
         <p id={errorId} role="alert" className="text-[13px] font-medium text-destructive-text">
@@ -397,6 +481,8 @@ export function PagoPasajero({
   const [banco, setBanco] = useState("");
   /** null = el monto sigue al total (prellenado); texto = lo que escribió el pasajero. */
   const [montoEscrito, setMontoEscrito] = useState<string | null>(null);
+  /** Fecha y monto a la vista (por defecto plegados: ya vienen puestos). */
+  const [verDetalles, setVerDetalles] = useState(false);
   const [archivo, setArchivo] = useState<File | null>(null);
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
   const [subiendo, setSubiendo] = useState(false);
@@ -438,6 +524,8 @@ export function PagoPasajero({
         ? (errores[campo] ?? null)
         : null;
   const tocar = (campo: CampoPago) => setTocados((t) => (t[campo] ? t : { ...t, [campo]: true }));
+  // Si la fecha o el monto tienen un error, se despliegan solos.
+  const detallesAbiertos = verDetalles || Boolean(ver("fecha") || ver("monto"));
 
   const elegirMetodo = (clave: string) => {
     setElegido(clave);
@@ -476,7 +564,7 @@ export function PagoPasajero({
     }
   };
 
-  // ── Encabezado: total ──
+  // ── Total ──
   const principal = zelle ? formatUsd(totalUsd) : totalBs !== null ? formatBs(totalBs) : formatUsd(totalUsd);
   const secundario = zelle
     ? totalBs !== null
@@ -488,7 +576,8 @@ export function PagoPasajero({
 
   // Con barra externa, informa a la página qué botón dibujar (solo cuando cambia algo).
   const modoBarra: EstadoBarraPago["modo"] = taquilla ? "taquilla" : metodo ? "reportar" : "ninguno";
-  const etiquetaBarra = modoBarra === "taquilla" ? "Apartar y pagar en taquilla" : `Reportar pago de ${principal}`;
+  const etiquetaBarra =
+    modoBarra === "taquilla" ? "Apartar asiento" : modoBarra === "reportar" ? "Ya pagué, reportar" : "Elige cómo pagar";
   const deshabilitadoBarra = modoBarra === "ninguno" || (modoBarra === "reportar" && sinTasa);
   const onBarraRef = useRef(onBarra);
   useEffect(() => {
@@ -500,49 +589,44 @@ export function PagoPasajero({
     onBarraRef.current?.({ modo: modoBarra, etiqueta: etiquetaBarra, subiendo, deshabilitado: deshabilitadoBarra });
   }, [hayBarra, modoBarra, etiquetaBarra, subiendo, deshabilitadoBarra]);
 
-  const encabezado = (
-    <div className="rounded-xl bg-card p-4 shadow-card">
-      <p className="text-[13px] font-semibold tracking-wide text-muted-foreground uppercase">
-        {zelle ? "Monto a enviar por Zelle" : "Total a pagar"}
-      </p>
-      <p className="text-3xl font-bold tabular-nums text-foreground">{principal}</p>
-      <p className="text-[14px] text-muted-foreground tabular-nums">
-        {secundario}
-        {tasa && secundario ? ` · BCV ${fechaTasaCorta(tasa.fecha)}` : ""}
-      </p>
-    </div>
-  );
-
   const sinMetodos = metodos.length === 0;
+  const hayEleccion = metodos.length + (hayTaquilla ? 1 : 0) > 1;
 
   return (
-    <div className="flex flex-col gap-5">
-      {encabezado}
+    <div className="flex flex-col gap-4">
+      {/* Con barra, el total ya está abajo a la vista: no se repite. */}
+      {!hayBarra && (
+        <div className="flex flex-col gap-0.5 rounded-xl bg-surface p-4">
+          <p className="text-[13px] text-muted-foreground">{zelle ? "Monto a enviar" : "Total"}</p>
+          <p className="text-[28px] leading-tight font-bold tracking-tight text-foreground tabular-nums">{principal}</p>
+          {secundario && (
+            <p className="text-[13px] text-muted-foreground tabular-nums">
+              {secundario}
+              {tasa ? ` · BCV ${fechaTasaCorta(tasa.fecha)}` : ""}
+            </p>
+          )}
+        </div>
+      )}
 
       {sinTasa && (
         <div role="alert" className="flex items-start gap-2 rounded-xl bg-warning-light p-4 text-[15px] text-warning-deep">
           <WarningIcon className="mt-0.5 size-5 shrink-0 text-warning-text" weight="fill" aria-hidden />
           <p>
-            Aún no tenemos la tasa BCV de hoy para calcular el monto en bolívares. Intenta en unos minutos
-            {hayTaquilla ? " o aparta tu asiento y paga en la taquilla" : ""}.
+            Falta la tasa BCV de hoy. Intenta en unos minutos{hayTaquilla ? " o paga en taquilla" : ""}.
           </p>
         </div>
       )}
 
-      {sinMetodos && (
-        <div className="flex items-start gap-2 rounded-xl bg-surface p-4 text-[15px] text-foreground">
-          <InfoIcon className="mt-0.5 size-5 shrink-0 text-info-text" weight="fill" aria-hidden />
-          <p>
-            Esta cooperativa todavía no tiene formas de pago en línea.
-            {hayTaquilla ? " Aparta tu asiento y paga en su taquilla." : " Consulta con la cooperativa cómo pagar."}
-          </p>
-        </div>
+      {sinMetodos && !hayTaquilla && (
+        <p className="rounded-xl bg-surface p-4 text-[15px] text-foreground">
+          Esta cooperativa aún no recibe pagos en línea.
+        </p>
       )}
 
-      {(metodos.length + (hayTaquilla ? 1 : 0) > 1 || (metodos.length === 1 && hayTaquilla)) && (
-        <GrupoOpciones etiqueta="Forma de pago" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {hayEleccion && (
+        <GrupoOpciones etiqueta="Forma de pago" className="flex flex-col gap-2">
           {metodos.map((m) => (
-            <OpcionTile
+            <OpcionPago
               key={m.id}
               seleccionado={elegido === m.id}
               onSelect={() => elegirMetodo(m.id)}
@@ -553,148 +637,152 @@ export function PagoPasajero({
             />
           ))}
           {hayTaquilla && (
-            <OpcionTile
+            <OpcionPago
               seleccionado={elegido === TAQUILLA}
               onSelect={() => elegirMetodo(TAQUILLA)}
               icono={MoneyIcon}
-              titulo="Apartar y pagar en taquilla"
-              detalle="En efectivo, en la taquilla de la cooperativa"
+              titulo="En taquilla"
+              detalle="Efectivo · apartado 30 min"
               disabled={ocupado}
             />
           )}
         </GrupoOpciones>
       )}
 
-      {taquilla && (
-        <>
-          <div className="flex items-start gap-2 rounded-xl bg-info-light p-4 text-[15px] text-info-deep">
-            <InfoIcon className="mt-0.5 size-5 shrink-0 text-info-text" weight="fill" aria-hidden />
-            <p>Tu asiento queda apartado 30 minutos. Paga en efectivo en la taquilla antes de que venza la reserva.</p>
-          </div>
-          {!hayBarra && (
-            <Button type="button" size="lg" onClick={onTaquilla} disabled={ocupado} className="w-full">
-              Apartar y pagar en taquilla
-            </Button>
-          )}
-        </>
+      {taquilla && !hayBarra && (
+        <Button type="button" size="lg" onClick={onTaquilla} disabled={ocupado} className="w-full">
+          Apartar asiento
+        </Button>
       )}
 
       {metodo && (
         <form
           id={idForm}
           noValidate
-          className="flex flex-col gap-5"
+          className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
             void reportar();
           }}
         >
-          <DatosParaPagar
-            metodo={metodo}
-            montoEtiqueta={zelle ? "Monto a enviar" : "Monto a transferir"}
-            montoTexto={zelle ? formatUsd(totalUsd) : totalBs !== null ? formatBs(totalBs) : null}
-            montoCopia={zelle ? totalUsd.toFixed(2) : totalBs !== null ? montoParaPegar(totalBs) : null}
-          />
-
-          <fieldset className="flex flex-col gap-4" disabled={ocupado}>
-            <legend className="mb-1 text-[17px] font-semibold text-foreground">Cuando pagues, repórtalo aquí</legend>
-
-            <Campo
-              id={`${id}-referencia`}
-              label={zelle ? "Código de confirmación de Zelle" : "Número de referencia"}
-              value={referencia}
-              onChange={setReferencia}
-              onBlur={() => tocar("referencia")}
-              mayusculas={zelle}
-              inputMode={zelle ? "text" : "numeric"}
-              placeholder={zelle ? "Ej. ABC123XYZ" : "Ej. 012345678901"}
-              maxLength={40}
-              error={ver("referencia")}
-              ayuda={zelle ? "Lo encuentras en el correo o la app de tu banco." : "Lo ves en el comprobante de tu banco."}
-              enterKeyHint="next"
-              required
+          <Bloque numero={1} titulo={INFO_METODO[metodo.tipo].paga} tarjeta={hayBarra}>
+            <DatosParaPagar
+              metodo={metodo}
+              montoTexto={zelle ? formatUsd(totalUsd) : totalBs !== null ? formatBs(totalBs) : null}
+              montoCopia={zelle ? totalUsd.toFixed(2) : totalBs !== null ? montoParaPegar(totalBs) : null}
             />
+          </Bloque>
 
-            <FechaField
-              id={`${id}-fecha`}
-              label="Fecha del pago"
-              value={fecha}
-              onChange={(f) => {
-                setFecha(f);
-                tocar("fecha");
-              }}
-              min={sumarDiasVE(hoy, -DIAS_ATRAS_PAGO)}
-              max={hoy}
-              error={ver("fecha")}
-              required
-            />
-
-            {zelle ? (
-              <p className="text-[14px] text-muted-foreground">Banco emisor: Zelle.</p>
-            ) : (
-              <BancoField
-                id={`${id}-banco`}
-                label="Banco desde el que pagaste"
-                value={banco}
-                onChange={(b) => {
-                  setBanco(b);
-                  tocar("banco");
-                }}
-                error={ver("banco")}
+          <Bloque numero={2} titulo="Reporta el pago" tarjeta={hayBarra}>
+            <fieldset className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0" disabled={ocupado}>
+              <legend className="sr-only">Datos de tu pago</legend>
+              <Campo
+                id={`${id}-referencia`}
+                label={zelle ? "Código de confirmación" : "Número de referencia"}
+                value={referencia}
+                onChange={setReferencia}
+                onBlur={() => tocar("referencia")}
+                mayusculas={zelle}
+                inputMode={zelle ? "text" : "numeric"}
+                placeholder={zelle ? "Ej. ABC123XYZ" : "Ej. 012345678901"}
+                maxLength={40}
+                error={ver("referencia")}
+                enterKeyHint="next"
                 required
               />
-            )}
 
-            <MontoField
-              id={`${id}-monto`}
-              label={zelle ? "Monto que enviaste" : "Monto que pagaste"}
-              moneda={zelle ? "USD" : "Bs"}
-              value={montoTexto}
-              onChange={setMontoEscrito}
-              onBlur={() => tocar("monto")}
-              error={ver("monto")}
-              ayuda="Ya lo llenamos con el total; cámbialo solo si pagaste otro monto."
-              enterKeyHint="done"
-              required
-            />
+              {!zelle && (
+                <BancoField
+                  id={`${id}-banco`}
+                  label="Tu banco"
+                  value={banco}
+                  onChange={(b) => {
+                    setBanco(b);
+                    tocar("banco");
+                  }}
+                  error={ver("banco")}
+                  required
+                />
+              )}
 
-            {pagoMovil && (
-              <SelectorComprobante
-                idCampo={`${id}-comprobante`}
-                archivo={archivo}
-                disabled={ocupado}
-                error={ver("comprobante")}
-                onArchivo={(f, e) => {
-                  setArchivo(f);
-                  setErrorArchivo(e);
-                  subidoRef.current = null;
-                  tocar("comprobante");
-                }}
-              />
-            )}
-          </fieldset>
+              {pagoMovil && (
+                <SelectorComprobante
+                  idCampo={`${id}-comprobante`}
+                  archivo={archivo}
+                  disabled={ocupado}
+                  error={ver("comprobante")}
+                  onArchivo={(f, e) => {
+                    setArchivo(f);
+                    setErrorArchivo(e);
+                    subidoRef.current = null;
+                    tocar("comprobante");
+                  }}
+                />
+              )}
 
-          <div className="flex items-start gap-2 rounded-xl bg-surface p-4 text-[14px] text-muted-foreground">
-            <InfoIcon className="mt-0.5 size-5 shrink-0 text-info-text" weight="fill" aria-hidden />
-            <p>
-              La cooperativa verificará tu pago con su banco. Mientras tanto, tu asiento o envío queda en
-              verificación y te avisamos cuando lo confirmen.
-            </p>
-          </div>
+              {detallesAbiertos ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FechaField
+                    id={`${id}-fecha`}
+                    label="Fecha del pago"
+                    value={fecha}
+                    onChange={(f) => {
+                      setFecha(f);
+                      tocar("fecha");
+                    }}
+                    min={sumarDiasVE(hoy, -DIAS_ATRAS_PAGO)}
+                    max={hoy}
+                    error={ver("fecha")}
+                    required
+                  />
+                  <MontoField
+                    id={`${id}-monto`}
+                    label={zelle ? "Monto enviado" : "Monto pagado"}
+                    moneda={zelle ? "USD" : "Bs"}
+                    value={montoTexto}
+                    onChange={setMontoEscrito}
+                    onBlur={() => tocar("monto")}
+                    error={ver("monto")}
+                    enterKeyHint="done"
+                    required
+                  />
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-3 rounded-md bg-surface py-2 pr-2 pl-4">
+                  <p className="min-w-0 text-[14px] text-muted-foreground">
+                    <span className="font-semibold text-foreground">{fecha === hoy ? "Hoy" : formatFechaCalendario(fecha)}</span>
+                    {montoTexto && (
+                      <>
+                        {" · "}
+                        <span className="font-semibold text-foreground tabular-nums">
+                          {zelle ? "USD" : "Bs"} {montoTexto}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setVerDetalles(true)}
+                    aria-label="Cambiar la fecha o el monto del pago"
+                  >
+                    Cambiar
+                  </Button>
+                </div>
+              )}
+            </fieldset>
+          </Bloque>
 
           <div aria-live="polite">{error && <AvisoError>{error}</AvisoError>}</div>
 
           {!hayBarra && (
             <Button type="submit" size="xl" disabled={ocupado || sinTasa} className="w-full">
               {ocupado && <Spinner size="sm" />}
-              {subiendo ? "Subiendo capture…" : enviando ? "Reportando pago…" : "Reportar pago"}
+              {subiendo ? "Subiendo capture…" : enviando ? "Reportando pago…" : "Ya pagué, reportar"}
             </Button>
           )}
         </form>
-      )}
-
-      {!metodo && !taquilla && !sinMetodos && (
-        <p className="text-[14px] text-muted-foreground">Elige cómo vas a pagar para ver los datos de la cuenta.</p>
       )}
 
       {taquilla && error && <AvisoError>{error}</AvisoError>}

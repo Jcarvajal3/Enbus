@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Star } from "@phosphor-icons/react/dist/ssr";
+import { Armchair, ArrowRight, Star } from "@phosphor-icons/react/dist/ssr";
 
 import { formatBs, formatNumeroVE, formatUsd, usdABs, type TasaRef } from "@/lib/dinero.generated";
 import type { ViajeResumen } from "@/lib/pasajero/viajes";
@@ -21,7 +21,7 @@ function iniciales(nombre: string): string {
 }
 
 /**
- * Una salida: horas y duración, terminales, cooperativa, asientos y precio. Sin estado, sirve
+ * Una salida: horas y duración, terminales, cooperativa, asientos libres y precio. Toda la tarjeta lleva a elegir asiento. Sin estado, sirve
  * en servidor y en cliente. Con `contexto`, encabeza la tarjeta con ruta y día (portada).
  */
 export function TarjetaViaje({
@@ -106,11 +106,15 @@ export function TarjetaViaje({
               </span>
             )}
             {pocos ? (
-              <span className="s-chip s-chip--coral">
-                {v.asientosDisponibles === 1 ? "Queda 1" : `Quedan ${v.asientosDisponibles}`}
+              <span className={`s-chip s-chip--coral ${s.asientos}`}>
+                <Armchair weight="fill" aria-hidden />
+                {v.asientosDisponibles === 1 ? "Queda 1 asiento" : `Quedan ${v.asientosDisponibles} asientos`}
               </span>
             ) : (
-              <span className={s.asientos}>{v.asientosDisponibles} asientos libres</span>
+              <span className={s.asientos}>
+                <Armchair weight="fill" aria-hidden />
+                <span className="s-num">{v.asientosDisponibles}</span> asientos libres
+              </span>
             )}
           </p>
         </div>
@@ -130,7 +134,7 @@ export function TarjetaViaje({
             </>
           )}
         </p>
-        <Link href={urlComprarBoleto(v.id)} prefetch={false} className="s-boton s-boton--tinta s-boton--sm">
+        <Link href={urlComprarBoleto(v.id)} prefetch={false} className={`s-boton s-boton--tinta s-boton--sm ${s.accion}`}>
           Elegir asiento
           <span className="sr-only">
             {" "}

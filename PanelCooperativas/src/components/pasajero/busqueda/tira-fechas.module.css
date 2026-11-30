@@ -1,0 +1,103 @@
+/* Tira de días de /viajes: una fila que se desliza de lado; el día elegido en noche. */
+
+.tira {
+  min-width: 0;
+  margin-inline: calc(-1 * var(--m));
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--m);
+}
+.tira::-webkit-scrollbar {
+  display: none;
+}
+.lista {
+  display: flex;
+  gap: 8px;
+  width: max-content;
+  margin: 0;
+  padding: 2px var(--m);
+  list-style: none;
+}
+.lista li {
+  scroll-snap-align: start;
+}
+
+.dia {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  width: 58px;
+  padding: 8px 0 10px;
+  border: 1px solid var(--s-line);
+  border-radius: var(--r-md);
+  background: var(--s-paper);
+  color: var(--s-ink);
+  text-decoration: none;
+  line-height: 1.15;
+  transition:
+    border-color var(--dur) ease,
+    background-color var(--dur) ease;
+}
+a.dia:hover {
+  border-color: var(--s-ink);
+}
+.semana,
+.mes {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--s-muted);
+}
+.numero {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.punto {
+  width: 6px;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: var(--r-full);
+  background: transparent;
+}
+.punto[data-hay] {
+  background: var(--s-ok);
+}
+
+.dia[data-vacio] {
+  background: transparent;
+  border-color: transparent;
+}
+.dia[data-vacio] .numero {
+  color: var(--s-muted);
+  font-weight: 500;
+}
+
+.dia[aria-current="date"] {
+  background: var(--s-ink);
+  border-color: var(--s-ink);
+  color: var(--s-on-night);
+}
+.dia[aria-current="date"] .semana,
+.dia[aria-current="date"] .mes,
+.dia[aria-current="date"] .numero {
+  color: var(--s-on-night);
+}
+.dia[aria-current="date"] .punto[data-hay] {
+  background: var(--s-sol);
+}
+
+@media (min-width: 900px) {
+  .tira {
+    margin-inline: 0;
+  }
+  .lista {
+    padding-inline: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dia {
+    transition: none;
+  }
+}

@@ -132,7 +132,7 @@ export function BarraFlujo({
         <div className="flex flex-col-reverse gap-2 md:ml-auto md:shrink-0 md:flex-row md:items-center md:gap-3">
           {secundaria && (
             <Button
-              key={`${secundaria.type ?? "button"}:${secundaria.form ?? ""}`}
+              key={`sec:${secundaria.type ?? "button"}:${secundaria.form ?? ""}`}
               type={secundaria.type ?? "button"}
               form={secundaria.form}
               variant="outline"
@@ -149,7 +149,7 @@ export function BarraFlujo({
             // `submit`, React reutilizaría el mismo <button> y el navegador, al terminar ese clic,
             // enviaría el formulario recién montado (errores antes de escribir). Con otra clave el
             // botón pulsado se desmonta y el nuevo nace limpio.
-            key={`${principal.type ?? "button"}:${principal.form ?? ""}`}
+            key={`pri:${principal.type ?? "button"}:${principal.form ?? ""}`}
             type={principal.type ?? "button"}
             form={principal.form}
             variant={variante}

@@ -21,6 +21,7 @@
     border-color var(--dur) ease;
 }
 .tarjeta:hover {
+  cursor: pointer;
   border-color: var(--s-line-2);
   box-shadow: var(--sh-2);
 }
@@ -206,6 +207,24 @@
   color: #e8a317;
 }
 
+/* Asientos libres: icono + cifra; con pocos, chip coral. */
+.asientos {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+  color: var(--s-ok);
+}
+.asientos svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.asientos:global(.s-chip) {
+  color: var(--s-coral-deep);
+  font-weight: 600;
+}
+
 /* Precio y botón */
 .compra {
   display: grid;
@@ -255,8 +274,16 @@
   color: var(--s-muted);
 }
 
-.asientos {
-  color: var(--s-muted);
+/* Toda la tarjeta es el enlace: el botón se estira sobre ella (un solo tabulador, un solo nombre). */
+.accion::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-lg);
+}
+.tarjeta:has(.accion:focus-visible) {
+  outline: 3px solid var(--s-cielo-deep);
+  outline-offset: 2px;
 }
 
 .compra :global(.s-boton) {

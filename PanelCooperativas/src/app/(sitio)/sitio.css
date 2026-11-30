@@ -666,3 +666,9 @@ a.s-tienda:active {
     position: static;
   }
 }
+
+/* ─── Flujos de compra y envío ────────────────────────────────────────────────
+   Dentro de un flujo (ArmazonFlujoSitio) el pie del sitio se oculta: solo la tarea. */
+.sitio:has([data-flujo-sitio]) > footer {
+  display: none;
+}
