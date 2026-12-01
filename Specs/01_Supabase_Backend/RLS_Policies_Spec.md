@@ -199,6 +199,12 @@ Bucket público para lectura. Escriben el Super Admin (políticas de `2026041400
 | `bajas_cuenta` | INSERT/UPDATE | Solo `fn_eliminar_mi_cuenta` (`SECURITY DEFINER`) y la edge function `eliminar-cuenta` (`service_role`) | — |
 | `limites_uso` | ALL | RLS sin políticas y `REVOKE ALL` para `anon`/`authenticated` | Solo `service_role` vía `fn_consumir_limite` |
 
+### 3.21 `opiniones_compra` (2026-12)
+| Operación | Política | Condición |
+|---|---|---|
+| SELECT | Super admin ve opiniones de compra | `public.is_super_admin()` |
+| INSERT/UPDATE/DELETE | Sin políticas y sin permisos para `authenticated`/`anon`: solo `registrar_opinion_compra` (`SECURITY DEFINER`, `EXECUTE` para `authenticated`) | — |
+
 ## 4. Permisos de ejecución de las RPC (fase 3)
 | Quién | RPC |
 |---|---|

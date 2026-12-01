@@ -40,4 +40,5 @@ Lista de cooperativas con su balance de comisiones del ciclo actual (lo que debe
 | Tarifas | `/admin/tarifas` | Gestión de precios estandarizados |
 | Comisiones | `/admin/comisiones` | Ciclos de liquidación |
 | Incidencias | `/admin/incidencias` | Alertas y reportes |
+| Opiniones | `/admin/opiniones` | Opiniones de los pasajeros al terminar una compra web (ver `Opiniones_Spec.md`) |
 | Usuarios | `/admin/usuarios` | Gestión de usuarios del sistema |

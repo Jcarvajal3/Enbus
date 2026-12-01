@@ -23,6 +23,7 @@ import {
 } from "@/components/boletos/venta/tipos";
 import { BarraFlujo, FlujoPagina, usePasoEnUrl, useSalidaProtegida, type AccionBarraFlujo } from "@/components/flujo";
 import { ArmazonFlujoSitio } from "@/components/pasajero/flujo-sitio";
+import { PopupOpinion } from "@/components/pasajero/opinion/popup-opinion";
 import { ID_FORM_PAGO_PASAJERO, type EstadoBarraPago } from "@/components/pasajero/pago";
 import { formatCiudad } from "@/lib/ciudades";
 import { humanizeError } from "@/lib/errores";
@@ -842,6 +843,9 @@ export function CompraBoleto({
             pasajeros={pasajeros}
             onSalir={() => borrarListo(viaje.id)}
           />
+        )}
+        {paso === "listo" && resultado && (
+          <PopupOpinion tipo="boleto" referenciaId={resultado.resumen?.compraId ?? compraId} />
         )}
 
         {reserva && !resultado && paso !== "listo" && (

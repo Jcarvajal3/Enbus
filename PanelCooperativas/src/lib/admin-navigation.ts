@@ -1,6 +1,6 @@
 import {
   ChartBar, Buildings, CurrencyDollar,
-  Warning, Users, ClipboardText, Package, Briefcase, ListChecks,
+  Warning, Users, ClipboardText, Package, Briefcase, ListChecks, ChatCircleText,
 } from "@phosphor-icons/react/dist/ssr";
 // Iconos de la entrada SSR: este módulo lo importan el proxy y los Server Components,
 // donde la entrada normal (con React context) no se puede evaluar.
@@ -44,6 +44,7 @@ export const ADMIN_NAV_GRUPOS: AdminNavGrupo[] = [
     items: [
       { title: "Encomiendas", href: "/admin/encomiendas", icon: Package },
       { title: "Incidencias", href: "/admin/incidencias", icon: Warning, contador: "incidencias" },
+      { title: "Opiniones", href: "/admin/opiniones", icon: ChatCircleText },
     ],
   },
   {

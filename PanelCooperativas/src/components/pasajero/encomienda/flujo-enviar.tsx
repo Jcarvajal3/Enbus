@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { AvisoError } from "@/components/aviso-error";
 import { BarraFlujo, FlujoPagina, usePasoEnUrl, useSalidaProtegida } from "@/components/flujo";
 import { ArmazonFlujoSitio } from "@/components/pasajero/flujo-sitio";
+import { PopupOpinion } from "@/components/pasajero/opinion/popup-opinion";
 import { avisarInfo } from "@/lib/avisos";
 import { formatMoney, leerMonto } from "@/lib/dinero";
 import { urlEncomienda, urlIngresar, RUTAS_PASAJERO } from "@/lib/pasajero/rutas";
@@ -709,6 +710,7 @@ export function FlujoEnviar({ rutas, inicial, cotizacionInicial, pasajero }: Pro
           />
         )}
         {paso === "listo" && resultado && <PasoListo envio={resultado} />}
+        {paso === "listo" && resultado && <PopupOpinion tipo="encomienda" referenciaId={resultado.id} />}
       </FlujoPagina>
     </ArmazonFlujoSitio>
   );

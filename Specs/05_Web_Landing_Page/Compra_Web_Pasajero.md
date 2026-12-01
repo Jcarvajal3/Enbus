@@ -107,6 +107,21 @@ actions; devuelven `{ success: true, data } | { success: false, error, codigo? }
   validación) + `subirComprobante(file)` (cliente) + `leerMetodosPago(cooperativaId)` (server).
 - `src/components/pasajero/perfil-completo.tsx`: formulario en línea de cédula y teléfono + action.
 
+## Opinión al terminar la compra (popup)
+
+- Al llegar a la confirmación (paso `listo`) de un boleto (pago reportado o apartado en taquilla) o de
+  una encomienda, ~800 ms después se abre un popup (hoja inferior en móvil). **No es un paso**: el
+  indicador y `PASOS_VISIBLES` no cambian.
+- Título "¿Qué te pareció comprar en Enbus?", cuadrícula 2×2 (`RESPUESTAS_OPINION` de `src/lib/opiniones.ts`):
+  tres respuestas **positivas** de un toque y, abajo a la derecha, "Dejar un comentario", que cambia el popup
+  a "Cuéntanos" con un campo de texto (máx. 500), "Volver" y "Enviar". Debajo, "Ahora no".
+  Al responder o enviar: "¡Gracias!" y se cierra solo (~1,5 s).
+- Una vez por compra: `localStorage` `enbus:opinion:<tipo>:<id>` (id = compra del boleto o envío de la
+  encomienda). Envío optimista y silencioso: si falla, no se muestra error ni se bloquea nada.
+- Piezas: `components/pasajero/opinion/popup-opinion.tsx` → server action `registrarOpinion`
+  (`app/(sitio)/opinion/acciones.ts`, sesión de pasajero) → RPC `registrar_opinion_compra`
+  (valida que la referencia sea de quien llama; si ya opinó, actualiza). El super admin las ve en `/admin/opiniones`.
+
 ## Reparto de trabajo
 
 Fase 1 (en paralelo, archivos disjuntos):

@@ -547,6 +547,28 @@ Contadores de ventana fija para limitar acciones públicas (`verificarCorreoRegi
 | `ventana_inicio` | TIMESTAMPTZ | NO | `now()` | Inicio de la ventana actual |
 | `conteo` | INTEGER | NO | `0` | Usos en la ventana |
 
+---
+
+### 3.20 `opiniones_compra` (2026-12)
+
+Opinión que deja el pasajero al terminar una compra en la web (popup con tres respuestas positivas predefinidas de un toque y "Dejar un comentario" con texto libre; claves en `PanelCooperativas/src/lib/opiniones.ts`). Migración `20261201000001_opiniones_compra.sql`. RLS: solo el Super Admin lee ("Super admin ve opiniones de compra", vista `/admin/opiniones`); escribe solo la RPC `registrar_opinion_compra`.
+
+| Columna | Tipo | Nullable | Default | Descripción |
+|---|---|---|---|---|
+| `id` | UUID PK | NO | `gen_random_uuid()` | — |
+| `usuario_id` | UUID FK → `profiles.id` | NO | — | `ON DELETE CASCADE`. La baja de cuenta anonimiza el perfil (no lo borra): la opinión queda sin datos personales |
+| `tipo` | TEXT | NO | — | `boleto` \| `encomienda` |
+| `referencia_id` | UUID | NO | — | **Sin FK.** Boleto: `boletos.compra_id` (el `compraId` del flujo web); encomienda: `encomiendas.id` |
+| `cooperativa_id` | UUID FK → `cooperativas.id` | SÍ | NULL | `ON DELETE SET NULL`. La toma la RPC de la compra o del envío |
+| `respuesta` | TEXT | NO | — | `rapido` \| `claro` \| `recomendaria` \| `comentario` |
+| `comentario` | TEXT | SÍ | NULL | Texto libre (1–500). Obligatorio con `respuesta = 'comentario'` y NULL con las demás (CHECK) |
+| `canal` | TEXT | NO | `'web'` | — |
+| `created_at` | TIMESTAMPTZ | NO | `now()` | Índice `created_at DESC` |
+
+Unique `(usuario_id, tipo, referencia_id)`: una opinión por compra; repetirla cambia la respuesta.
+
+**`registrar_opinion_compra(p_tipo text, p_referencia_id uuid, p_respuesta text, p_comentario text DEFAULT NULL) → void`** (`SECURITY DEFINER`, solo `authenticated`): exige sesión (`EB_NO_AUTENTICADO`), valida tipo, respuesta y comentario (`EB_DATOS_INVALIDOS`, `detail.campo` = `tipo` \| `respuesta` \| `comentario`; el texto se recorta, es obligatorio con `comentario` y se ignora con las demás), comprueba que la referencia sea del usuario —boletos con ese `compra_id` y `comprador_id = auth.uid()`, o encomienda con `sender_id = auth.uid()`— (`EB_NO_ENCONTRADO` si no) y hace upsert (`ON CONFLICT … DO UPDATE` de `respuesta` y `comentario`).
+
 ## 4. Triggers Principales
 
 | Trigger | Tabla | Evento | Acción |
