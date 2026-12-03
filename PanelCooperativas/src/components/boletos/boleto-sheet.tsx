@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { StatusBadge } from "@/components/status-badge";
 import { Monto } from "@/components/monto";
+import { PagoDelBoleto } from "@/components/boletos/pago-del-boleto";
 import { ICONO_SECCION } from "@/lib/navigation";
 import { formatCiudad } from "@/lib/ciudades";
 import { formatCodigoBoleto } from "@/lib/artefactos.generated";
@@ -103,6 +104,8 @@ export function BoletoSheet({
                 )}
               </Dato>
             </dl>
+
+            {pago?.id && pago.estado_verificacion === "APROBADO" && <PagoDelBoleto key={pago.id} pagoId={pago.id} />}
 
             <div className="flex flex-col gap-2 max-md:*:w-full md:flex-row md:flex-wrap md:items-center">
               {ui === "PAGO_EN_VERIFICACION" && pago && (

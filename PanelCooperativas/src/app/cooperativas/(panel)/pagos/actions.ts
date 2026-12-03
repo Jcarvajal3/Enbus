@@ -19,6 +19,7 @@ export type ResultadoAccion<T> =
   | { success: false; data?: undefined; error: string; /** Código EB_* si lo hubo. */ codigo?: string };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MSG_PAGO_NO_ENCONTRADO = "No encontramos este pago en tu cooperativa. Actualiza la lista.";
 
 /** Pantallas que muestran pagos o estados que cambian al aprobar/rechazar. */
@@ -46,6 +47,23 @@ export async function listarPagosPorVerificar(
     String(b.creado_at ?? "").localeCompare(String(a.creado_at ?? ""))
   );
   return { success: true, data: pagos };
+}
+
+/** Pagos ya verificados de un día (AAAA-MM-DD, hora de Venezuela) para exportar la conciliación. */
+export async function listarPagosConciliacion(
+  fecha: string,
+  tipo: "boleto" | "encomienda"
+): Promise<ResultadoAccion<PagoPorVerificar[]>> {
+  if (!FECHA_RE.test(fecha ?? "") || Number.isNaN(Date.parse(`${fecha}T00:00:00Z`))) {
+    return { success: false, error: "Elige un día válido.", codigo: "EB_DATOS_INVALIDOS" };
+  }
+  if (tipo !== "boleto" && tipo !== "encomienda") {
+    return { success: false, error: "Elige boletos o encomiendas.", codigo: "EB_DATOS_INVALIDOS" };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fn_pagos_conciliacion", { p_fecha: fecha, p_tipo: tipo });
+  if (error) return fallo(error, "cargar los pagos del día");
+  return { success: true, data: (data ?? []) as PagoPorVerificar[] };
 }
 
 /** Detalle de un pago (cualquier estado) para el diálogo de verificación. */

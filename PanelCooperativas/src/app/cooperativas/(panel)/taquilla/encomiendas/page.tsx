@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Package, Plus, Printer } from "@phosphor-icons/react";
 import { PageHeader } from "@/components/page-header";
+import { ExportarConciliacion } from "@/components/pagos/exportar-conciliacion";
 import { SectionLabel } from "@/components/section-label";
 import { ScanInput } from "@/components/scan-input";
 import { UltimoEscaneo, useUltimoEscaneo } from "@/components/ultimo-escaneo";
@@ -295,7 +296,9 @@ function TaquillaEncomiendas() {
             Nueva encomienda
           </Link>
         }
-      />
+      >
+        <ExportarConciliacion tipo="encomienda" />
+      </PageHeader>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <ScanInput

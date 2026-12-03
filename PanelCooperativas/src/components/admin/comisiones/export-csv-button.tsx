@@ -7,18 +7,7 @@ import { toast } from "sonner";
 import { avisarError, avisarExito } from "@/lib/avisos";
 import { fechaVE } from "@/lib/fechas";
 import { etiquetaMetodoPago } from "@/lib/estados";
-
-/** Decimal con coma (Excel en español con separador ";"), sin separador de miles: 1250.5 -> "1250,50". */
-const decimalCsv = (n: number, decimales = 2) => Number(n ?? 0).toFixed(decimales).replace(".", ",");
-
-/**
- * Texto entre comillas, escapando comillas internas. Un texto que empieza por
- * = + - @ se antepone con ' para que Excel no lo ejecute como fórmula.
- */
-const textoCsv = (s: string) => {
-  const seguro = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-  return `"${seguro.replace(/"/g, "\"\"")}"`;
-};
+import { decimalCsv, textoCsv } from "@/lib/exportar/csv";
 
 interface ExportCSVButtonProps {
   data: ComisionCiclo[];

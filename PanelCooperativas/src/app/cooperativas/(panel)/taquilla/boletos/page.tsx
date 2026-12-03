@@ -23,6 +23,7 @@ import type { Boleto, EstadoBoleto } from "@/lib/types/boletos";
 import { getEstadoUiBoleto, type EstadoUiBoleto, type PagoResumen } from "@/lib/types/pagos";
 import { rutaCobrar, rutaVender } from "@/components/boletos/venta/tipos";
 import { BoletoSheet } from "@/components/boletos/boleto-sheet";
+import { ExportarConciliacion } from "@/components/pagos/exportar-conciliacion";
 import { VerificarPagoDialog } from "@/components/pagos/verificar-pago-dialog";
 import { Monto } from "@/components/monto";
 import { CeldaEnlace } from "@/components/celda-enlace";
@@ -240,7 +241,9 @@ function TaquillaBoletos() {
         secundarias={[
           { etiqueta: "Ir a Embarque", icono: ICONO_SECCION.embarque, href: "/cooperativas/embarque", soloEscritorio: true },
         ]}
-      />
+      >
+        <ExportarConciliacion tipo="boleto" />
+      </PageHeader>
 
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
