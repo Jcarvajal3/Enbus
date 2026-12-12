@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: false,
   },
   experimental: {
+    agentUpgrade: "security",
     // Los logos (hasta 2 MB) se suben con Server Actions, cuyo límite por
     // defecto es 1 MB. 3 MB deja margen para el resto del FormData.
     serverActions: {
