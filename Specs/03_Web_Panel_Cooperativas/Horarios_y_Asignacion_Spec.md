@@ -176,7 +176,10 @@ guardar horario.
 > **Cambio de interfaz (2026-11-27, decisión del usuario; PREVALECE sobre esta sección):** no hay
 > secciones aparte "Horarios" ni "Asignar unidades".
 > - **Rutas** concentra la configuración: cada ruta muestra y edita sus **salidas** (horarios: hora, días,
->   capacidad; sin vigencia en la UI). De ahí salen solos los viajes a 30 días.
+>   capacidad; sin vigencia en la UI), incluso desde la creación de la ruta (`fn_crear_ruta_con_horarios`,
+>   migración `20261212021559_rutas_salidas_borrador.sql`). Si la ruta está inactiva, las salidas se guardan
+>   en borrador sin generar viajes hasta activarla; al desactivar la ruta se retiran sus salidas futuras vacías
+>   y se conservan intactas las que ya tienen pasajeros. De ahí salen solos los viajes a 30 días.
 > - **Viajes** es solo la lista de salidas que compran los pasajeros. Ya no se crean viajes desde ahí. La
 >   columna **Unidad** es un desplegable (buses activos + "Por asignar"); al cambiarlo se abre una
 >   confirmación y se llama `fn_asignar_bus`. Sin botón Guardar. Ambos roles.

@@ -29,7 +29,7 @@ import { IconTile } from "@/components/icon-tile";
 import { ListaResponsive } from "@/components/lista-responsive";
 import { PaginacionTabla, usePaginacion } from "@/components/paginacion-tabla";
 import { Campo, CiudadField, MontoField, type ValorCiudad } from "@/components/campos";
-import { guardarRuta, toggleActivaRuta, checkDesactivarRuta } from "./actions";
+import { guardarRuta, toggleActivaRuta, checkDesactivarRuta, type CampoErrorRuta } from "./actions";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { requireOnline } from "@/components/connectivity-banner";
@@ -39,14 +39,23 @@ import { formatBs, formatNumeroVE, formatUsd, leerMonto, usdABs } from "@/lib/di
 import { avisarError, avisarExito } from "@/lib/avisos";
 import { humanizeError } from "@/lib/errores";
 import { datosFaltantesRuta } from "@/lib/rutas";
-import { formatDuracion } from "@/lib/fechas";
+import { formatDuracion, formatFechaCalendario } from "@/lib/fechas";
 import { formatCiudad, mismaCiudad, terminalVE, terminalesParaSalir } from "@/lib/ciudades";
 import { ICONO_SECCION } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { CeldaEnlace } from "@/components/celda-enlace";
 import { AvisoConservadas } from "@/components/horarios/aviso-conservadas";
 import type { Horario, SalidaConservada } from "@/lib/types/horarios";
-import { SalidasRuta, resumenSalidas } from "./salidas-ruta";
+import {
+  SalidasRuta,
+  SalidasRutaBorrador,
+  editorSalidaTieneDatos,
+  resumenSalidas,
+  validarSalida,
+  type CampoSalida,
+  type EditorSalidaState,
+  type SalidaBorrador,
+} from "./salidas-ruta";
 
 /** Fila de `rutas` que usa esta pantalla. */
 export type Ruta = {
@@ -199,7 +208,7 @@ function PrecioRuta({ ruta }: { ruta: Ruta }) {
 }
 
 /** Salidas activas de la ruta (máximo 3 líneas) o "Sin salidas fijas". */
-function ResumenSalidas({ horarios }: { horarios: Horario[] }) {
+function ResumenSalidas({ horarios, rutaActiva }: { horarios: Horario[]; rutaActiva: boolean }) {
   const lineas = resumenSalidas(horarios);
   if (lineas.length === 0) return <span className="text-[13px] text-muted-foreground">Sin salidas fijas</span>;
   return (
@@ -208,6 +217,7 @@ function ResumenSalidas({ horarios }: { horarios: Horario[] }) {
         <span key={l}>{l}</span>
       ))}
       {lineas.length > 3 && <span className="text-muted-foreground">+{lineas.length - 3} más</span>}
+      {!rutaActiva && <span className="text-xs text-muted-foreground">En borrador</span>}
     </span>
   );
 }
@@ -272,7 +282,12 @@ export function RutasClient({
   const [horas, setHoras] = useState<string>("");
   const [minutos, setMinutos] = useState<string>("");
   const [formError, setFormError] = useState<string | null>(null);
-  const [errorCampo, setErrorCampo] = useState<"duracion" | "destino" | "terminal" | "terminal_destino" | null>(null);
+  const [errorCampo, setErrorCampo] = useState<CampoErrorRuta | null>(null);
+  // Salidas en borrador al crear una ruta nueva (se guardan juntas con la ruta).
+  const [salidasBorrador, setSalidasBorrador] = useState<SalidaBorrador[]>([]);
+  const [editorSalida, setEditorSalida] = useState<EditorSalidaState | null>(null);
+  const [salidaError, setSalidaError] = useState<string | null>(null);
+  const [salidaCampoError, setSalidaCampoError] = useState<CampoSalida | null>(null);
   // Precio en USD (texto controlado para mostrar el equivalente en Bs mientras se escribe)
   const [precioTexto, setPrecioTexto] = useState<string>("");
   // Formulario en espera de confirmar un precio muy alto (¿escrito en Bs?)
@@ -319,6 +334,10 @@ export function RutasClient({
     setMinutos("");
     setFormError(null);
     setErrorCampo(null);
+    setSalidasBorrador([]);
+    setEditorSalida(null);
+    setSalidaError(null);
+    setSalidaCampoError(null);
     setActivaSwitch(true);
     setIsModalOpen(true);
   }
@@ -338,6 +357,10 @@ export function RutasClient({
     setMinutos(total > 0 ? String(total % 60) : "");
     setFormError(null);
     setErrorCampo(null);
+    setSalidasBorrador([]);
+    setEditorSalida(null);
+    setSalidaError(null);
+    setSalidaCampoError(null);
     setActivaSwitch(activar || ruta.activa);
     setIsModalOpen(true);
   }
@@ -379,7 +402,14 @@ export function RutasClient({
         try {
           const res = await requireOnline(() => toggleActivaRuta(ruta.id, true))();
           if (res.error) avisarError(res.error);
-          else avisarExito(`Ruta ${formatCity(ruta.ciudad_origen)} → ${formatCity(ruta.ciudad_destino)} reactivada.`);
+          else {
+            const tieneSalidas = (salidasPorRuta.get(ruta.id) ?? []).some((h) => h.activo);
+            avisarExito(
+              tieneSalidas
+                ? `Ruta ${formatCity(ruta.ciudad_origen)} → ${formatCity(ruta.ciudad_destino)} reactivada. Se generaron sus salidas para los próximos 30 días.`
+                : `Ruta ${formatCity(ruta.ciudad_origen)} → ${formatCity(ruta.ciudad_destino)} reactivada.`
+            );
+          }
         } catch (err) {
           avisarError(humanizeError(err, "reactivar la ruta"));
         }
@@ -411,12 +441,42 @@ export function RutasClient({
         if (res.error) {
           setFormError(res.error);
           setErrorCampo("campo" in res && res.campo ? res.campo : null);
-        } else if (!editingRuta && "creada" in res && res.creada) {
-          // Ruta nueva: el diálogo pasa a "Editar ruta" para agregarle sus salidas ahí mismo.
-          avisarExito("Ruta creada. Ahora agrega sus salidas.");
-          setEditingRuta(res.creada as Ruta);
+        } else if (!editingRuta) {
+          const horariosCreados = "horariosCreados" in res ? Number(res.horariosCreados ?? 0) : 0;
+          const viajesCreados = "viajesCreados" in res ? Number(res.viajesCreados ?? 0) : 0;
+          const hasta = "hasta" in res && typeof res.hasta === "string" ? res.hasta : null;
+          if (!activaSwitch) {
+            if (horariosCreados > 0) {
+              const txt = horariosCreados === 1 ? "1 salida" : `${horariosCreados} salidas`;
+              avisarExito(`Ruta guardada en borrador con ${txt}. Los viajes se crearán al activarla.`);
+            } else {
+              avisarExito("Ruta guardada en borrador.");
+            }
+          } else if (viajesCreados > 0) {
+            const txt = viajesCreados === 1 ? "creó 1 salida" : `crearon ${viajesCreados} salidas`;
+            avisarExito(
+              hasta ? `Ruta creada. Se ${txt} hasta el ${formatFechaCalendario(hasta)}.` : `Ruta creada. Se ${txt}.`
+            );
+          } else if (horariosCreados > 0) {
+            const txt = horariosCreados === 1 ? "1 salida" : `${horariosCreados} salidas`;
+            avisarExito(`Ruta creada con ${txt}.`);
+          } else {
+            avisarExito("Ruta creada.");
+          }
+          setIsModalOpen(false);
         } else {
-          avisarExito(editingRuta ? "Ruta actualizada." : "Ruta creada.");
+          if (!editingRuta.activa && activaSwitch) {
+            const tieneSalidas = (salidasPorRuta.get(editingRuta.id) ?? []).some((h) => h.activo);
+            avisarExito(
+              tieneSalidas
+                ? "Ruta activada. Se generaron sus salidas para los próximos 30 días."
+                : "Ruta activada."
+            );
+          } else if (editingRuta.activa && !activaSwitch) {
+            avisarExito("Ruta desactivada.");
+          } else {
+            avisarExito("Ruta actualizada.");
+          }
           setIsModalOpen(false);
         }
       } catch (err) {
@@ -447,6 +507,35 @@ export function RutasClient({
       setErrorCampo("duracion");
       document.getElementById(`${uid}-horas`)?.focus();
       return;
+    }
+    if (!editingRuta) {
+      let salidasFinales = salidasBorrador;
+      if (editorSalida && editorSalidaTieneDatos(editorSalida, capacidadDefecto)) {
+        const val = validarSalida(editorSalida, salidasBorrador);
+        if (!val.ok) {
+          setSalidaError(val.error);
+          setSalidaCampoError(val.campo);
+          document.getElementById(`${uid}-salida-${val.campo}`)?.focus();
+          return;
+        }
+        const item: SalidaBorrador = {
+          id: editorSalida.id ?? crypto.randomUUID(),
+          hora: val.hora,
+          dias: val.dias,
+          capacidad: val.capacidad,
+        };
+        salidasFinales = editorSalida.id
+          ? salidasBorrador.map((s) => (s.id === editorSalida.id ? item : s))
+          : [...salidasBorrador, item];
+        setSalidasBorrador(salidasFinales);
+        setEditorSalida(null);
+        setSalidaError(null);
+        setSalidaCampoError(null);
+      }
+      formData.set(
+        "salidas_json",
+        JSON.stringify(salidasFinales.map(({ hora, dias, capacidad }) => ({ hora, dias, capacidad })))
+      );
     }
     const precio = leerPrecio(String(formData.get("precio_pasaje") ?? ""));
     // Un precio muy alto suele ser un monto en bolívares escrito por error: pedir confirmación.
@@ -494,7 +583,7 @@ export function RutasClient({
           <EmptyState
             icon={ICONO_SECCION.rutas}
             title="Todavía no tienes rutas"
-            description="Crea una con su duración y su precio para programar viajes."
+            description="Crea una con su duración, su precio y sus salidas fijas."
             action={
               <Button size="lg" onClick={openCreateModal}>
                 <Plus aria-hidden />
@@ -522,7 +611,11 @@ export function RutasClient({
                   .filter(Boolean)
                   .join(" · ")}
                 lineasSubtitulo={2}
-                meta={resumenSalidas(salidasPorRuta.get(ruta.id) ?? [])[0]}
+                meta={(() => {
+                  const primera = resumenSalidas(salidasPorRuta.get(ruta.id) ?? [])[0];
+                  if (!primera) return undefined;
+                  return ruta.activa ? primera : `${primera} · en borrador`;
+                })()}
                 adorno={Number(ruta.precio_pasaje) > 0 ? formatUsd(Number(ruta.precio_pasaje)) : undefined}
                 badge={<StatusBadge status={ruta.activa ? "ACTIVO" : "INACTIVO"} dominio="recurso" />}
               />
@@ -552,7 +645,7 @@ export function RutasClient({
                     <NombreRuta ruta={ruta} />
                   </CeldaEnlace>
                   <TableCell className="whitespace-normal">
-                    <ResumenSalidas horarios={salidasPorRuta.get(ruta.id) ?? []} />
+                    <ResumenSalidas horarios={salidasPorRuta.get(ruta.id) ?? []} rutaActiva={ruta.activa} />
                   </TableCell>
                   <TableCell className="tabular-nums">
                     <DuracionRuta ruta={ruta} />
@@ -735,7 +828,8 @@ export function RutasClient({
                 <div className="flex flex-col gap-0.5">
                   <Label htmlFor={`${uid}-activa`}>Ruta activa</Label>
                   <p className="text-[13px] text-muted-foreground">
-                    Solo las activas se pueden programar. Para activarla hacen falta la duración y el precio.
+                    Solo las activas generan viajes y se muestran a los pasajeros. Si la dejas inactiva puedes guardar
+                    sus salidas en borrador.
                   </p>
                 </div>
                 <Switch
@@ -751,14 +845,34 @@ export function RutasClient({
                   key={editingRuta.id}
                   rutaId={editingRuta.id}
                   rutaActiva={editingRuta.activa}
+                  activaSwitch={activaSwitch}
                   horarios={salidasPorRuta.get(editingRuta.id) ?? []}
                   capacidadDefecto={capacidadDefecto}
                   onConservadas={setConservadas}
                 />
               ) : (
-                <p className="text-[13px] text-muted-foreground">
-                  Al guardar la ruta podrás agregar aquí mismo sus salidas (hora y días).
-                </p>
+                <SalidasRutaBorrador
+                  idBase={`${uid}-salida`}
+                  rutaActiva={activaSwitch}
+                  salidas={salidasBorrador}
+                  onChange={(siguientes) => {
+                    setSalidasBorrador(siguientes);
+                    limpiarError("salidas");
+                  }}
+                  editor={editorSalida}
+                  onEditorChange={(siguiente) => {
+                    setEditorSalida(siguiente);
+                    limpiarError("salidas");
+                  }}
+                  error={salidaError}
+                  campoError={salidaCampoError}
+                  onErrorChange={(err, campo) => {
+                    setSalidaError(err);
+                    setSalidaCampoError(campo);
+                  }}
+                  capacidadDefecto={capacidadDefecto}
+                  disabled={isPending}
+                />
               )}
               {isModalOpen && <AvisoConservadas conservadas={conservadas} onCerrar={() => setConservadas([])} />}
             </div>
@@ -804,7 +918,7 @@ export function RutasClient({
                 alertData.count === 1
                   ? "Tiene 1 viaje programado con pasajeros: seguirá en pie. Cancélalo en Viajes si no va a salir."
                   : `Tiene ${alertData.count} viajes programados con pasajeros: seguirán en pie. Cancélalos en Viajes si no van a salir.`,
-                "Sus horarios dejan de crear salidas nuevas y no podrás programar viajes en esta ruta hasta reactivarla.",
+                "Se quitarán sus salidas futuras sin pasajeros y dejarán de crearse nuevas hasta reactivarla.",
               ]
             : []
         }

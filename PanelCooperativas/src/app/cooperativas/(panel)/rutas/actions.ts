@@ -2,16 +2,23 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { humanizeError } from "@/lib/errores";
+import { humanizeError, parseDetalleEB } from "@/lib/errores";
 import { leerMonto } from "@/lib/dinero";
 import { formatCiudad, mismaCiudad, terminalVE, terminalesParaSalir } from "@/lib/ciudades";
 import { datosFaltantesRuta } from "@/lib/rutas";
 
 const MSG_MISMA_CIUDAD = "El origen y el destino deben ser ciudades distintas.";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HORA_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const CAPACIDAD_MAX = 80;
+const MAX_SALIDAS_INICIALES = 50;
 const MSG_RUTA_NO_ENCONTRADA = "No encontramos esa ruta en tu cooperativa. Actualiza la página.";
 /** Tope razonable del pasaje en USD (evita un error de tipeo como 1500 en vez de 15,00). */
 const PRECIO_MAXIMO_USD = 1000;
+
+export type CampoErrorRuta = "duracion" | "destino" | "terminal" | "terminal_destino" | "salidas";
+
+type SalidaInicial = { hora: string; dias: number[]; capacidad: number };
 
 /**
  * Duración en minutos: "Horas" (0–48) + "Minutos" (0–59), o el campo antiguo en minutos.
@@ -34,7 +41,6 @@ function leerDuracion(formData: FormData): number | null {
   return antiguo === "" ? null : parseInt(antiguo, 10);
 }
 
-
 /** "15,50" | "15.50" | "1.250,00" -> número (lector único de montos; NaN si no es válido). */
 function parsePrecio(valor: FormDataEntryValue | null): number {
   return leerMonto(String(valor ?? "")) ?? NaN;
@@ -51,6 +57,55 @@ function leerTerminal(claveTerminal: string, ciudad: string, estado: string): st
   const opciones = terminalesParaSalir(ciudad, estado);
   const valido = [...opciones.ciudad, ...opciones.estado].some((t) => t.clave === terminal.clave);
   return valido ? terminal.nombre : undefined;
+}
+
+/** Valida las salidas iniciales enviadas al crear una ruta (formato, rangos y solapes entre ellas). */
+function leerSalidasIniciales(formData: FormData): { salidas: SalidaInicial[]; error?: undefined } | { salidas?: undefined; error: string } {
+  const bruto = String(formData.get("salidas_json") ?? "").trim();
+  if (!bruto) return { salidas: [] };
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(bruto);
+  } catch {
+    return { error: "Revisa las salidas de la ruta." };
+  }
+  if (!Array.isArray(parsed)) return { error: "Revisa las salidas de la ruta." };
+  if (parsed.length > MAX_SALIDAS_INICIALES) {
+    return { error: `Puedes agregar hasta ${MAX_SALIDAS_INICIALES} salidas a la vez.` };
+  }
+
+  const salidas: SalidaInicial[] = [];
+  for (const item of parsed) {
+    if (!item || typeof item !== "object") return { error: "Revisa las salidas de la ruta." };
+    const obj = item as Record<string, unknown>;
+    const hora = String(obj.hora ?? "").trim();
+    if (!HORA_RE.test(hora)) return { error: "Elige una hora de salida válida en todas las salidas." };
+    const diasBrutos = Array.isArray(obj.dias) ? obj.dias : [];
+    const dias = [...new Set(diasBrutos.map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort();
+    if (dias.length === 0) return { error: "Elige al menos un día de la semana en todas las salidas." };
+    const capacidad = Number(obj.capacidad);
+    if (!Number.isInteger(capacidad) || capacidad < 1 || capacidad > CAPACIDAD_MAX) {
+      return { error: `Los asientos deben estar entre 1 y ${CAPACIDAD_MAX}.` };
+    }
+    const solapa = salidas.some((s) => s.hora === hora && s.dias.some((d) => dias.includes(d)));
+    if (solapa) {
+      return { error: "Hay dos salidas a la misma hora que comparten algún día. Cámbiala o quita una." };
+    }
+    salidas.push({ hora, dias, capacidad });
+  }
+  return { salidas };
+}
+
+function campoDesdeRpc(error: unknown): CampoErrorRuta | undefined {
+  const campo = parseDetalleEB(error).campo;
+  if (campo === "duracion" || campo === "destino" || campo === "terminal" || campo === "terminal_destino" || campo === "salidas") {
+    return campo;
+  }
+  if (campo === "hora" || campo === "dias" || campo === "capacidad" || campo === "desde" || campo === "hasta") {
+    return "salidas";
+  }
+  return undefined;
 }
 
 export async function guardarRuta(formData: FormData, rutaId?: string) {
@@ -120,20 +175,19 @@ export async function guardarRuta(formData: FormData, rutaId?: string) {
     };
   }
 
-  const payload = {
-    cooperativa_id: profile.cooperativa_id,
-    estado_origen,
-    ciudad_origen,
-    estado_destino,
-    ciudad_destino,
-    terminal_origen,
-    terminal_destino,
-    duracion_estimada_min,
-    precio_pasaje,
-    activa,
-  };
-
   if (rutaId) {
+    const payload = {
+      cooperativa_id: profile.cooperativa_id,
+      estado_origen,
+      ciudad_origen,
+      estado_destino,
+      ciudad_destino,
+      terminal_origen,
+      terminal_destino,
+      duracion_estimada_min,
+      precio_pasaje,
+      activa,
+    };
     const { data: filas, error } = await supabase
       .from("rutas")
       .update(payload)
@@ -142,18 +196,50 @@ export async function guardarRuta(formData: FormData, rutaId?: string) {
       .select("id");
     if (error) return { error: humanizeError(error, "actualizar la ruta") };
     if (!filas || filas.length === 0) return { error: MSG_RUTA_NO_ENCONTRADA };
-  } else {
-    // Devuelve la ruta creada: el diálogo sigue abierto para agregarle sus salidas.
-    const { data: creada, error } = await supabase.from("rutas").insert(payload).select("*").single();
-    if (error) return { error: humanizeError(error, "crear la ruta") };
+
     revalidatePath("/cooperativas/rutas");
     revalidatePath("/cooperativas/viajes");
-    return { success: true, creada };
+    revalidatePath("/cooperativas/dashboard");
+    return { success: true };
   }
 
+  // Alta nueva: crea la ruta y sus salidas iniciales en una sola transacción.
+  const salidasRes = leerSalidasIniciales(formData);
+  if (salidasRes.error) return { error: salidasRes.error, campo: "salidas" as const };
+
+  const { data, error } = await supabase.rpc("fn_crear_ruta_con_horarios", {
+    p_estado_origen: estado_origen,
+    p_ciudad_origen: ciudad_origen,
+    p_estado_destino: estado_destino,
+    p_ciudad_destino: ciudad_destino,
+    p_terminal_origen: terminal_origen,
+    p_terminal_destino: terminal_destino,
+    p_duracion_estimada_min: duracion_estimada_min,
+    p_precio_pasaje: precio_pasaje,
+    p_activa: activa,
+    p_horarios: salidasRes.salidas,
+  });
+  if (error) {
+    console.error("[guardarRuta] fn_crear_ruta_con_horarios:", error);
+    return { error: humanizeError(error, "crear la ruta"), campo: campoDesdeRpc(error) };
+  }
+
+  const res = (data ?? {}) as {
+    ruta?: unknown;
+    horarios_creados?: number;
+    viajes_creados?: number;
+    hasta?: string | null;
+  };
   revalidatePath("/cooperativas/rutas");
   revalidatePath("/cooperativas/viajes");
-  return { success: true };
+  revalidatePath("/cooperativas/dashboard");
+  return {
+    success: true,
+    creada: res.ruta,
+    horariosCreados: Number(res.horarios_creados ?? 0),
+    viajesCreados: Number(res.viajes_creados ?? 0),
+    hasta: typeof res.hasta === "string" ? res.hasta : null,
+  };
 }
 
 export async function checkDesactivarRuta(rutaId: string) {
@@ -241,5 +327,6 @@ export async function toggleActivaRuta(rutaId: string, activa: boolean) {
 
   revalidatePath("/cooperativas/rutas");
   revalidatePath("/cooperativas/viajes");
+  revalidatePath("/cooperativas/dashboard");
   return { success: true };
 }
