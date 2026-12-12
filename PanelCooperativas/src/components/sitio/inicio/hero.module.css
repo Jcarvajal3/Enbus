@@ -36,28 +36,6 @@
   font-size: var(--t-lead);
   color: var(--s-muted);
 }
-.tasa {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-  padding: 6px 12px;
-  border-radius: var(--r-full);
-  background: var(--s-paper);
-  box-shadow: var(--sh-1);
-  border: 1px solid var(--s-line);
-  font-size: var(--t-xs);
-  color: var(--s-muted);
-}
-.tasa strong {
-  color: var(--s-ink);
-}
-.tasa svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--s-sol-deep);
-}
 
 /* Collage: en móvil una tira de tres fotos sobre el título; en escritorio una alta y dos apiladas. */
 .collage {
@@ -82,43 +60,12 @@
   min-width: 0;
 }
 
-.ventajas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 24px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--t-small);
-  font-weight: 500;
-  color: var(--s-ink);
-}
-.ventajas li {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.ventajaIcono {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-full);
-  background: var(--s-ok-soft);
-  color: var(--s-ok);
-}
-.ventajaIcono svg {
-  width: 16px;
-  height: 16px;
-}
-
 @media (min-width: 1024px) {
   .rejilla {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
     grid-template-areas:
       "cabeza collage"
-      "buscador buscador"
-      "ventajas ventajas";
+      "buscador buscador";
     column-gap: 40px;
   }
   .cabeza {
@@ -144,15 +91,5 @@
     grid-area: buscador;
     margin-top: -56px; /* monta sobre el pie del collage */
     position: relative;
-  }
-  .ventajas {
-    grid-area: ventajas;
-  }
-}
-
-@media (max-width: 599px) {
-  .ventajas {
-    gap: 8px 16px;
-    font-size: var(--t-xs);
   }
 }

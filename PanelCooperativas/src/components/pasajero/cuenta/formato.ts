@@ -34,6 +34,13 @@ export function textoRuta(ruta: RutaFila | null | undefined): string {
   return `${o || "—"} → ${d || "—"}`;
 }
 
+/** Asientos guardados con el formato antiguo del panel ("3B") → número ("10"). */
+export function asientoNumerico(asiento: string): string {
+  const m = /^(\d+)([A-D])$/i.exec(asiento.trim());
+  if (!m) return asiento.trim();
+  return String((Number(m[1]) - 1) * 4 + "ABCD".indexOf(m[2].toUpperCase()) + 1);
+}
+
 /** Orden de asientos como el servidor: por largo y luego alfabético ("2" antes de "10"). */
 export function ordenarAsientos(asientos: readonly (string | null)[]): string[] {
   return asientos
@@ -54,6 +61,7 @@ export function sumarUsd(valores: readonly (number | string | null | undefined)[
 
 export interface PuntoDescrito {
   nombre: string;
+  direccion: string | null;
   completo: string;
   detalle: string | null;
   conocido: boolean;
@@ -67,21 +75,25 @@ export function describirPunto(
   const generico = `la taquilla de ${opciones.cooperativa || "la cooperativa"}${
     opciones.ciudad ? ` en ${opciones.ciudad}` : ""
   }`;
-  if (!lista || lista.length === 0) return { nombre: generico, completo: generico, detalle: null, conocido: false };
+  if (!lista || lista.length === 0) {
+    return { nombre: generico, direccion: null, completo: generico, detalle: null, conocido: false };
+  }
   const preferida = opciones.preferidaId ? lista.find((s) => s.id === opciones.preferidaId) : null;
   const una = preferida ?? (lista.length === 1 ? lista[0] : null);
   if (una) {
     const detalle = [una.horario, una.telefono ? `Tel. ${una.telefono}` : null].filter(Boolean).join(" · ");
+    const direccion = una.direccion?.trim() || null;
     return {
       nombre: una.nombre,
-      completo: [una.nombre, una.direccion].filter(Boolean).join(" · "),
+      direccion,
+      completo: [una.nombre, direccion].filter(Boolean).join(" · "),
       detalle: detalle || null,
       conocido: true,
     };
   }
   const nombres = lista.map((s) => s.nombre);
   const varias = `${nombres.slice(0, -1).join(", ")} o ${nombres[nombres.length - 1]}`;
-  return { nombre: varias, completo: varias, detalle: null, conocido: true };
+  return { nombre: varias, direccion: null, completo: varias, detalle: null, conocido: true };
 }
 
 // ─── Línea de tiempo de la encomienda ────────────────────────────────────────

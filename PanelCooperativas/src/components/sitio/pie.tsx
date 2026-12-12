@@ -4,6 +4,7 @@ import { ArrowUp, EnvelopeSimple, WhatsappLogo } from "@phosphor-icons/react/dis
 
 import { correoSoporte, RUTAS_LEGALES, RUTAS_PANEL, RUTAS_SITIO, soporteWhatsApp } from "@/lib/sitio/urls";
 import { CREDITOS_FOTOS } from "./fotos";
+import { PieAdaptable } from "./pie-adaptable";
 import estilos from "./pie.module.css";
 
 const COLUMNAS = [
@@ -46,13 +47,30 @@ const COLUMNAS = [
   },
 ] as const;
 
-/** Pie del sitio: continúa la banda de noche de la descarga. */
+/** Pie del sitio: versión completa en el sitio público y reducida en el panel del usuario (`/cuenta`). */
 export function Pie() {
   const whatsapp = soporteWhatsApp("Hola, tengo una pregunta sobre EnBus.");
   const correo = correoSoporte();
   const anio = new Date().getFullYear();
 
-  return (
+  const compacto = (
+    <footer className={`${estilos.pie} ${estilos.pieCompacto}`}>
+      <div className="s-marco">
+        <div className={estilos.marcaBloque}>
+          <Link href="/" className={estilos.marca} aria-label="EnBus, inicio">
+            <BrandMark conNombre tono="claro" alto={28} titulo={null} />
+          </Link>
+          <p>Pasajes de bus y encomiendas con cooperativas verificadas de Venezuela.</p>
+        </div>
+        <div className={estilos.final}>
+          <p>© {anio} EnBus</p>
+          <p>Hecho en Venezuela</p>
+        </div>
+      </div>
+    </footer>
+  );
+
+  const completo = (
     <footer className={estilos.pie}>
       <div className="s-marco">
         <div className={estilos.superior}>
@@ -126,4 +144,6 @@ export function Pie() {
       </div>
     </footer>
   );
+
+  return <PieAdaptable completo={completo} compacto={compacto} />;
 }

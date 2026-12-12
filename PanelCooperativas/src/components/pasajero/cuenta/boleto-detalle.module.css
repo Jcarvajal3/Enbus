@@ -1,0 +1,457 @@
+/* Detalle de boleto: jerarquía clara, pase protagonista, mapa visual del bus y bloques limpios. */
+
+.pagina {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: 36px;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--s-cielo-deep);
+  text-decoration: none;
+}
+.volver:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.volver svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Cabecera sobria: estado + código + acciones a la derecha (sin competir con la ruta del pase). */
+.barraSuperior {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.estadoGrupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.codigoBoleto {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--s-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.accionesCabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.alertas {
+  display: grid;
+  gap: 10px;
+}
+
+/* Rejilla principal: pase + datos a la izquierda, diagrama del bus a la derecha. */
+.rejilla {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.rejilla > * {
+  min-width: 0;
+}
+.rejillaUna {
+  max-width: 680px;
+}
+
+@media (min-width: 1040px) {
+  .rejillaConMapa {
+    grid-template-columns: minmax(0, 1fr) 316px;
+    align-items: start;
+  }
+}
+
+.columna {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ─── Pase principal ─────────────────────────────────────────────────────── */
+
+.pase {
+  background: var(--s-paper);
+  border: 1px solid var(--s-line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.paseCab {
+  display: grid;
+  gap: 6px;
+  padding: 22px 24px 18px;
+}
+
+.coop {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--s-muted);
+}
+
+.ruta {
+  font-size: clamp(22px, 2.6vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--s-ink);
+  overflow-wrap: anywhere;
+}
+
+.salidaLinea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--s-ink);
+}
+
+.duracion {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--s-muted);
+}
+
+/* Perforación con muescas laterales alineadas al borde de 1 px del pase. */
+.perfora {
+  position: relative;
+  height: 0;
+  margin: 0 18px;
+  border-top: 1.5px dashed var(--s-line-2);
+}
+.perfora::before,
+.perfora::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--s-canvas);
+  border: 1px solid var(--s-line);
+}
+.perfora::before {
+  left: -29px;
+}
+.perfora::after {
+  right: -29px;
+}
+
+/* QR (solo cuando el boleto está pagado) */
+.qrCaja {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 22px 24px;
+  text-align: center;
+}
+.qrMarco {
+  width: min(100%, 230px);
+  padding: 8px;
+  border-radius: var(--r-md);
+  background: #fff;
+  border: 1px solid var(--s-line);
+}
+.qrCodigo {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--s-ink);
+  font-variant-numeric: tabular-nums;
+}
+.qrAyuda {
+  max-width: 34ch;
+  font-size: 13px;
+  color: var(--s-muted);
+}
+
+/* Franja protagonista dentro del pase: asiento + pasajero */
+.resumenPase {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px 20px;
+  padding: 18px 24px;
+}
+
+.asientoCaja {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 72px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--s-sol-soft);
+  border: 1px solid color-mix(in srgb, var(--s-sol) 65%, transparent);
+  text-align: center;
+}
+.asientoEtiqueta {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--s-sol-deep);
+  line-height: 1.1;
+}
+.asientoNumero {
+  margin-top: 2px;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--s-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.pasajeroCaja {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.datoEtiqueta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--s-muted);
+}
+.pasajeroNombre {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--s-ink);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.pasajeroSub {
+  font-size: 13px;
+  color: var(--s-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pie interno del pase: precio y (solo si están asignados) unidad/chofer */
+.piePase {
+  display: grid;
+  gap: 10px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--s-line);
+}
+
+.filaDato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font-size: 14px;
+}
+.filaDato dt {
+  color: var(--s-muted);
+  font-weight: 500;
+}
+.filaDato dd {
+  margin: 0;
+  color: var(--s-ink);
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.filaDato dd small {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--s-muted);
+}
+
+.notaQr {
+  padding: 11px 24px;
+  background: var(--s-canvas);
+  border-top: 1px solid var(--s-line);
+  font-size: 13px;
+  color: var(--s-muted);
+}
+
+/* ─── Tarjetas secundarias (planas, sin cajas azules anidadas) ───────────── */
+
+.bloque {
+  display: grid;
+  gap: 12px;
+  padding: 18px 22px;
+  border-radius: var(--r-lg);
+  background: var(--s-paper);
+  border: 1px solid var(--s-line);
+}
+
+.bloqueCab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bloqueCab h2 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--s-ink);
+}
+.bloqueCab svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--s-cielo-deep);
+}
+
+.terminalNombre {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--s-ink);
+  line-height: 1.35;
+}
+.terminalTexto {
+  font-size: 14px;
+  color: var(--s-muted);
+  line-height: 1.45;
+}
+.terminalMeta {
+  font-size: 13px;
+  color: var(--s-muted);
+}
+.recordatorio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--s-line);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--s-muted);
+}
+.recordatorio svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--s-ink);
+}
+
+.listaRecibo {
+  display: grid;
+  margin: 0;
+}
+.listaRecibo > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-block: 8px;
+  border-top: 1px solid var(--s-line);
+  font-size: 14px;
+}
+.listaRecibo > div:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+.listaRecibo > div:last-child {
+  padding-bottom: 0;
+}
+.listaRecibo dt {
+  color: var(--s-muted);
+  font-weight: 500;
+}
+.listaRecibo dd {
+  margin: 0;
+  color: var(--s-ink);
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.hermanos {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.textoCancelacion {
+  font-size: 14px;
+  color: var(--s-muted);
+  line-height: 1.5;
+}
+
+/* ─── Columna derecha: diagrama del bus ──────────────────────────────────── */
+
+.mapaTarjeta {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--s-paper);
+  border: 1px solid var(--s-line);
+}
+
+@media (min-width: 1040px) {
+  .mapaTarjeta {
+    position: sticky;
+    top: 88px;
+  }
+}
+
+.mapaCab {
+  display: grid;
+  gap: 3px;
+}
+.mapaCab h2 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--s-ink);
+}
+.mapaSub {
+  font-size: 13px;
+  color: var(--s-muted);
+}
+.mapaSub strong {
+  color: var(--s-ink);
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .paseCab,
+  .qrCaja,
+  .resumenPase,
+  .piePase,
+  .notaQr {
+    padding-inline: 18px;
+  }
+  .bloque,
+  .mapaTarjeta {
+    padding: 16px 18px;
+  }
+  .accionesCabecera {
+    width: 100%;
+  }
+  .accionesCabecera > * {
+    flex: 1 1 140px;
+  }
+}

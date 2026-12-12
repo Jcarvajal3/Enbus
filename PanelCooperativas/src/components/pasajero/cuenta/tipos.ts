@@ -87,6 +87,7 @@ export interface BoletoDetalle {
     fecha_hora_salida: string | null;
     numero_unidad: string | null;
     nombre_chofer: string | null;
+    asientos_totales: number | null;
     rutas: Uno<RutaFila>;
   }>;
   cooperativas: Uno<CooperativaFila>;
@@ -98,7 +99,7 @@ export const SELECT_BOLETO = `id, codigo_boleto, asiento, precio, estado, reserv
   comprador_id, compra_id, viaje_id, pago_id, motivo_cancelacion, monto_reembolso,
   reembolso_procesado, reembolso_procesado_at, reembolso_metodo, reembolso_referencia,
   qr_embarque_data, pasajero_nombre, pasajero_cedula, pasajero_telefono, created_at,
-  viajes ( fecha_hora_salida, numero_unidad, nombre_chofer,
+  viajes ( fecha_hora_salida, numero_unidad, nombre_chofer, asientos_totales,
            rutas ( ciudad_origen, ciudad_destino, duracion_estimada_min ) ),
   cooperativas ( nombre, logo_url ),
   profiles!comprador_id ( nombre_completo, cedula_rif ),

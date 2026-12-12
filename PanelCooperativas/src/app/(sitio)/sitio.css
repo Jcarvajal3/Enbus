@@ -138,6 +138,7 @@
 /* ─── Marco y secciones ───────────────────────────────────────────────────── */
 
 .s-principal {
+  flex: 1;
   display: flex;
   flex-direction: column;
 }

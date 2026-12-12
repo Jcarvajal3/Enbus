@@ -61,7 +61,7 @@ export default async function Portada() {
 
   return (
     <>
-      <Hero ciudades={ciudades} tasa={tasa} />
+      <Hero ciudades={ciudades} />
       <Destinos rutas={rutas} tasa={tasa} />
       <ProximasSalidas viajes={salidas} tasa={tasa} />
       <Encomiendas tasa={tasa} />

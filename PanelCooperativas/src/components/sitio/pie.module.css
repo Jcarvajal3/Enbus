@@ -133,6 +133,20 @@
   text-decoration-color: currentColor;
 }
 
+.pieCompacto {
+  padding-block: 24px 20px;
+}
+.pieCompacto .marcaBloque {
+  gap: 8px;
+}
+.pieCompacto .marcaBloque p {
+  font-size: var(--t-small);
+}
+.pieCompacto .final {
+  margin-top: 20px;
+  padding-top: 16px;
+}
+
 @media (min-width: 640px) {
   .columnas {
     grid-template-columns: repeat(2, minmax(0, 1fr));

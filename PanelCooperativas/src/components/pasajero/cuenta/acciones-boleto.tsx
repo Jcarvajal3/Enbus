@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, CreditCard, Printer, XCircle } from "@phosphor-icons/react";
+import { CreditCard, Printer, XCircle } from "@phosphor-icons/react";
 import { AvisoError } from "@/components/aviso-error";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -20,15 +20,6 @@ const MOTIVOS = ["Cambio de planes", "Problema de salud", "Compré otro boleto",
 /** Porcentaje del pasaje que se devuelve al cancelar un boleto pagado (lo calcula el servidor). */
 const TASA_REEMBOLSO = 0.95;
 
-export interface DatosCalendario {
-  uid: string;
-  titulo: string;
-  inicioIso: string;
-  duracionMin: number;
-  lugar: string;
-  descripcion: string;
-}
-
 export interface PropsAccionesBoleto {
   boletoId: string;
   /** Texto corto de los asientos de la compra que se pagan juntos ("Asientos 3 y 4"). */
@@ -37,97 +28,49 @@ export interface PropsAccionesBoleto {
   /** Reserva sin pago o con pago rechazado, aún vigente. */
   puedePagar: boolean;
   puedeCancelar: boolean;
-  /** Mensaje si no se puede cancelar ("Este viaje ya salió…", "Espera la respuesta de la cooperativa"). */
+  /** Mensaje si no se puede cancelar ("Este viaje ya salió…"). */
   notaCancelar: string | null;
   precioUsd: number;
   tasa: TasaPago | null;
   pago: { metodos: MetodoPagoPasajero[]; totalUsd: number } | null;
-  calendario: DatosCalendario | null;
-}
-
-function dosDigitos(n: number) {
-  return String(n).padStart(2, "0");
-}
-function fechaIcs(ms: number) {
-  const d = new Date(ms);
-  return `${d.getUTCFullYear()}${dosDigitos(d.getUTCMonth() + 1)}${dosDigitos(d.getUTCDate())}T${dosDigitos(d.getUTCHours())}${dosDigitos(d.getUTCMinutes())}${dosDigitos(d.getUTCSeconds())}Z`;
-}
-function textoIcs(t: string) {
-  return t.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-}
-
-function descargarIcs(c: DatosCalendario) {
-  const inicio = Date.parse(c.inicioIso);
-  if (Number.isNaN(inicio)) return avisarError("No pudimos leer la hora de salida.");
-  const fin = inicio + Math.max(30, c.duracionMin || 60) * 60_000;
-  const lineas = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//EnBus//Boleto//ES",
-    "CALSCALE:GREGORIAN",
-    "BEGIN:VEVENT",
-    `UID:${c.uid}@enbus`,
-    `DTSTAMP:${fechaIcs(Date.now())}`,
-    `DTSTART:${fechaIcs(inicio)}`,
-    `DTEND:${fechaIcs(fin)}`,
-    `SUMMARY:${textoIcs(c.titulo)}`,
-    `LOCATION:${textoIcs(c.lugar)}`,
-    `DESCRIPTION:${textoIcs(c.descripcion)}`,
-    "BEGIN:VALARM",
-    "TRIGGER:-PT2H",
-    "ACTION:DISPLAY",
-    "DESCRIPTION:Tu viaje sale pronto. Llega 30 minutos antes con tu cédula.",
-    "END:VALARM",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ];
-  const blob = new Blob([lineas.join("\r\n")], { type: "text/calendar;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "viaje-enbus.ics";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  className?: string;
 }
 
 /** Botones del detalle de un boleto y los diálogos de pago y cancelación. */
 export function AccionesBoleto(props: PropsAccionesBoleto) {
-  const { boletoId, pagado, puedePagar, puedeCancelar, notaCancelar, calendario } = props;
+  const { boletoId, pagado, puedePagar, puedeCancelar, notaCancelar, className } = props;
   const [pagando, setPagando] = useState(false);
   const [cancelando, setCancelando] = useState(false);
 
+  const hayBotones = (puedePagar && !!props.pago) || pagado || puedeCancelar;
+  if (!hayBotones && !notaCancelar) return null;
+
   return (
     <>
-      <div className={estilos.acciones} data-no-imprimir>
-        {puedePagar && props.pago && (
-          <Button size="lg" onClick={() => setPagando(true)}>
-            <CreditCard aria-hidden weight="fill" />
-            Pagar reserva
-          </Button>
-        )}
-        {pagado && (
-          <Button size="lg" variant="outline" onClick={() => window.print()}>
-            <Printer aria-hidden />
-            Imprimir
-          </Button>
-        )}
-        {calendario && (
-          <Button size="lg" variant="outline" onClick={() => descargarIcs(calendario)}>
-            <CalendarPlus aria-hidden />
-            Añadir al calendario
-          </Button>
-        )}
-        {puedeCancelar && (
-          <Button size="lg" variant="outline" onClick={() => setCancelando(true)}>
-            <XCircle aria-hidden />
-            {pagado ? "Cancelar boleto" : "Cancelar reserva"}
-          </Button>
-        )}
-      </div>
+      {hayBotones && (
+        <div className={className ?? estilos.acciones} data-no-imprimir>
+          {puedePagar && props.pago && (
+            <Button size="default" onClick={() => setPagando(true)}>
+              <CreditCard aria-hidden weight="fill" />
+              Pagar reserva
+            </Button>
+          )}
+          {pagado && (
+            <Button size="sm" variant="outline" onClick={() => window.print()}>
+              <Printer aria-hidden />
+              Imprimir
+            </Button>
+          )}
+          {puedeCancelar && (
+            <Button size="sm" variant="outline" onClick={() => setCancelando(true)}>
+              <XCircle aria-hidden />
+              {pagado ? "Cancelar boleto" : "Cancelar reserva"}
+            </Button>
+          )}
+        </div>
+      )}
       {notaCancelar && (
-        <p data-no-imprimir style={{ fontSize: "var(--t-small)" }}>
+        <p data-no-imprimir style={{ fontSize: "var(--t-small)", color: "var(--s-muted)" }}>
           {notaCancelar}
         </p>
       )}

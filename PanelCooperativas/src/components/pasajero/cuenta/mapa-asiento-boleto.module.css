@@ -1,0 +1,198 @@
+/* Diagrama de solo lectura del bus para ubicar el asiento del pasajero. */
+
+.contenedor {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.carroceria {
+  width: 100%;
+  max-width: 268px;
+  padding: 12px 14px 12px;
+  border-radius: 26px 26px 14px 14px;
+  background: var(--s-canvas);
+  border: 1px solid var(--s-line);
+}
+
+.frente {
+  padding: 6px 10px;
+  border-radius: 16px 16px 6px 6px;
+  background: var(--s-canvas-2);
+  color: var(--s-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
+.grilla {
+  display: grid;
+  grid-template-columns: repeat(5, 38px);
+  justify-content: center;
+  align-items: center;
+  justify-items: center;
+  gap: 6px 5px;
+  margin-top: 12px;
+}
+
+.hueco {
+  width: 38px;
+  height: 36px;
+}
+
+.cabina,
+.puerta {
+  grid-column: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cabina {
+  background: var(--s-paper);
+  border: 1px dashed var(--s-line-2);
+  color: var(--s-muted);
+}
+
+.puerta {
+  background: var(--s-cielo-soft);
+  color: var(--s-cielo-deep);
+}
+
+.cabina svg,
+.puerta svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.asiento {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-decoration: none;
+  user-select: none;
+}
+
+/* Respaldo en el borde inferior (el pasajero mira hacia arriba, al frente del bus). */
+.asiento::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.2;
+}
+
+.asiento[data-tipo="otro"] {
+  background: var(--s-paper);
+  border: 1px solid var(--s-line);
+  color: color-mix(in srgb, var(--s-muted) 72%, transparent);
+}
+
+.asiento[data-tipo="mio"] {
+  background: var(--s-sol);
+  border: 1.5px solid var(--s-ink);
+  color: var(--s-ink);
+  font-weight: 800;
+  box-shadow: 0 0 0 3px var(--s-sol-soft);
+  z-index: 1;
+}
+
+.asiento[data-tipo="mio"]::after {
+  opacity: 0.55;
+}
+
+.asiento[data-tipo="compra"] {
+  background: var(--s-cielo-soft);
+  border: 1.5px solid var(--s-cielo-deep);
+  color: var(--s-cielo-deep);
+  font-weight: 700;
+  transition:
+    background-color var(--dur) ease,
+    transform var(--dur) var(--ease);
+}
+
+.asiento[data-tipo="compra"]:hover {
+  background: var(--s-cielo);
+  transform: translateY(-1px);
+}
+
+.asiento[data-tipo="compra"]::after {
+  opacity: 0.4;
+}
+
+.trasera {
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--s-muted);
+  text-align: center;
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  font-size: 12px;
+  color: var(--s-muted);
+}
+
+.leyendaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.muestra {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  flex: none;
+}
+
+.muestra[data-tipo="mio"] {
+  background: var(--s-sol);
+  border: 1.5px solid var(--s-ink);
+}
+
+.muestra[data-tipo="compra"] {
+  background: var(--s-cielo-soft);
+  border: 1.5px solid var(--s-cielo-deep);
+}
+
+.muestra[data-tipo="otro"] {
+  background: var(--s-paper);
+  border: 1px solid var(--s-line-2);
+}
+
+@media (max-width: 380px) {
+  .grilla {
+    grid-template-columns: repeat(5, 34px);
+    gap: 5px 4px;
+  }
+  .hueco,
+  .asiento {
+    width: 34px;
+    height: 34px;
+  }
+}
