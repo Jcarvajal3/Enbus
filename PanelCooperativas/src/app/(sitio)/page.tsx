@@ -4,6 +4,7 @@ import { Descarga } from "@/components/sitio/inicio/descarga";
 import { Destinos } from "@/components/sitio/inicio/destinos";
 import { Encomiendas } from "@/components/sitio/inicio/encomiendas";
 import { Hero } from "@/components/sitio/inicio/hero";
+import { MasServicios } from "@/components/sitio/inicio/mas-servicios";
 import { Preguntas } from "@/components/sitio/inicio/preguntas";
 import { ProximasSalidas } from "@/components/sitio/inicio/proximas-salidas";
 import { Revelar } from "@/components/sitio/revelar";
@@ -64,6 +65,7 @@ export default async function Portada() {
       <Hero ciudades={ciudades} />
       <Destinos rutas={rutas} tasa={tasa} />
       <ProximasSalidas viajes={salidas} tasa={tasa} />
+      <MasServicios tasa={tasa} />
       <Encomiendas tasa={tasa} />
       <Preguntas />
       <Descarga />

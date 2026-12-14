@@ -1,0 +1,626 @@
+/* Más servicios en la portada: accesos rápidos, paquetes turísticos en bus,
+   posadas verificadas y traslados ejecutivos. Consume los tokens "Amanecer" de sitio.css. */
+
+.banda {
+  padding-block: clamp(40px, 5vw, 72px);
+  display: grid;
+  gap: clamp(36px, 4.5vw, 56px);
+}
+
+/* ─── Bloque 1: Explora más servicios ──────────────────────────────────────── */
+
+.antetitulo {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--s-muted);
+  margin-bottom: 14px;
+}
+
+.exploraLista {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(46%, 190px);
+  gap: 12px;
+  margin: 0 calc(-1 * var(--m));
+  padding: 2px var(--m) 8px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--m);
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.exploraLista::-webkit-scrollbar {
+  display: none;
+}
+
+.exploraItem {
+  scroll-snap-align: start;
+  min-width: 0;
+}
+
+.exploraCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  height: 100%;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--s-paper);
+  border: 1px solid var(--s-line);
+  text-decoration: none;
+  color: var(--s-ink);
+  box-shadow: var(--sh-1);
+  transition:
+    transform var(--dur) var(--ease),
+    border-color var(--dur) ease,
+    box-shadow var(--dur) ease;
+}
+.exploraCard:hover {
+  transform: translateY(-2px);
+  border-color: var(--s-line-2);
+  box-shadow: var(--sh-2);
+}
+
+.exploraIcono {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex: none;
+}
+.exploraIcono svg {
+  width: 21px;
+  height: 21px;
+}
+.exploraIcono[data-tono="cielo"] {
+  background: var(--s-cielo-soft);
+  color: var(--s-cielo-deep);
+}
+.exploraIcono[data-tono="sol"] {
+  background: var(--s-sol-soft);
+  color: var(--s-sol-deep);
+}
+.exploraIcono[data-tono="ok"] {
+  background: var(--s-ok-soft);
+  color: var(--s-ok);
+}
+.exploraIcono[data-tono="coral"] {
+  background: var(--s-coral-soft);
+  color: var(--s-coral-deep);
+}
+
+.exploraTitulo {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--s-ink);
+}
+
+.exploraDesc {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--s-muted);
+  margin-top: -6px;
+}
+
+@media (min-width: 760px) {
+  .exploraLista {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+  .exploraCard {
+    padding: 20px;
+  }
+}
+
+/* ─── Encabezado de subsección (Paquetes / Posadas / Traslados) ───────────── */
+
+.cabecera {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.cabeceraTexto {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tituloFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.titulo {
+  font-size: clamp(21px, 2.3vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--s-ink);
+}
+
+.badgeNuevo {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--r-full);
+  background: var(--s-coral);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.bajada {
+  font-size: var(--t-small);
+  color: var(--s-muted);
+  line-height: 1.45;
+}
+
+.accion {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--s-coral-deep);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur) ease;
+}
+.accion:hover {
+  color: var(--s-coral);
+}
+.accion svg {
+  width: 15px;
+  height: 15px;
+  transition: transform var(--dur) var(--ease);
+}
+.accion:hover svg {
+  transform: translateX(2px);
+}
+
+/* ─── Carrusel / Grid de tarjetas con foto (Paquetes y Posadas) ────────────── */
+
+.carrusel {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(78%, 296px);
+  gap: 14px;
+  margin: 0 calc(-1 * var(--m));
+  padding: 4px var(--m) 10px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--m);
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.carrusel::-webkit-scrollbar {
+  display: none;
+}
+
+.carruselItem {
+  scroll-snap-align: start;
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 1px solid var(--s-line);
+  border-radius: var(--r-xl);
+  background: var(--s-paper);
+  color: var(--s-ink);
+  text-align: left;
+  font: inherit;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: var(--sh-1);
+  transition:
+    transform var(--dur) var(--ease),
+    border-color var(--dur) ease,
+    box-shadow var(--dur) ease;
+}
+.card:hover {
+  transform: translateY(-3px);
+  border-color: var(--s-line-2);
+  box-shadow: var(--sh-2);
+}
+
+.fotoWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: var(--s-canvas-2);
+  overflow: hidden;
+}
+
+.foto {
+  object-fit: cover;
+  transition: transform 550ms var(--ease);
+}
+.card:hover .foto {
+  transform: scale(1.04);
+}
+
+.pillPrecio {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 6px 12px;
+  border-radius: var(--r-full);
+  background: rgb(255 255 255 / 0.95);
+  color: var(--s-ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 2px 10px rgb(12 23 48 / 0.16);
+}
+
+.pillRating {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: var(--r-full);
+  background: rgb(12 23 48 / 0.78);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.pillRating svg {
+  width: 13px;
+  height: 13px;
+  color: var(--s-sol);
+}
+
+.cardCuerpo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 5px;
+  padding: 15px 16px 14px;
+}
+
+.cardTitulo {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--s-ink);
+}
+
+.cardSub {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--s-muted);
+}
+
+.cardPie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--s-line);
+  font-size: 12.5px;
+}
+
+.agencia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--s-ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.punto {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  flex: none;
+}
+.punto[data-color="sol"] {
+  background: var(--s-sol);
+}
+.punto[data-color="cielo"] {
+  background: var(--s-cielo-deep);
+}
+.punto[data-color="coral"] {
+  background: var(--s-coral);
+}
+.punto[data-color="ok"] {
+  background: var(--s-ok);
+}
+
+.bs {
+  flex: none;
+  color: var(--s-muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.nochePrecio {
+  font-weight: 700;
+  color: var(--s-ink);
+  font-size: 14px;
+}
+.nochePrecio small {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--s-muted);
+}
+
+@media (min-width: 640px) {
+  .carrusel {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+}
+
+@media (min-width: 1060px) {
+  .carrusel {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ─── Bloque 4: Traslados Ejecutivos (tarjetas horizontales compactas) ────── */
+
+.trasladosGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+
+@media (min-width: 820px) {
+  .trasladosGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.trasladoCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 18px;
+  border-radius: var(--r-lg);
+  background: var(--s-paper);
+  border: 1px solid var(--s-line);
+  color: var(--s-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: var(--sh-1);
+  transition:
+    transform var(--dur) var(--ease),
+    border-color var(--dur) ease,
+    box-shadow var(--dur) ease;
+}
+.trasladoCard:hover {
+  transform: translateY(-2px);
+  border-color: var(--s-line-2);
+  box-shadow: var(--sh-2);
+}
+
+.trasladoTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.trasladoTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--r-full);
+  background: var(--s-cielo-soft);
+  color: var(--s-cielo-deep);
+  font-size: 12px;
+  font-weight: 600;
+}
+.trasladoTag svg {
+  width: 14px;
+  height: 14px;
+}
+
+.trasladoPrecio {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--s-ink);
+}
+
+.trasladoTitulo {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.trasladoSub {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--s-muted);
+  margin-top: -6px;
+}
+
+/* ─── Modal de vista previa ────────────────────────────────────────────────── */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(12 23 48 / 0.56);
+  backdrop-filter: blur(4px);
+}
+
+.modal {
+  position: relative;
+  width: min(100%, 440px);
+  border-radius: var(--r-xl);
+  background: var(--s-paper);
+  color: var(--s-ink);
+  box-shadow: var(--sh-3);
+  overflow: hidden;
+  border: 1px solid var(--s-line);
+}
+
+.modalFoto {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--s-canvas-2);
+}
+
+.modalCerrar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: rgb(255 255 255 / 0.92);
+  color: var(--s-ink);
+  cursor: pointer;
+  box-shadow: var(--sh-1);
+}
+.modalCerrar svg {
+  width: 18px;
+  height: 18px;
+}
+
+.modalCuerpo {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+.modalBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.modalTitulo {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.modalDesc {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--s-muted);
+}
+
+.modalLista {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--s-canvas);
+  font-size: 13.5px;
+}
+.modalLista li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--s-ink);
+}
+.modalLista svg {
+  width: 16px;
+  height: 16px;
+  color: var(--s-ok);
+  flex: none;
+}
+
+.modalPie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--s-line);
+}
+
+.modalPrecio {
+  display: grid;
+  line-height: 1.2;
+}
+.modalPrecio strong {
+  font-size: 18px;
+  font-weight: 700;
+}
+.modalPrecio small {
+  font-size: 12.5px;
+  color: var(--s-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exploraCard,
+  .card,
+  .foto,
+  .trasladoCard,
+  .accion svg {
+    transition: none;
+  }
+  .exploraCard:hover,
+  .card:hover,
+  .card:hover .foto,
+  .trasladoCard:hover {
+    transform: none;
+  }
+}
