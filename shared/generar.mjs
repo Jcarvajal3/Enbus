@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Genera los archivos *.generated.* de la app, el panel y la landing a partir de shared/.
+// Genera los archivos *.generated.* de la app y el panel a partir de shared/.
 //
 //   node shared/generar.mjs            escribe los archivos que cambiaron
 //   node shared/generar.mjs --check    no escribe nada; sale con 1 si alguno no coincide
@@ -102,7 +102,6 @@ const bloqueTheme =
 const cabeceraCSS = `/* ${AVISO}. Fuente: shared/tokens.json */\n\n`;
 const cssPanel =
   cabeceraCSS + bloqueCSS(":root", claro, extraWeb) + "\n" + bloqueCSS(".dark", oscuro) + "\n" + bloqueTheme;
-const cssLanding = cabeceraCSS + bloqueCSS(":root", claro, extraWeb) + "\n" + bloqueTheme;
 
 const tsApp =
   `// ${AVISO}. Fuente: shared/tokens.json\n` +
@@ -151,13 +150,6 @@ const salidas = [
   ["PanelCooperativas/src/lib/correo.generated.ts", correo],
   ["PanelCooperativas/src/lib/marca.generated.ts", marca],
   ["supabase/functions/_shared/correo.generated.ts", correo],
-  ["LandingEnBus/app/tokens.generated.css", cssLanding],
-  ["LandingEnBus/lib/ve.generated.ts", ve],
-  ["LandingEnBus/lib/artefactos.generated.ts", artefactos],
-  ["LandingEnBus/lib/errores.generated.ts", errores],
-  ["LandingEnBus/lib/dinero.generated.ts", dinero],
-  ["LandingEnBus/lib/bancos.generated.ts", bancos],
-  ["LandingEnBus/lib/marca.generated.ts", marca],
 ];
 
 // ─── Escribir o comprobar ────────────────────────────────────────────────────

@@ -34,29 +34,6 @@ jobs:
         working-directory: shared
         run: npm test
 
-  landing:
-    name: LandingEnBus
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: LandingEnBus
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: LandingEnBus/package-lock.json
-      - run: npm ci
-      - name: Tipos
-        run: npx tsc --noEmit
-      - name: Lint (0 errores, 0 avisos)
-        run: npx eslint . --max-warnings=0
-      - name: Build
-        # Sin variables de Supabase la landing se construye igual: las secciones con datos se ocultan.
-        run: npm run build
-
   panel:
     name: PanelCooperativas
     runs-on: ubuntu-latest

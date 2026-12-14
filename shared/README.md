@@ -1,6 +1,6 @@
 # shared/ — fuente única de tokens y formatos de EnBus
 
-La app (Expo), el panel (Next.js) y la landing (Next.js) compilan por separado y no
+La app (Expo) y el panel/sitio web (Next.js) compilan por separado y no
 pueden importar archivos fuera de su raíz. Por eso lo común vive aquí y un script lo
 **copia** a cada proyecto como `*.generated.*`.
 
@@ -48,8 +48,6 @@ cambio. Edita la fuente en `shared/` y vuelve a generar.
 | `EnBusApp/src/utils/{ve,artefactos,errores,dinero,bancos,marca}.generated.ts` | copias de los módulos de `shared/` |
 | `PanelCooperativas/src/app/tokens.generated.css` | `:root { … }` y `.dark { … }` con todas las variables de color, `--radius` y `--duration-*`, y `@theme { --radius-xs … --radius-3xl, --radius-full }` |
 | `PanelCooperativas/src/lib/{ve,artefactos,errores,dinero,bancos}.generated.ts` | copias |
-| `LandingEnBus/app/tokens.generated.css` | `:root { … }` y el mismo `@theme` de radios (la landing no tiene modo oscuro) |
-| `LandingEnBus/lib/{ve,artefactos,errores,dinero,bancos}.generated.ts` | copias |
 
 Los proyectos importan **los módulos de siempre**, que reexportan lo generado con los
 mismos nombres y firmas:
@@ -61,8 +59,6 @@ mismos nombres y firmas:
 - Panel: `src/lib/ve.ts` (+ `CLAVE_*`), `src/lib/rif.ts`, `src/lib/ciudades.ts`,
   `src/lib/fechas.ts`, `src/lib/errores.ts` (`humanizeError`, `MSG`), `src/lib/dinero.ts`;
   los artefactos se importan de `@/lib/artefactos.generated`.
-- Landing: `lib/rif.ts`, `lib/dinero.ts`; el resto, de `@/lib/ve.generated`,
-  `@/lib/artefactos.generated` y `@/lib/errores.generated`.
 
 ## tokens.json
 

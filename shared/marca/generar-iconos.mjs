@@ -62,7 +62,6 @@ async function abrirNavegador() {
 
 const APP = "EnBusApp/assets/images";
 const PANEL = "PanelCooperativas";
-const LANDING = "LandingEnBus";
 
 const PNG = [
   { ruta: `${APP}/icon.png`, lado: 1024, forma: "icono", escala: 0.62 },
@@ -78,14 +77,10 @@ const PNG = [
   { ruta: `${PANEL}/public/icon-maskable-512.png`, lado: 512, forma: "icono", escala: 0.6 },
   { ruta: `${PANEL}/src/app/icon.png`, lado: 192, forma: "isotipo" },
   { ruta: `${PANEL}/src/app/apple-icon.png`, lado: 180, forma: "icono", escala: 0.62 },
-
-  { ruta: `${LANDING}/app/icon.png`, lado: 192, forma: "isotipo" },
-  { ruta: `${LANDING}/app/apple-icon.png`, lado: 180, forma: "icono", escala: 0.62 },
 ];
 
 const ICO = [
   { ruta: `${PANEL}/src/app/favicon.ico`, lados: [16, 32, 48] },
-  { ruta: `${LANDING}/app/favicon.ico`, lados: [16, 32, 48] },
 ];
 
 // ─── SVG de cada forma ───────────────────────────────────────────────────────
