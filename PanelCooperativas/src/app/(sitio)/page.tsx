@@ -6,9 +6,8 @@ import { Encomiendas } from "@/components/sitio/inicio/encomiendas";
 import { Hero } from "@/components/sitio/inicio/hero";
 import { MasServicios } from "@/components/sitio/inicio/mas-servicios";
 import { Preguntas } from "@/components/sitio/inicio/preguntas";
-import { ProximasSalidas } from "@/components/sitio/inicio/proximas-salidas";
 import { Revelar } from "@/components/sitio/revelar";
-import { ciudadesConSalidas, proximasSalidas } from "@/lib/pasajero/viajes";
+import { ciudadesConSalidas } from "@/lib/pasajero/viajes";
 import { rutasPopulares, tasaBCV } from "@/lib/sitio/consultas";
 import { sitioUrl } from "@/lib/sitio/urls";
 
@@ -34,9 +33,8 @@ export const revalidate = 120;
  */
 export default async function Portada() {
   // Cada consulta devuelve null/[] sin configuración o ante un error: la portada se adapta.
-  const [ciudades, salidas, rutas, tasa] = await Promise.all([
+  const [ciudades, rutas, tasa] = await Promise.all([
     ciudadesConSalidas(),
-    proximasSalidas({ limite: 24 }),
     rutasPopulares(5),
     tasaBCV(),
   ]);
@@ -64,7 +62,6 @@ export default async function Portada() {
     <>
       <Hero ciudades={ciudades} />
       <Destinos rutas={rutas} tasa={tasa} />
-      <ProximasSalidas viajes={salidas} tasa={tasa} />
       <MasServicios tasa={tasa} />
       <Encomiendas tasa={tasa} />
       <Preguntas />
