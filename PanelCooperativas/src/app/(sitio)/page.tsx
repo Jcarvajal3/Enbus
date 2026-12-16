@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 
 import { Descarga } from "@/components/sitio/inicio/descarga";
-import { Destinos } from "@/components/sitio/inicio/destinos";
 import { Encomiendas } from "@/components/sitio/inicio/encomiendas";
 import { Hero } from "@/components/sitio/inicio/hero";
 import { MasServicios } from "@/components/sitio/inicio/mas-servicios";
 import { Preguntas } from "@/components/sitio/inicio/preguntas";
 import { Revelar } from "@/components/sitio/revelar";
 import { ciudadesConSalidas } from "@/lib/pasajero/viajes";
-import { rutasPopulares, tasaBCV } from "@/lib/sitio/consultas";
+import { tasaBCV } from "@/lib/sitio/consultas";
 import { sitioUrl } from "@/lib/sitio/urls";
 
 const TITULO = "EnBus · Pasajes de bus y encomiendas en Venezuela";
@@ -33,9 +32,8 @@ export const revalidate = 120;
  */
 export default async function Portada() {
   // Cada consulta devuelve null/[] sin configuración o ante un error: la portada se adapta.
-  const [ciudades, rutas, tasa] = await Promise.all([
+  const [ciudades, tasa] = await Promise.all([
     ciudadesConSalidas(),
-    rutasPopulares(5),
     tasaBCV(),
   ]);
 
@@ -61,7 +59,6 @@ export default async function Portada() {
   return (
     <>
       <Hero ciudades={ciudades} />
-      <Destinos rutas={rutas} tasa={tasa} />
       <MasServicios tasa={tasa} />
       <Encomiendas tasa={tasa} />
       <Preguntas />
