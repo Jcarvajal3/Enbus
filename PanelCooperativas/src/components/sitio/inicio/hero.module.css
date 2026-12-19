@@ -1,19 +1,20 @@
-/* Portada: titular grande, buscador protagonista y collage de destinos a la derecha (≥ 1024 px).
-   Fondo claro, como un buscador de viajes: la imagen acompaña, no tapa. */
+/* Portada: titular + indicadores clave a la izquierda y buscador protagonista a la derecha
+   (≥ 1024 px). Sin imágenes en el hero; fondo claro "Amanecer". */
 .hero {
   position: relative;
   z-index: 2; /* las listas desplegables del buscador salen por encima de la sección siguiente */
-  padding-block: clamp(20px, 4vw, 56px) clamp(32px, 4vw, 56px);
+  padding-block: clamp(18px, 3.5vw, 56px) clamp(24px, 4vw, 56px);
   background:
-    radial-gradient(80% 60% at 0% 0%, var(--s-sol-soft) 0%, transparent 60%),
-    radial-gradient(60% 60% at 100% 0%, var(--s-cielo-soft) 0%, transparent 70%),
+    radial-gradient(75% 60% at 0% 0%, var(--s-sol-soft) 0%, transparent 58%),
+    radial-gradient(55% 55% at 100% 0%, var(--s-cielo-soft) 0%, transparent 65%),
     var(--s-canvas);
 }
 
 .rejilla {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(16px, 2vw, 24px);
+  gap: clamp(18px, 2.5vw, 28px);
+  align-items: center;
 }
 
 .cabeza {
@@ -22,38 +23,93 @@
   align-content: center;
   justify-items: start;
 }
+
+.eyebrow {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--s-line);
+  border-radius: var(--r-full);
+  background: var(--s-paper);
+  box-shadow: var(--sh-1);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--s-ink);
+}
+
+.eyebrowDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--s-ok);
+  flex: none;
+}
+
 .titulo {
-  font-size: clamp(40px, 6vw, 80px);
+  font-size: clamp(32px, 5vw, 56px);
   font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 0.98;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
 }
 .titulo em {
   font-style: normal;
   color: var(--s-coral);
 }
+
+.soloEscritorio {
+  display: none;
+}
+
 .bajada {
   font-size: var(--t-lead);
   color: var(--s-muted);
+  max-width: 48ch;
+  line-height: 1.5;
 }
 
-/* Collage: en móvil una tira de tres fotos sobre el título; en escritorio una alta y dos apiladas. */
-.collage {
-  order: -1;
+.bajadaEscritorio {
+  display: none;
+}
+
+.metricas {
+  display: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 430px;
+  margin-top: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.metrica {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr;
-  gap: 8px;
-  height: clamp(96px, 26vw, 160px);
-}
-.pieza {
-  position: relative;
-  overflow: hidden;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--s-line);
   border-radius: var(--r-lg);
-  background: var(--s-canvas-2);
-  box-shadow: var(--sh-2);
+  background: var(--s-paper);
+  box-shadow: var(--sh-1);
 }
-.foto {
-  object-fit: cover;
+
+.metricaValor {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--s-ink);
+}
+.metricaValor[data-tono="sol"] {
+  color: var(--s-sol-deep);
+}
+
+.metricaEtiqueta {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--s-muted);
+  line-height: 1.25;
 }
 
 .buscador {
@@ -62,34 +118,26 @@
 
 @media (min-width: 1024px) {
   .rejilla {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-    grid-template-areas:
-      "cabeza collage"
-      "buscador buscador";
-    column-gap: 40px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+    column-gap: clamp(36px, 4.5vw, 64px);
+    padding-block: 12px;
   }
   .cabeza {
-    grid-area: cabeza;
-    padding-block: 24px;
+    gap: 16px;
   }
-  .collage {
-    grid-area: collage;
-    order: 0;
+  .eyebrow {
+    display: inline-flex;
+  }
+  .soloEscritorio {
+    display: inline;
+  }
+  .bajadaMovil {
+    display: none;
+  }
+  .bajadaEscritorio {
+    display: block;
+  }
+  .metricas {
     display: grid;
-    grid-template-columns: 1.15fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 12px;
-    height: 340px;
-  }
-  .pieza {
-    border-radius: var(--r-xl);
-  }
-  .pieza[data-pieza="0"] {
-    grid-row: 1 / 3;
-  }
-  .buscador {
-    grid-area: buscador;
-    margin-top: -56px; /* monta sobre el pie del collage */
-    position: relative;
   }
 }

@@ -9,22 +9,44 @@
 
 /* ─── Bloque 1: Explora más servicios ──────────────────────────────────────── */
 
-.antetitulo {
-  font-size: 12px;
+.exploraCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.exploraEncabezado {
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--s-muted);
-  margin-bottom: 14px;
+  line-height: 1.2;
+}
+
+.exploraBajada {
+  display: none;
+  font-size: var(--t-small);
+  color: var(--s-muted);
+  line-height: 1.45;
+}
+
+.exploraDesliza {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--s-muted);
+  white-space: nowrap;
 }
 
 .exploraLista {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: min(46%, 190px);
+  grid-auto-columns: min(64%, 236px);
   gap: 12px;
   margin: 0 calc(-1 * var(--m));
-  padding: 2px var(--m) 8px;
+  padding: 2px var(--m) 10px;
   list-style: none;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -44,15 +66,13 @@
 .exploraCard {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
   height: 100%;
-  padding: 16px;
-  border-radius: var(--r-lg);
+  border-radius: var(--r-xl);
   background: var(--s-paper);
   border: 1px solid var(--s-line);
   text-decoration: none;
   color: var(--s-ink);
+  overflow: hidden;
   box-shadow: var(--sh-1);
   transition:
     transform var(--dur) var(--ease),
@@ -60,42 +80,60 @@
     box-shadow var(--dur) ease;
 }
 .exploraCard:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: var(--s-line-2);
   box-shadow: var(--sh-2);
 }
+.exploraCard:hover .foto {
+  transform: scale(1.04);
+}
 
-.exploraIcono {
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  flex: none;
+.exploraFotoWrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: var(--s-canvas-2);
+  overflow: hidden;
 }
-.exploraIcono svg {
-  width: 21px;
-  height: 21px;
+
+.exploraBadge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: var(--r-full);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  box-shadow: 0 2px 8px rgb(12 23 48 / 0.18);
 }
-.exploraIcono[data-tono="cielo"] {
-  background: var(--s-cielo-soft);
-  color: var(--s-cielo-deep);
+.exploraBadge[data-tono="ink"] {
+  background: rgb(12 23 48 / 0.84);
+  backdrop-filter: blur(6px);
 }
-.exploraIcono[data-tono="sol"] {
-  background: var(--s-sol-soft);
-  color: var(--s-sol-deep);
+.exploraBadge[data-tono="coral"] {
+  background: var(--s-coral);
 }
-.exploraIcono[data-tono="ok"] {
-  background: var(--s-ok-soft);
-  color: var(--s-ok);
+.exploraBadge[data-tono="ok"] {
+  background: var(--s-ok);
 }
-.exploraIcono[data-tono="coral"] {
-  background: var(--s-coral-soft);
-  color: var(--s-coral-deep);
+.exploraBadge[data-tono="cielo"] {
+  background: var(--s-cielo-deep);
+}
+
+.exploraCuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px 16px;
 }
 
 .exploraTitulo {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.25;
@@ -104,21 +142,41 @@
 
 .exploraDesc {
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--s-muted);
-  margin-top: -6px;
 }
 
 @media (min-width: 760px) {
+  .exploraCabecera {
+    align-items: flex-end;
+    margin-bottom: 18px;
+  }
+  .exploraEncabezado {
+    font-size: clamp(21px, 2.3vw, 28px);
+    letter-spacing: -0.025em;
+    text-transform: none;
+    color: var(--s-ink);
+    line-height: 1.15;
+  }
+  .exploraBajada {
+    display: block;
+  }
+  .exploraDesliza {
+    display: none;
+  }
+  .exploraBadge {
+    display: none;
+  }
   .exploraLista {
     grid-auto-flow: row;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
     margin-inline: 0;
     padding-inline: 0;
     overflow: visible;
   }
-  .exploraCard {
-    padding: 20px;
+  .exploraCuerpo {
+    padding: 16px 18px 18px;
   }
 }
 
@@ -618,6 +676,7 @@
     transition: none;
   }
   .exploraCard:hover,
+  .exploraCard:hover .foto,
   .card:hover,
   .card:hover .foto,
   .trasladoCard:hover {

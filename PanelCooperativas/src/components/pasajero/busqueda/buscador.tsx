@@ -204,7 +204,12 @@ export function Buscador({ ciudades, modo = "hero", inicial }: BuscadorProps) {
             <input type="hidden" name="fecha" value={fecha} />
             {ruta}
             <div className={s.celdaFecha}>
-              <SelectorFecha id={`${uid}-fecha`} value={fecha} onChange={setFecha} />
+              <SelectorFecha
+                id={`${uid}-fecha`}
+                value={fecha}
+                onChange={setFecha}
+                variante={compacto ? "campo" : "pills"}
+              />
             </div>
             <div className={s.accion}>
               <button
@@ -214,7 +219,11 @@ export function Buscador({ ciudades, modo = "hero", inicial }: BuscadorProps) {
                 disabled={buscando}
               >
                 <MagnifyingGlass aria-hidden weight="bold" />
-                {buscando ? "Buscando…" : "Buscar"}
+                {buscando
+                  ? "Buscando…"
+                  : compacto
+                    ? "Buscar"
+                    : "Buscar salidas disponibles"}
               </button>
             </div>
           </form>

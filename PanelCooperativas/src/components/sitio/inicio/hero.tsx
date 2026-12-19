@@ -1,41 +1,53 @@
-import Image from "next/image";
-
 import { Buscador } from "@/components/pasajero/busqueda/buscador";
-import { fotoCiudad } from "@/components/sitio/fotos";
 import type { CiudadesConSalidas } from "@/lib/pasajero/viajes";
 import s from "./hero.module.css";
 
-/** Tres destinos para el collage del hero (decorativo). */
-const COLLAGE = ["merida", "maracaibo", "caracas"] as const;
+const METRICAS = [
+  { valor: "+45", etiqueta: "Rutas activas", tono: "ink" as const },
+  { valor: "QR", etiqueta: "Boleto digital", tono: "ink" as const },
+  { valor: "BCV", etiqueta: "Tasa del día", tono: "sol" as const },
+] as const;
 
 /**
- * Portada: titular corto, el buscador como protagonista y un collage de destinos a la derecha
- * (en escritorio). Es estática (ISR): no lee sesión; las ciudades vienen de la caché de salidas.
+ * Portada: titular claro a la izquierda con indicadores clave y el buscador protagonista a la
+ * derecha en escritorio (apilado en móvil). Sin imágenes decorativas en el hero.
  */
 export function Hero({ ciudades }: { ciudades: CiudadesConSalidas }) {
   return (
     <section id="inicio" aria-labelledby="hero-titulo" className={s.hero}>
       <div className={`s-marco ${s.rejilla}`}>
         <div className={s.cabeza}>
-          <h1 id="hero-titulo" className={s.titulo}>
-            ¿A dónde <em>viajas?</em>
-          </h1>
-          <p className={s.bajada}>Pasajes de bus de cooperativas de toda Venezuela.</p>
-        </div>
+          <span className={s.eyebrow}>
+            <span className={s.eyebrowDot} aria-hidden />
+            Plataforma líder de movilidad en Venezuela
+          </span>
 
-        <div className={s.collage} aria-hidden>
-          {COLLAGE.map((c, i) => (
-            <div key={c} className={s.pieza} data-pieza={i}>
-              <Image
-                src={fotoCiudad(c)}
-                alt=""
-                fill
-                placeholder="blur"
-                sizes="(min-width: 1024px) 420px, 45vw"
-                className={s.foto}
-              />
-            </div>
-          ))}
+          <h1 id="hero-titulo" className={s.titulo}>
+            ¿A dónde{" "}
+            <em>
+              viajas<span className={s.soloEscritorio}> hoy</span>?
+            </em>
+          </h1>
+
+          <p className={`${s.bajada} ${s.bajadaMovil}`}>
+            Pasajes, traslados y encomiendas en toda Venezuela.
+          </p>
+          <p className={`${s.bajada} ${s.bajadaEscritorio}`}>
+            Compra pasajes interurbanos, cotiza encomiendas, reserva traslados ejecutivos al
+            aeropuerto y descubre paquetes turísticos y posadas aliadas con cálculo automático a
+            tasa BCV.
+          </p>
+
+          <ul className={s.metricas} aria-label="Ventajas de EnBus">
+            {METRICAS.map((m) => (
+              <li key={m.etiqueta} className={s.metrica}>
+                <strong className={`${s.metricaValor} s-num`} data-tono={m.tono}>
+                  {m.valor}
+                </strong>
+                <span className={s.metricaEtiqueta}>{m.etiqueta}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div id="buscador" className={s.buscador}>

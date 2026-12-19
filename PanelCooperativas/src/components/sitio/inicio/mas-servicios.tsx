@@ -6,16 +6,17 @@ import {
   ArrowRight,
   CarProfile,
   CheckCircle,
-  Compass,
-  HouseLine,
   Star,
-  UsersThree,
   X,
 } from "@phosphor-icons/react";
 
 import meridaFoto from "@/components/sitio/fotos/merida.jpg";
 import choroniFoto from "@/components/sitio/fotos/servicios/choroni.jpg";
 import coloniaTovarFoto from "@/components/sitio/fotos/servicios/colonia-tovar.jpg";
+import exploraBusesFoto from "@/components/sitio/fotos/servicios/explora-buses.jpg";
+import exploraPaquetesFoto from "@/components/sitio/fotos/servicios/explora-paquetes.jpg";
+import exploraPosadasFoto from "@/components/sitio/fotos/servicios/explora-posadas.jpg";
+import exploraTrasladosFoto from "@/components/sitio/fotos/servicios/explora-traslados.jpg";
 import morrocoyFoto from "@/components/sitio/fotos/servicios/morrocoy.jpg";
 import posadaBrisasFoto from "@/components/sitio/fotos/servicios/posada-brisas.jpg";
 import posadaCasonaFoto from "@/components/sitio/fotos/servicios/posada-casona.jpg";
@@ -39,30 +40,34 @@ const EXPLORA = [
   {
     href: "#traslados",
     titulo: "Traslados Ejecutivos",
-    desc: "Aeropuerto y puerta a puerta",
-    tono: "cielo" as const,
-    icono: CarProfile,
+    desc: "Aeropuertos y viajes puerta a puerta en vans privadas.",
+    badge: "Aeropuerto",
+    tono: "ink" as const,
+    foto: exploraTrasladosFoto,
   },
   {
     href: "#paquetes",
     titulo: "Paquetes Turísticos",
-    desc: "Full days y escapadas todo incluido",
-    tono: "sol" as const,
-    icono: Compass,
+    desc: "Full days y escapadas todo incluido con agencias aliadas.",
+    badge: "Todo incluido",
+    tono: "coral" as const,
+    foto: exploraPaquetesFoto,
   },
   {
     href: "#posadas",
     titulo: "Posadas y Estadías",
-    desc: "Alojamiento verificado en destinos",
+    desc: "Alojamientos verificados en los Andes y la costa.",
+    badge: "Verificadas",
     tono: "ok" as const,
-    icono: HouseLine,
+    foto: exploraPosadasFoto,
   },
   {
     href: "#traslados",
-    titulo: "Viajes Privados",
-    desc: "Buses y vans para grupos y eventos",
-    tono: "coral" as const,
-    icono: UsersThree,
+    titulo: "Alquiler de Buses",
+    desc: "Unidades privadas para grupos, eventos y corporativos.",
+    badge: "Grupos",
+    tono: "cielo" as const,
+    foto: exploraBusesFoto,
   },
 ] as const;
 
@@ -251,18 +256,40 @@ export function MasServicios({ tasa }: { tasa: TasaRef | null }) {
     <div className={s.banda}>
       {/* 1. Explora más servicios */}
       <section id="servicios" className="s-marco" aria-labelledby="titulo-explora-servicios" data-revelar>
-        <h2 id="titulo-explora-servicios" className={s.antetitulo}>
-          Explora más servicios
-        </h2>
+        <div className={s.exploraCabecera}>
+          <div className={s.cabeceraTexto}>
+            <h2 id="titulo-explora-servicios" className={s.exploraEncabezado}>
+              Explora más servicios
+            </h2>
+            <p className={s.exploraBajada}>
+              Soluciones adicionales integradas en una sola plataforma.
+            </p>
+          </div>
+          <span className={s.exploraDesliza} aria-hidden>
+            Desliza →
+          </span>
+        </div>
         <ul className={s.exploraLista}>
-          {EXPLORA.map(({ href, titulo, desc, tono, icono: Icono }) => (
+          {EXPLORA.map(({ href, titulo, desc, badge, tono, foto }) => (
             <li key={titulo} className={s.exploraItem}>
               <a href={href} className={s.exploraCard}>
-                <span className={s.exploraIcono} data-tono={tono} aria-hidden>
-                  <Icono weight="duotone" />
+                <span className={s.exploraFotoWrap}>
+                  <Image
+                    src={foto}
+                    alt={titulo}
+                    fill
+                    placeholder="blur"
+                    sizes="(min-width: 760px) 280px, 64vw"
+                    className={s.foto}
+                  />
+                  <span className={s.exploraBadge} data-tono={tono}>
+                    {badge}
+                  </span>
                 </span>
-                <span className={s.exploraTitulo}>{titulo}</span>
-                <span className={s.exploraDesc}>{desc}</span>
+                <span className={s.exploraCuerpo}>
+                  <span className={s.exploraTitulo}>{titulo}</span>
+                  <span className={s.exploraDesc}>{desc}</span>
+                </span>
               </a>
             </li>
           ))}

@@ -516,11 +516,125 @@
 
 /* ── Hero / compacto ──────────────────────────────────────────────────────── */
 .hero {
-  padding: clamp(14px, 2vw, 20px);
+  padding: clamp(18px, 2.4vw, 24px);
   border-radius: var(--r-xl);
+  border: 1px solid var(--s-line);
   background: var(--s-paper);
   box-shadow: var(--sh-3);
+  gap: 18px;
 }
+.hero .pestanas {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 14px;
+}
+.hero .pestana {
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 10px;
+}
+.hero .formulario {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.hero .ruta {
+  grid-column: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.hero .entrada {
+  background: var(--s-canvas);
+  border-color: var(--s-line);
+}
+.hero .entrada:hover {
+  border-color: var(--s-line-2);
+}
+.hero .entrada:focus-within {
+  background: var(--s-paper);
+  border-color: var(--s-cielo-deep);
+}
+.hero .accion {
+  padding-top: 2px;
+}
+.hero .accion :global(.s-boton) {
+  min-width: 0;
+  min-height: 54px;
+  border-radius: 14px;
+}
+@media (min-width: 600px) {
+  .hero .ruta {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 28px;
+  }
+}
+
+/* ── Pills de fecha (modo hero) ───────────────────────────────────────────── */
+.pillsFecha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pillFecha {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 15px;
+  border: 1px solid var(--s-line);
+  border-radius: var(--r-full);
+  background: var(--s-paper);
+  color: var(--s-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) ease,
+    border-color var(--dur) ease,
+    color var(--dur) ease,
+    transform var(--dur) var(--ease);
+}
+.pillFecha:hover {
+  border-color: var(--s-line-2);
+  background: var(--s-canvas);
+}
+.pillFecha:active {
+  transform: scale(0.97);
+}
+.pillFecha[data-activo] {
+  border-color: var(--s-ink);
+  background: var(--s-ink);
+  color: #fff;
+}
+.pillFecha[data-activo]:hover {
+  background: var(--s-ink-2);
+  border-color: var(--s-ink-2);
+}
+.pillOtra svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--s-cielo-deep);
+}
+.pillOtra[data-activo] svg {
+  color: var(--s-sol);
+}
+@media (max-width: 440px) {
+  .pillsFecha {
+    gap: 6px;
+  }
+  .pillFecha {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}
+
 /* En /viajes: tarjeta blanca sobre la banda de noche. */
 .compacto {
   --campo: 48px;
@@ -535,7 +649,7 @@
     --campo: 50px;
   }
   .hero {
-    border-radius: var(--r-lg);
+    border-radius: var(--r-xl);
   }
 }
 

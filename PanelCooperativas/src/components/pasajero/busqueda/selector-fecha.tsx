@@ -15,8 +15,10 @@ const MESES = [
   "enero", "febrero", "marzo", "abril", "mayo", "junio",
   "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ];
+const MESES_CORTO = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const DIAS_LARGO = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 const DIAS_CORTO = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
+const DIAS_PILL = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 function partes(f: string): [number, number, number] {
   const [y, m, d] = f.split("-").map(Number);
@@ -46,6 +48,18 @@ function nombreDia(f: string): string {
 
 function etiquetaRelativa(f: string, hoy: string): string | null {
   return f === hoy ? "Hoy" : f === sumarDiasVE(hoy, 1) ? "Mañana" : null;
+}
+
+/** "Vie 18" para el tercer atajo en formato pills. */
+function etiquetaDiaCorto(f: string): string {
+  const [, , d] = partes(f);
+  return `${DIAS_PILL[diaSemana(f)]} ${d}`;
+}
+
+/** "24 dic" cuando el usuario elige una fecha personalizada en el calendario. */
+function etiquetaFechaCorta(f: string): string {
+  const [, m, d] = partes(f);
+  return `${d} ${MESES_CORTO[m - 1]}`;
 }
 
 // ─── Calendario ──────────────────────────────────────────────────────────────
@@ -184,12 +198,16 @@ export function SelectorFecha({
   id,
   value,
   onChange,
+  variante = "campo",
 }: {
   id: string;
   value: string;
   onChange(fecha: string): void;
+  variante?: "campo" | "pills";
 }) {
   const hoy = hoyVE();
+  const manana = sumarDiasVE(hoy, 1);
+  const pasado = sumarDiasVE(hoy, 2);
   const max = sumarDiasVE(hoy, DIAS_MAXIMOS);
   const [abierto, setAbierto] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
@@ -216,32 +234,82 @@ export function SelectorFecha({
   }, [abierto]);
 
   const relativa = value ? etiquetaRelativa(value, hoy) : null;
+  const esRapida = value === hoy || value === manana || value === pasado;
+  const esOtraActiva = Boolean(value) && !esRapida;
 
   return (
     <div className={s.campo} ref={raiz}>
-      <label htmlFor={id} className={s.etiqueta}>
-        Fecha
-      </label>
-      <div className={s.entrada}>
-        <button
-          ref={disparador}
-          id={id}
-          type="button"
-          className={s.disparador}
-          aria-haspopup="dialog"
-          aria-expanded={abierto}
-          aria-controls={abierto ? dialogoId : undefined}
-          onClick={() => setAbierto((a) => !a)}
-        >
-          <span className={s.icono} aria-hidden>
-            <CalendarBlank />
+      {variante === "pills" ? (
+        <>
+          <span id={`${id}-label`} className={s.etiqueta}>
+            Fecha de salida
           </span>
-          <span className={s.disparadorTexto}>
-            {value ? formatDiaVE(value) : "Elige la fecha"}
-            {relativa && <span className={s.disparadorRel}> · {relativa}</span>}
-          </span>
-        </button>
-      </div>
+          <div className={s.pillsFecha} role="group" aria-labelledby={`${id}-label`}>
+            {[
+              { fecha: hoy, texto: "Hoy" },
+              { fecha: manana, texto: "Mañana" },
+              { fecha: pasado, texto: etiquetaDiaCorto(pasado) },
+            ].map((op) => {
+              const activa = value === op.fecha;
+              return (
+                <button
+                  key={op.fecha}
+                  type="button"
+                  className={s.pillFecha}
+                  aria-pressed={activa}
+                  data-activo={activa || undefined}
+                  onClick={() => {
+                    onChange(op.fecha);
+                    setAbierto(false);
+                  }}
+                >
+                  {op.texto}
+                </button>
+              );
+            })}
+            <button
+              ref={disparador}
+              id={id}
+              type="button"
+              className={`${s.pillFecha} ${s.pillOtra}`}
+              aria-haspopup="dialog"
+              aria-expanded={abierto}
+              aria-controls={abierto ? dialogoId : undefined}
+              data-activo={esOtraActiva || undefined}
+              onClick={() => setAbierto((a) => !a)}
+            >
+              <CalendarBlank weight="duotone" aria-hidden />
+              <span>{esOtraActiva ? etiquetaFechaCorta(value) : "Otra fecha"}</span>
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <label htmlFor={id} className={s.etiqueta}>
+            Fecha
+          </label>
+          <div className={s.entrada}>
+            <button
+              ref={disparador}
+              id={id}
+              type="button"
+              className={s.disparador}
+              aria-haspopup="dialog"
+              aria-expanded={abierto}
+              aria-controls={abierto ? dialogoId : undefined}
+              onClick={() => setAbierto((a) => !a)}
+            >
+              <span className={s.icono} aria-hidden>
+                <CalendarBlank />
+              </span>
+              <span className={s.disparadorTexto}>
+                {value ? formatDiaVE(value) : "Elige la fecha"}
+                {relativa && <span className={s.disparadorRel}> · {relativa}</span>}
+              </span>
+            </button>
+          </div>
+        </>
+      )}
 
       {abierto && (
         <>
