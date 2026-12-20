@@ -7,9 +7,9 @@ import { useTheme } from "next-themes";
 import { CaretDown, SignOut, Sun, Moon, Monitor, type Icon } from "@phosphor-icons/react";
 import { avisarError } from "@/lib/avisos";
 import { useUser } from "@/hooks/use-user";
-import { esRutaActiva, navParaRol, type ClaveContador, type RolPanel } from "@/lib/navigation";
+import { esRutaActiva, navParaContexto, type ClaveContador, type RolPanel } from "@/lib/navigation";
 import { contadoresCooperativa } from "@/lib/data/contadores-menu";
-import { etiquetaRol } from "@/lib/estados";
+import { ETIQUETA_TIPO_ALIADO_CORTO, etiquetaRolPorAliado } from "@/lib/aliados";
 import { humanizeError } from "@/lib/errores";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -524,10 +524,10 @@ const DESCRIPCION_CONTADOR: Record<ClaveContador, (n: number) => string> = {
 const CLAVE_GRUPOS_PANEL = "enbus.menu.grupos.panel";
 
 /** Grupos del menú del rol y contadores de cada ítem (los usan el menú lateral y la barra de pestañas móvil). */
-export function useMenuPanel(): { grupos: ReturnType<typeof navParaRol>; conteo: (item: ItemBase) => ConteoItem } {
+export function useMenuPanel(): { grupos: ReturnType<typeof navParaContexto>; conteo: (item: ItemBase) => ConteoItem } {
   const { user } = useUser();
   const contadores = useContadoresMenu(contadoresCooperativa, {});
-  const grupos = navParaRol(user.role as RolPanel);
+  const grupos = navParaContexto(user.role as RolPanel, user.cooperativa_modulos, user.cooperativa_tipo);
 
   // `ItemBase` no lleva la clave del contador: se busca el ítem original por su href.
   const conteo = (item: ItemBase): ConteoItem => {
@@ -543,7 +543,8 @@ export function AppSidebar() {
   const { grupos, conteo } = useMenuPanel();
 
   const rol = user.role as RolPanel;
-  const cooperativa = user.cooperativa_nombre || "Cooperativa";
+  const cooperativa =
+    user.cooperativa_nombre || ETIQUETA_TIPO_ALIADO_CORTO[user.cooperativa_tipo ?? "COOPERATIVA"];
   const sucursal = user.sucursal_nombre;
   const contexto = sucursal ? `${cooperativa} · ${sucursal}` : cooperativa;
 
@@ -567,7 +568,11 @@ export function AppSidebar() {
       <SidebarFooter className="p-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <MenuUsuario nombre={user.nombre_completo} rol={etiquetaRol(user.role)} login="/ingresar" />
+            <MenuUsuario
+              nombre={user.nombre_completo}
+              rol={etiquetaRolPorAliado(user.role, user.cooperativa_tipo)}
+              login="/ingresar"
+            />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

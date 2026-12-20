@@ -18,7 +18,9 @@ import { FilaVacia } from "@/components/fila-vacia";
 import { BarraFiltros } from "@/components/barra-filtros";
 import { PaginacionTabla, usePaginacion } from "@/components/paginacion-tabla";
 import { etiquetaEstado } from "@/lib/estados";
+import { ETIQUETA_TIPO_ALIADO_PLURAL, TIPOS_ALIADO } from "@/lib/aliados";
 import type { Cooperativa } from "@/lib/types/admin-cooperativas";
+import { TipoAliadoBadge } from "./tipo-aliado-badge";
 import { isValidRif } from "@/lib/rif";
 import { formatNumeroVE } from "@/lib/dinero";
 import { formatFechaVE } from "@/lib/fechas";
@@ -83,13 +85,14 @@ export function Calificacion({ promedio, total }: { promedio: number | string; t
 
 interface CooperativasTableProps {
   initialCooperativas: Cooperativa[];
-  /** Filtros de la URL (`?estado=&q=`), ya aplicados en el servidor. */
+  /** Filtros de la URL (`?estado=&tipo=&q=`), ya aplicados en el servidor. */
   estado?: string;
+  tipo?: string;
   q?: string;
 }
 
-export function CooperativasTable({ initialCooperativas, estado = "", q = "" }: CooperativasTableProps) {
-  const hayFiltros = Boolean(estado || q);
+export function CooperativasTable({ initialCooperativas, estado = "", tipo = "", q = "" }: CooperativasTableProps) {
+  const hayFiltros = Boolean(estado || tipo || q);
   const { visibles, pagina, paginas, ir } = usePaginacion(initialCooperativas);
 
   return (
@@ -102,6 +105,12 @@ export function CooperativasTable({ initialCooperativas, estado = "", q = "" }: 
             etiqueta: "Estado",
             todas: "Todos",
             opciones: ESTADOS_FILTRO.map((e) => ({ valor: e, etiqueta: etiquetaEstado("cooperativa", e) })),
+          },
+          {
+            param: "tipo",
+            etiqueta: "Tipo",
+            todas: "Todos",
+            opciones: TIPOS_ALIADO.map((t) => ({ valor: t, etiqueta: ETIQUETA_TIPO_ALIADO_PLURAL[t] })),
           },
         ]}
       />
@@ -130,7 +139,12 @@ export function CooperativasTable({ initialCooperativas, estado = "", q = "" }: 
               leading={<IconTile icon={Buildings} tone={TONO_ESTADO[coop.estado] ?? "neutral"} />}
               title={coop.nombre}
               subtitle={coop.rif}
-              badge={<StatusBadge status={coop.estado} dominio="cooperativa" />}
+              badge={
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <StatusBadge status={coop.estado} dominio="cooperativa" />
+                  <TipoAliadoBadge tipo={coop.tipo_aliado} />
+                </span>
+              }
               meta={formatFechaVE(coop.created_at)}
             />
           )}
@@ -139,6 +153,7 @@ export function CooperativasTable({ initialCooperativas, estado = "", q = "" }: 
               <TableHeader>
                 <TableRow>
                   <TableHead>Nombre</TableHead>
+                  <TableHead className="hidden md:table-cell">Tipo</TableHead>
                   <TableHead className="hidden md:table-cell">RIF</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead className="hidden lg:table-cell">Calificación</TableHead>
@@ -148,7 +163,7 @@ export function CooperativasTable({ initialCooperativas, estado = "", q = "" }: 
               <TableBody>
                 {items.map((coop) => (
                   <TableRow key={coop.id} className="relative">
-                    <CeldaEnlace href={`/admin/cooperativas/${coop.id}`} etiqueta={`Ver cooperativa ${coop.nombre}`}>
+                    <CeldaEnlace href={`/admin/cooperativas/${coop.id}`} etiqueta={`Ver ${coop.nombre}`}>
                       <span className="flex items-center gap-3">
                         <Avatar className="size-10">
                           <AvatarImage src={coop.logo_url || ""} alt="" />
@@ -159,6 +174,9 @@ export function CooperativasTable({ initialCooperativas, estado = "", q = "" }: 
                         <span>{coop.nombre}</span>
                       </span>
                     </CeldaEnlace>
+                    <TableCell className="hidden md:table-cell">
+                      <TipoAliadoBadge tipo={coop.tipo_aliado} />
+                    </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="font-mono text-[13px] text-foreground">{coop.rif}</span>

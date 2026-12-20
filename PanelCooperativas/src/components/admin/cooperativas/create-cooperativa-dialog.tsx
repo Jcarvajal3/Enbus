@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, CheckCircle, Copy, Plus, UploadSimple } from "@phosphor-icons/react";
+import { Bus, Check, CheckCircle, Compass, Copy, Plus, UploadSimple } from "@phosphor-icons/react";
 import {
   Dialog,
   DialogContent,
@@ -15,8 +15,9 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { FieldGroup } from "@/components/ui/field";
+import { Field, FieldGroup, FieldTitle } from "@/components/ui/field";
 import { Campo, RifField } from "@/components/campos";
+import { GrupoOpciones, OpcionTile } from "@/components/opcion-tile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AvisoError } from "@/components/aviso-error";
 import { createCooperativa } from "@/app/admin/(panel)/cooperativas/actions";
@@ -91,6 +92,7 @@ export function CreateCooperativaDialog() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [tipoAliado, setTipoAliado] = useState<"COOPERATIVA" | "AGENCIA_VIAJES">("COOPERATIVA");
   const [nombre, setNombre] = useState("");
   const [nombreError, setNombreError] = useState<string | null>(null);
   const [rif, setRif] = useState("");
@@ -101,9 +103,12 @@ export function CreateCooperativaDialog() {
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const esAgencia = tipoAliado === "AGENCIA_VIAJES";
+
   const resetForm = () => {
     setLogoPreview(null);
     setInviteLink(null);
+    setTipoAliado("COOPERATIVA");
     setNombre("");
     setNombreError(null);
     setRif("");
@@ -138,12 +143,13 @@ export function CreateCooperativaDialog() {
     setNombreError(null);
     setError(null);
     if (!nombre.trim()) {
-      setNombreError("Escribe el nombre de la cooperativa.");
+      setNombreError(esAgencia ? "Escribe el nombre de la agencia." : "Escribe el nombre de la cooperativa.");
       document.getElementById("nombre")?.focus();
       return;
     }
     setLoading(true);
     const formData = new FormData(e.currentTarget);
+    formData.set("tipo_aliado", tipoAliado);
     try {
       const res = await createCooperativa(formData);
       if (!res.success) {
@@ -152,12 +158,12 @@ export function CreateCooperativaDialog() {
           setRifError(res.error || "Revisa el RIF.");
           document.getElementById("rif")?.focus();
         } else {
-          setError(res.error || "No pudimos crear la cooperativa. Intenta de nuevo.");
+          setError(res.error || (esAgencia ? "No pudimos crear la agencia. Intenta de nuevo." : "No pudimos crear la cooperativa. Intenta de nuevo."));
         }
         return;
       }
       if (res.aviso) toast.warning(res.aviso, { closeButton: true });
-      else avisarExito("Cooperativa creada.");
+      else avisarExito(esAgencia ? "Agencia creada." : "Cooperativa creada.");
       router.refresh();
       if (res.invite_link) {
         setInviteLink(`${window.location.origin}${res.invite_link}`);
@@ -166,7 +172,7 @@ export function CreateCooperativaDialog() {
         resetForm();
       }
     } catch (err) {
-      setError(humanizeError(err, "crear la cooperativa"));
+      setError(humanizeError(err, esAgencia ? "crear la agencia" : "crear la cooperativa"));
     } finally {
       setLoading(false);
     }
@@ -190,7 +196,7 @@ export function CreateCooperativaDialog() {
       <DialogContent>
         {inviteLink ? (
           <ExitoDialogo
-            titulo="Cooperativa creada"
+            titulo={esAgencia ? "Agencia creada" : "Cooperativa creada"}
             descripcion="Envía este enlace al administrador para que cree su cuenta. Vence en 48 horas."
             onListo={() => {
               setOpen(false);
@@ -201,8 +207,10 @@ export function CreateCooperativaDialog() {
           </ExitoDialogo>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+            <input type="hidden" name="tipo_aliado" value={tipoAliado} />
+
             <DialogHeader>
-              <DialogTitle>Nueva cooperativa</DialogTitle>
+              <DialogTitle>{esAgencia ? "Nueva agencia de viajes" : "Nueva cooperativa"}</DialogTitle>
               <DialogDescription>Queda activa al crearla. Con el correo del administrador, te damos su invitación.</DialogDescription>
             </DialogHeader>
 
@@ -231,11 +239,39 @@ export function CreateCooperativaDialog() {
             </div>
 
             <FieldGroup className="gap-5">
+              <Field>
+                <FieldTitle>Tipo de aliado</FieldTitle>
+                <GrupoOpciones etiqueta="Tipo de aliado" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <OpcionTile
+                    seleccionado={tipoAliado === "COOPERATIVA"}
+                    onSelect={() => {
+                      setTipoAliado("COOPERATIVA");
+                      if (nombreError) setNombreError(null);
+                    }}
+                    icono={Bus}
+                    titulo="Cooperativa de transporte"
+                    detalle="Pasajes de bus y encomiendas."
+                    disabled={loading}
+                  />
+                  <OpcionTile
+                    seleccionado={tipoAliado === "AGENCIA_VIAJES"}
+                    onSelect={() => {
+                      setTipoAliado("AGENCIA_VIAJES");
+                      if (nombreError) setNombreError(null);
+                    }}
+                    icono={Compass}
+                    titulo="Agencia de viajes"
+                    detalle="Paquetes turísticos y cupos."
+                    disabled={loading}
+                  />
+                </GrupoOpciones>
+              </Field>
+
               <Campo
                 id="nombre"
                 name="nombre"
-                label="Nombre de la cooperativa"
-                placeholder="Ej. Expresos del Táchira"
+                label={esAgencia ? "Nombre de la agencia" : "Nombre de la cooperativa"}
+                placeholder={esAgencia ? "Ej. Viajes Margarita" : "Ej. Expresos del Táchira"}
                 maxLength={120}
                 required
                 enterKeyHint="next"
@@ -269,7 +305,7 @@ export function CreateCooperativaDialog() {
                 opcional
                 type="email"
                 inputMode="email"
-                placeholder="Ej. admin@cooperativa.com"
+                placeholder={esAgencia ? "Ej. admin@agencia.com" : "Ej. admin@cooperativa.com"}
                 maxLength={120}
                 enterKeyHint="done"
                 value={emailAdmin}
@@ -286,7 +322,7 @@ export function CreateCooperativaDialog() {
               </Button>
               <Button size="lg" type="submit" disabled={loading} aria-busy={loading || undefined}>
                 {loading && <Spinner size="sm" aria-hidden />}
-                {loading ? "Creando…" : "Crear cooperativa"}
+                {loading ? "Creando…" : esAgencia ? "Crear agencia" : "Crear cooperativa"}
               </Button>
             </DialogFooter>
           </form>

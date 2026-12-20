@@ -32,6 +32,7 @@ import { listarPagosConciliacion } from "@/app/cooperativas/(panel)/pagos/action
 const TEXTOS: Record<TipoConciliacion, { titulo: string; plural: string }> = {
   boleto: { titulo: "Exportar pagos de boletos", plural: "boletos" },
   encomienda: { titulo: "Exportar pagos de encomiendas", plural: "encomiendas" },
+  paquete: { titulo: "Exportar pagos de paquetes", plural: "paquetes" },
 };
 
 export function ExportarConciliacion({ tipo }: { tipo: TipoConciliacion }) {

@@ -15,8 +15,13 @@ import type {
 import { aTarifa, type FilaTarifa } from "@/lib/types/tarifas";
 import { MAX_HISTORIAL_TARIFAS } from "@/lib/data/cooperativa-tarifas";
 import type { BusCooperativa } from "@/lib/types/admin-cooperativas";
+import { esTipoAliado, normalizarModulos, normalizarTipoAliado, tieneModulo } from "@/lib/aliados";
 
-export async function fetchCooperativas(filters?: { estado?: string; search?: string }): Promise<Cooperativa[]> {
+export async function fetchCooperativas(filters?: {
+  estado?: string;
+  tipo?: string;
+  search?: string;
+}): Promise<Cooperativa[]> {
   await requireSuperAdmin();
   const supabase = await createClient();
   // Sin comas, paréntesis ni comodines: romperían el filtro `or` de PostgREST (?search=a,b → error).
@@ -27,6 +32,9 @@ export async function fetchCooperativas(filters?: { estado?: string; search?: st
     let query = cooperativas.select("*");
     if (filters?.estado && filters.estado !== "ALL") {
       query = query.eq("estado", filters.estado);
+    }
+    if (filters?.tipo && esTipoAliado(filters.tipo)) {
+      query = query.eq("tipo_aliado", filters.tipo);
     }
     if (termino) {
       query = query.or(`nombre.ilike.%${termino}%,rif.ilike.%${termino}%`);
@@ -68,6 +76,30 @@ export async function fetchCooperativaById(id: string): Promise<CooperativaDetal
   }
   if (!cooperativa) return null;
 
+  const tipoAliado = normalizarTipoAliado((cooperativa as { tipo_aliado?: unknown }).tipo_aliado);
+  const modulos = normalizarModulos((cooperativa as { modulos?: unknown }).modulos, tipoAliado);
+  const incluyePaquetes = tieneModulo(modulos, "paquetes_turisticos");
+
+  const contarPaquetes = async (): Promise<number> => {
+    if (!incluyePaquetes) return 0;
+    try {
+      const { count, error } = await supabase
+        .from("paquetes")
+        .select("id", { count: "exact", head: true })
+        .eq("cooperativa_id", id);
+      if (error) {
+        // Tolerante mientras la tabla `paquetes` todavía no exista en la base (42P01 / PGRST205).
+        if (error.code !== "42P01" && error.code !== "PGRST205") {
+          console.error("Error contando paquetes:", error);
+        }
+        return 0;
+      }
+      return count ?? 0;
+    } catch {
+      return 0;
+    }
+  };
+
   // 2. Fetch related data in parallel
   const [
     sucursalesResult,
@@ -80,6 +112,7 @@ export async function fetchCooperativaById(id: string): Promise<CooperativaDetal
     encomiendasResult,
     busesResult,
     viajesProximosResult,
+    totalPaquetes,
   ] = await Promise.all([
     supabase.from("sucursales").select("*").eq("cooperativa_id", id).order("nombre", { ascending: true }),
     // Use adminSupabase to bypass RLS activo=true filter — super admin needs to see ALL methods
@@ -118,6 +151,7 @@ export async function fetchCooperativaById(id: string): Promise<CooperativaDetal
       .gt("fecha_hora_salida", new Date().toISOString())
       .not("bus_id", "is", null)
       .limit(1000),
+    contarPaquetes(),
   ]);
 
   if (sucursalesResult.error) console.error("Error sucursales:", sucursalesResult.error);
@@ -208,6 +242,8 @@ export async function fetchCooperativaById(id: string): Promise<CooperativaDetal
 
   return {
     ...cooperativa,
+    tipo_aliado: tipoAliado,
+    modulos,
     sucursales,
     metodos_pago,
     rutas,
@@ -218,5 +254,6 @@ export async function fetchCooperativaById(id: string): Promise<CooperativaDetal
     comisiones_pendientes,
     ciclos_sin_pagar: (comisionesResult.data || []).length,
     encomiendas_en_curso: encomiendasResult.count ?? 0,
+    ...(incluyePaquetes ? { totalPaquetes } : {}),
   } as CooperativaDetalle;
 }

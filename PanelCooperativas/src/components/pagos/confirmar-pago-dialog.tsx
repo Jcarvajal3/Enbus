@@ -97,6 +97,14 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode })
 function impactoDe(accion: AccionPago, pago: PagoPorVerificar, viajeSalio: boolean): string[] {
   const asientos = textoAsientos(pago.asientos);
   if (accion === "aprobar") {
+    if (pago.tipo_recurso === "paquete") {
+      const lineas = [
+        `La reserva${pago.codigo_reserva_paquete ? ` ${pago.codigo_reserva_paquete}` : ""} queda confirmada.`,
+        "Le avisaremos al cliente.",
+      ];
+      if (viajeSalio) lineas.push("La fecha de salida ya pasó: avísale al cliente.");
+      return lineas;
+    }
     if (pago.tipo_recurso === "encomienda") {
       return [
         `La encomienda${pago.tracking_id ? ` ${pago.tracking_id}` : ""} queda pagada y su envío continúa.`,
@@ -112,7 +120,13 @@ function impactoDe(accion: AccionPago, pago: PagoPorVerificar, viajeSalio: boole
   }
 
   const lineas: string[] = [];
-  if (pago.tipo_recurso === "boleto") {
+  if (pago.tipo_recurso === "paquete") {
+    lineas.push(
+      pago.recurso_vencido
+        ? "La reserva ya venció o se canceló: no hay cupos que liberar."
+        : "Se cancelará la reserva y los cupos quedarán libres para la venta."
+    );
+  } else if (pago.tipo_recurso === "boleto") {
     lineas.push(
       pago.recurso_vencido
         ? "Los boletos ya no estaban apartados: no hay asientos que liberar."
@@ -128,7 +142,11 @@ function impactoDe(accion: AccionPago, pago: PagoPorVerificar, viajeSalio: boole
     );
   }
   if (pago.recurso_vencido) lineas.push("Si el dinero llegó a tu cuenta, devuélveselo al cliente.");
-  lineas.push("Le avisaremos al cliente en la app con el motivo que escribas.");
+  lineas.push(
+    pago.tipo_recurso === "paquete"
+      ? "Le avisaremos al cliente con el motivo que escribas."
+      : "Le avisaremos al cliente en la app con el motivo que escribas."
+  );
   return lineas;
 }
 
@@ -263,7 +281,9 @@ function Contenido({
               </span>
             )}
             {pago.referencia_repetida && (
-              <span className="block">Esta referencia ya aparece en otro pago de tu cooperativa.</span>
+              <span className="block">
+                Esta referencia ya aparece en otro pago de tu {pago.tipo_recurso === "paquete" ? "agencia" : "cooperativa"}.
+              </span>
             )}
           </AlertDescription>
         </Alert>

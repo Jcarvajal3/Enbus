@@ -15,8 +15,13 @@ import { humanizeError, textoDemasiadosIntentos } from "@/lib/errores";
 import { CLAVE_ERROR, CLAVE_MINIMO, telefonoParaGuardar, TELEFONO_ERROR } from "@/lib/ve";
 import { consumirLimitePorIp, LIMITE_REGISTRO, LIMITE_VERIFICAR_CORREO } from "./limite";
 import { avisarAdminSolicitud, sendSolicitudRecibidaEmail } from "@/lib/email";
+import { MODULOS_POR_DEFECTO } from "@/lib/aliados";
+
+export type TipoAliadoRegistro = "COOPERATIVA" | "AGENCIA_VIAJES";
+const TIPOS_ALIADO_REGISTRO = new Set<string>(["COOPERATIVA", "AGENCIA_VIAJES"]);
 
 export type CampoRegistro =
+  | "tipo_aliado"
   | "email"
   | "password"
   | "confirmPassword"
@@ -193,13 +198,32 @@ export async function completarOnboardingCooperativa(
   }
 
   if (profile?.eliminada_at || (profile && profile.role !== "admin_cooperativa" && profile.role !== "user")) {
-    return { error: "Esta cuenta no puede registrar una cooperativa." };
+    return { error: "Esta cuenta no puede registrar una empresa." };
   }
   if (profile?.cooperativa_id) {
     redirect(INICIO);
   }
 
   const texto = (k: string) => String(formData.get(k) ?? "");
+  const tipoRaw = texto("tipo_aliado").trim();
+  const tipoAliadoValido =
+    tipoRaw === ""
+      ? "COOPERATIVA"
+      : TIPOS_ALIADO_REGISTRO.has(tipoRaw)
+        ? (tipoRaw as TipoAliadoRegistro)
+        : null;
+
+  if (!tipoAliadoValido) {
+    return {
+      error: "Selecciona un sector válido.",
+      etapa: "onboarding",
+      campo: "tipo_aliado",
+      errores: { tipo_aliado: "Selecciona si eres una cooperativa de transporte o una agencia de viajes." },
+    };
+  }
+
+  const tipoAliado: TipoAliadoRegistro = tipoAliadoValido;
+  const esAgencia = tipoAliado === "AGENCIA_VIAJES";
   const nombre = texto("nombre").trim().replace(/\s+/g, " ");
   const rifInput = texto("rif");
   const telefonoInput = texto("telefono");
@@ -207,7 +231,11 @@ export async function completarOnboardingCooperativa(
   const mensaje = texto("mensaje").trim().slice(0, 1000);
 
   const errores: Partial<Record<CampoRegistro, string>> = {};
-  if (nombre.length < 3) errores.nombre = "Escribe el nombre de tu cooperativa (mínimo 3 caracteres).";
+  if (nombre.length < 3) {
+    errores.nombre = esAgencia
+      ? "Escribe el nombre de tu agencia (mínimo 3 caracteres)."
+      : "Escribe el nombre de tu cooperativa (mínimo 3 caracteres).";
+  }
   const rif = normalizeRif(rifInput);
   if (!rif) errores.rif = RIF_ERROR;
   const telefono = telefonoParaGuardar(telefonoInput);
@@ -243,7 +271,10 @@ export async function completarOnboardingCooperativa(
       return { error: humanizeError(checkError, "verificar el registro"), etapa: "onboarding" };
     }
     if (existingCoop) {
-      return { error: MSG_RIF_USADO, etapa: "onboarding", campo: "rif", errores: { rif: MSG_RIF_USADO } };
+      const msgRif = esAgencia
+        ? "Ya existe una cuenta registrada con este RIF. Si es la tuya, inicia sesión."
+        : MSG_RIF_USADO;
+      return { error: msgRif, etapa: "onboarding", campo: "rif", errores: { rif: msgRif } };
     }
 
     const base = {
@@ -257,12 +288,18 @@ export async function completarOnboardingCooperativa(
 
     let insert = await supabaseAdmin
       .from("cooperativas")
-      .insert({ ...base, representante, mensaje_registro: mensaje || null })
+      .insert({
+        ...base,
+        tipo_aliado: tipoAliado,
+        modulos: MODULOS_POR_DEFECTO[tipoAliado],
+        representante,
+        mensaje_registro: mensaje || null,
+      })
       .select("id")
       .single();
 
     if (insert.error?.code === "42703" || insert.error?.code === "PGRST204") {
-      // Respaldo si la migración 20260720000002 aún no se aplicó.
+      // Respaldo si las migraciones recientes aún no se aplicaron.
       insert = await supabaseAdmin
         .from("cooperativas")
         .insert({
@@ -274,9 +311,12 @@ export async function completarOnboardingCooperativa(
     }
 
     if (insert.error || !insert.data) {
-      console.error("[completarOnboardingCooperativa] Error al crear la cooperativa:", insert.error);
+      console.error("[completarOnboardingCooperativa] Error al crear el aliado:", insert.error);
       const esRif = insert.error?.code === "23505";
-      const msg = esRif ? MSG_RIF_USADO : humanizeError(insert.error, "registrar la cooperativa");
+      const msgRif = esAgencia
+        ? "Ya existe una cuenta registrada con este RIF. Si es la tuya, inicia sesión."
+        : MSG_RIF_USADO;
+      const msg = esRif ? msgRif : humanizeError(insert.error, esAgencia ? "registrar la agencia" : "registrar la cooperativa");
       return {
         error: msg,
         etapa: "onboarding",

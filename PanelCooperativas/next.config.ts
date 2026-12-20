@@ -1,8 +1,59 @@
 import type { NextConfig } from "next";
 
+const RUTA_STORAGE_PUBLICO = "/storage/v1/object/public/**";
+
+type PatronImagenRemota = {
+  protocol: "http" | "https";
+  hostname: string;
+  port?: string;
+  pathname: string;
+};
+
+function construirRemotePatterns(): PatronImagenRemota[] {
+  const patrones: PatronImagenRemota[] = [
+    {
+      protocol: "https",
+      hostname: "*.supabase.co",
+      pathname: RUTA_STORAGE_PUBLICO,
+    },
+  ];
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (supabaseUrl) {
+    try {
+      const parsed = new URL(supabaseUrl);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        const protocol = parsed.protocol === "https:" ? "https" : "http";
+        const yaExiste = patrones.some(
+          (p) =>
+            p.protocol === protocol &&
+            p.hostname === parsed.hostname &&
+            (p.port ?? "") === parsed.port &&
+            p.pathname === RUTA_STORAGE_PUBLICO
+        );
+        if (!yaExiste) {
+          patrones.push({
+            protocol,
+            hostname: parsed.hostname,
+            ...(parsed.port ? { port: parsed.port } : {}),
+            pathname: RUTA_STORAGE_PUBLICO,
+          });
+        }
+      }
+    } catch {
+      // URL inválida en entorno: se conserva el patrón por defecto de *.supabase.co.
+    }
+  }
+
+  return patrones;
+}
+
 const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: false,
+  },
+  images: {
+    remotePatterns: construirRemotePatterns(),
   },
   experimental: {
     agentUpgrade: "security",

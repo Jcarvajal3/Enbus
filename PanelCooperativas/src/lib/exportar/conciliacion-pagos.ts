@@ -3,10 +3,10 @@
 
 import { formatFechaVE, formatFechaHoraVE } from "@/lib/fechas";
 import { nombreMetodo } from "@/components/pagos/formato-pago";
-import type { PagoPorVerificar } from "@/lib/types/pagos";
+import type { PagoPorVerificar, TipoRecursoPago } from "@/lib/types/pagos";
 import { decimalCsv, textoCsv } from "./csv";
 
-export type TipoConciliacion = "boleto" | "encomienda";
+export type TipoConciliacion = TipoRecursoPago;
 
 export const ENCABEZADOS_CONCILIACION = [
   "Nombre",
@@ -44,6 +44,20 @@ function metodoLegible(p: PagoPorVerificar): string {
   return p.metodo_tipo !== "ZELLE" && p.banco_emisor ? `${base} (${p.banco_emisor})` : base;
 }
 
+function detalleConciliacion(p: PagoPorVerificar): string {
+  if (p.tipo_recurso === "paquete") {
+    const cupos =
+      p.paquete_personas && p.paquete_personas > 0
+        ? p.paquete_personas === 1
+          ? "1 cupo"
+          : `${p.paquete_personas} cupos`
+        : null;
+    const partes = [p.codigo_reserva_paquete, p.paquete_titulo, cupos].filter(Boolean);
+    return partes.length > 0 ? partes.join(" · ") : (p.ruta ?? "");
+  }
+  return p.ruta ?? "";
+}
+
 export function filasConciliacion(pagos: PagoPorVerificar[], tipo: TipoConciliacion): FilaConciliacion[] {
   return pagos
     .filter((p) => p.tipo_recurso === tipo)
@@ -61,7 +75,7 @@ export function filasConciliacion(pagos: PagoPorVerificar[], tipo: TipoConciliac
         referencia: p.numero_referencia ?? "",
         metodo: metodoLegible(p),
         fecha: fechaDelPago(p),
-        ruta: p.ruta ?? "",
+        ruta: detalleConciliacion(p),
       };
     });
 }
@@ -76,6 +90,13 @@ export function totalesConciliacion(filas: FilaConciliacion[]) {
 export const TITULO_CONCILIACION: Record<TipoConciliacion, string> = {
   boleto: "Boletos",
   encomienda: "Encomiendas",
+  paquete: "Paquetes",
+};
+
+const SUFIJO_ARCHIVO: Record<TipoConciliacion, string> = {
+  boleto: "boletos",
+  encomienda: "encomiendas",
+  paquete: "paquetes",
 };
 
 /** "02/12/2026" desde 'AAAA-MM-DD'. */
@@ -83,7 +104,7 @@ export const fechaDMA = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.s
 
 /** `fecha` es el día elegido ('AAAA-MM-DD'): conciliacion-boletos-2026-12-02.csv */
 export function nombreArchivoConciliacion(tipo: TipoConciliacion, ext: "csv" | "pdf", fecha: string): string {
-  return `conciliacion-${tipo === "boleto" ? "boletos" : "encomiendas"}-${fecha}.${ext}`;
+  return `conciliacion-${SUFIJO_ARCHIVO[tipo]}-${fecha}.${ext}`;
 }
 
 export function csvConciliacion(filas: FilaConciliacion[]): string {

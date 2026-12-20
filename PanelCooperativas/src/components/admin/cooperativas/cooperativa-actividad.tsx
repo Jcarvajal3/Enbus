@@ -5,7 +5,7 @@
 // Cada lista llega paginada y filtrada desde el servidor: el estado, las fechas
 // y la página viven en la URL (`?estado=&desde=&hasta=&pagina=`).
 
-import { Bus, Coins, CreditCard, Package, Ticket } from "@phosphor-icons/react";
+import { Bus, Coins, Compass, CreditCard, Package, Ticket } from "@phosphor-icons/react";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusBadge, TonoBadge } from "@/components/status-badge";
@@ -36,6 +36,7 @@ import {
   type ViajeActividad,
 } from "@/lib/types/admin-cooperativa-actividad";
 import { etiquetaEstado, etiquetaMetodoPago } from "@/lib/estados";
+import { tieneModulo, type ModuloAliado } from "@/lib/aliados";
 import { formatCiudad } from "@/lib/ciudades";
 import { formatBs, formatNumeroVE, formatUsd } from "@/lib/dinero";
 import { formatFechaHoraVE, formatFechaVE } from "@/lib/fechas";
@@ -57,10 +58,33 @@ function ruta(origen: string | null, destino: string | null): string {
 
 // ─── Cifras ─────────────────────────────────────────────────────────────────
 
-/** Cifras clave de la cooperativa: ventas, operación y dinero verificado. */
-export function ResumenActividadCards({ resumen }: { resumen: ResumenActividad }) {
+/** Cifras clave del aliado: ventas, operación y dinero verificado, según sus módulos activos. */
+export function ResumenActividadCards({
+  resumen,
+  modulos,
+  totalPaquetes,
+}: {
+  resumen: ResumenActividad;
+  modulos?: readonly ModuloAliado[];
+  totalPaquetes?: number;
+}) {
+  const tieneBoletos = modulos ? tieneModulo(modulos, "boletos_bus") : true;
+  const tieneEncomiendas = modulos ? tieneModulo(modulos, "encomiendas") : true;
+  const tienePaquetes = modulos ? tieneModulo(modulos, "paquetes_turisticos") : false;
+
+  const totalTarjetas =
+    2 + (tieneBoletos ? 2 : 0) + (tieneEncomiendas ? 1 : 0) + (tienePaquetes ? 1 : 0);
+  const gridCols =
+    totalTarjetas >= 6
+      ? "lg:grid-cols-3 xl:grid-cols-6"
+      : totalTarjetas === 5
+        ? "lg:grid-cols-5"
+        : totalTarjetas === 4
+          ? "lg:grid-cols-4"
+          : "lg:grid-cols-3";
+
   return (
-    <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-5">
+    <div className={`grid grid-cols-2 gap-3 md:gap-4 ${gridCols}`}>
       <KpiCard
         title="Ingresos verificados"
         icon={Coins}
@@ -71,27 +95,42 @@ export function ResumenActividadCards({ resumen }: { resumen: ResumenActividad }
         }
         description="Pagos ya aprobados"
       />
-      <KpiCard
-        title="Boletos vendidos"
-        icon={Ticket}
-        value={n(resumen.boletos_vendidos)}
-        description="Pagados o ya usados"
-      />
-      <KpiCard
-        title="Viajes"
-        icon={Bus}
-        value={n(resumen.viajes_total)}
-        description={resumen.viajes_proximos === null ? undefined : `${formatNumeroVE(resumen.viajes_proximos, 0)} por salir`}
-      />
-      <KpiCard
-        title="Encomiendas"
-        icon={Package}
-        tono="coral"
-        value={n(resumen.encomiendas_total)}
-        description={
-          resumen.encomiendas_en_curso === null ? undefined : `${formatNumeroVE(resumen.encomiendas_en_curso, 0)} en curso`
-        }
-      />
+      {tieneBoletos && (
+        <>
+          <KpiCard
+            title="Boletos vendidos"
+            icon={Ticket}
+            value={n(resumen.boletos_vendidos)}
+            description="Pagados o ya usados"
+          />
+          <KpiCard
+            title="Viajes"
+            icon={Bus}
+            value={n(resumen.viajes_total)}
+            description={resumen.viajes_proximos === null ? undefined : `${formatNumeroVE(resumen.viajes_proximos, 0)} por salir`}
+          />
+        </>
+      )}
+      {tieneEncomiendas && (
+        <KpiCard
+          title="Encomiendas"
+          icon={Package}
+          tono="coral"
+          value={n(resumen.encomiendas_total)}
+          description={
+            resumen.encomiendas_en_curso === null ? undefined : `${formatNumeroVE(resumen.encomiendas_en_curso, 0)} en curso`
+          }
+        />
+      )}
+      {tienePaquetes && (
+        <KpiCard
+          title="Paquetes creados"
+          icon={Compass}
+          tono="info"
+          value={formatNumeroVE(totalPaquetes ?? 0, 0)}
+          description="Catálogo de la agencia"
+        />
+      )}
       <KpiCard
         title="Pagos"
         icon={CreditCard}

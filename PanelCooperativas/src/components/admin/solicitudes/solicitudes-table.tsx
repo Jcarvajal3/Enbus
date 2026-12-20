@@ -24,6 +24,7 @@ import { PaginacionTabla, usePaginacion } from "@/components/paginacion-tabla";
 import { useParamUrl } from "@/hooks/use-param-url";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { RifIncompletoBadge } from "@/components/admin/cooperativas/cooperativas-table";
+import { TipoAliadoBadge } from "@/components/admin/cooperativas/tipo-aliado-badge";
 import { Dato, Vacio } from "@/components/admin/detalle";
 import { formatFechaHoraVE, formatFechaVE } from "@/lib/fechas";
 import { telefonoOGuion } from "@/lib/mostrar";
@@ -143,7 +144,12 @@ export function SolicitudesTable({ solicitudes }: SolicitudesTableProps) {
               leading={<IconTile icon={ClipboardText} tone={rechazadas ? "danger" : "warning"} />}
               title={sol.nombre}
               subtitle={sol.representante || sol.rif}
-              badge={rechazadas ? <StatusBadge status={sol.estado} dominio="cooperativa" /> : <CuentaBadge cuenta={sol.cuenta} />}
+              badge={
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <TipoAliadoBadge tipo={sol.tipo_aliado} />
+                  {rechazadas ? <StatusBadge status={sol.estado} dominio="cooperativa" /> : <CuentaBadge cuenta={sol.cuenta} />}
+                </span>
+              }
               meta={formatFechaVE(sol.created_at)}
             />
           )}
@@ -151,7 +157,7 @@ export function SolicitudesTable({ solicitudes }: SolicitudesTableProps) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Cooperativa</TableHead>
+                  <TableHead>Aliado</TableHead>
                   <TableHead className="hidden lg:table-cell">Representante</TableHead>
                   <TableHead className="hidden md:table-cell">Recibida</TableHead>
                   <TableHead className="hidden lg:table-cell">Cuenta</TableHead>
@@ -166,7 +172,10 @@ export function SolicitudesTable({ solicitudes }: SolicitudesTableProps) {
                         <span className="flex items-center gap-3">
                         <IconTile icon={ClipboardText} tone={rechazadas ? "danger" : "warning"} size="sm" />
                         <span>
-                        <span className="block">{sol.nombre}</span>
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span>{sol.nombre}</span>
+                          <TipoAliadoBadge tipo={sol.tipo_aliado} />
+                        </span>
                         <span className="mt-0.5 flex items-center gap-1.5 font-mono text-[13px] font-normal text-muted-foreground">
                           {sol.rif}
                         </span>
@@ -224,9 +233,10 @@ function DetalleSolicitud({
   return (
     <SheetContent side={movil ? "bottom" : "right"}>
       <SheetHeader>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
           <SheetTitle>{solicitud.nombre}</SheetTitle>
           <StatusBadge status={solicitud.estado} dominio="cooperativa" />
+          <TipoAliadoBadge tipo={solicitud.tipo_aliado} />
         </div>
         <SheetDescription>Recibida el {formatFechaHoraVE(solicitud.created_at)}</SheetDescription>
       </SheetHeader>

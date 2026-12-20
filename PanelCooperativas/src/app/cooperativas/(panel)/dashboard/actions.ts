@@ -20,6 +20,7 @@ const num = (v: unknown) => {
 /** Normaliza la respuesta (los numeric de Postgres pueden llegar como texto). */
 function normalizar(d: Partial<BandejaCooperativa> | null): BandejaCooperativa {
   const p = d?.proxima_salida ?? null;
+  const pp = d?.proxima_salida_paquete ?? null;
   return {
     pagos_por_verificar: num(d?.pagos_por_verificar),
     reembolsos_por_devolver: num(d?.reembolsos_por_devolver),
@@ -39,6 +40,19 @@ function normalizar(d: Partial<BandejaCooperativa> | null): BandejaCooperativa {
             boletos_vendidos: num(p.boletos_vendidos),
             asientos_disponibles: num(p.asientos_disponibles),
             encomiendas_por_despachar: num(p.encomiendas_por_despachar),
+          }
+        : null,
+    proxima_salida_paquete:
+      pp && pp.salida_id
+        ? {
+            salida_id: pp.salida_id,
+            paquete_id: pp.paquete_id ?? "",
+            titulo: pp.titulo ?? "",
+            fecha_inicio: pp.fecha_inicio ?? "",
+            hora_salida: pp.hora_salida ?? null,
+            cupos_vendidos: num(pp.cupos_vendidos),
+            cupos_disponibles: num(pp.cupos_disponibles),
+            cupos_totales: num(pp.cupos_totales),
           }
         : null,
     // Pueden faltar mientras la migración 20261127000001 no esté aplicada.

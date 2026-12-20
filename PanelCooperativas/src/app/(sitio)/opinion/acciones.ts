@@ -14,7 +14,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 export type ResultadoOpinion = { success: true } | { success: false };
 
-/** Guarda la respuesta del pasajero sobre su compra (boleto) o su envío (encomienda). */
+/** Guarda la respuesta del pasajero sobre su compra (boleto), su envío (encomienda) o su reserva (paquete). */
 export async function registrarOpinion(entrada: {
   tipo: unknown;
   referenciaId: unknown;

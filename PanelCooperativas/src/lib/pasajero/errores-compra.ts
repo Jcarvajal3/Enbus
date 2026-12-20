@@ -17,6 +17,13 @@ const TEXTOS: Record<string, string> = {
   EB_COMPROBANTE_REQUERIDO: "Adjunta el capture del Pago Móvil.",
   EB_METODO_INVALIDO: "Elige una forma de pago de la cooperativa. El efectivo se paga en la taquilla.",
   EB_COSTO_PENDIENTE: "El costo se calcula cuando la taquilla pesa el paquete.",
+  EB_PAQUETE_NO_DISPONIBLE: "Este paquete turístico ya no está disponible. Explora otras opciones.",
+  EB_PAQUETE_INCOMPLETO: "Este paquete aún está en preparación y no se puede reservar todavía.",
+  EB_SALIDA_NO_DISPONIBLE: "Esta fecha de salida ya no está disponible para reservar. Elige otra salida.",
+  EB_SIN_CUPOS: "No quedan suficientes cupos disponibles para esta fecha. Reduce la cantidad de personas o elige otra salida.",
+  EB_RESERVA_VENCIDA: "Tu reserva venció y los cupos se liberaron. Vuelve a reservar tus cupos.",
+  EB_RESERVA_NO_CANCELABLE: "Esta reserva ya no se puede cancelar desde la web. Contacta a la agencia.",
+  EB_RESERVA_NO_ACTIVABLE: "No se pudo confirmar esta reserva en este momento. Actualiza la pantalla e intenta de nuevo.",
 };
 
 /**
@@ -25,12 +32,17 @@ const TEXTOS: Record<string, string> = {
  */
 export function mensajeErrorCompra(
   codigo: string | null | undefined,
-  detalle?: (DetalleEB & { hint?: string }) | null,
+  detalle?: (DetalleEB & { hint?: string; disponibles?: number }) | null,
   hint?: string | null
 ): string {
   const texto = (hint ?? detalle?.hint)?.trim();
   if (codigo === "EB_DATOS_PASAJERO" && detalle?.asientos?.length) {
     return `Falta el nombre o la cédula del pasajero del asiento ${detalle.asientos.join(", ")}.`;
+  }
+  if (codigo === "EB_SIN_CUPOS" && typeof detalle?.disponibles === "number") {
+    const n = Math.max(0, Math.trunc(detalle.disponibles));
+    if (n === 0) return "Se agotaron los cupos para esta fecha. Elige otra salida.";
+    return `Solo quedan ${n} ${n === 1 ? "cupo disponible" : "cupos disponibles"} para esta fecha.`;
   }
   if (codigo && TEXTOS[codigo]) return TEXTOS[codigo];
   if (texto) return texto;

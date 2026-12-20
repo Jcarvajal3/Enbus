@@ -4,13 +4,19 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { INICIO } from "@/lib/navigation";
 import { INICIO_ADMIN } from "@/lib/admin-navigation";
+import { paramTipoAliado } from "@/lib/aliados";
 import RegistroCooperativaClient from "./registro-client";
 
 interface PageProps {
-  searchParams: Promise<{ error?: string | string[] }>;
+  searchParams: Promise<{ error?: string | string[]; tipo?: string | string[] }>;
 }
 
 const primero = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+function resolverTipoInicial(v: string | string[] | undefined): "COOPERATIVA" | "AGENCIA_VIAJES" {
+  const parsed = paramTipoAliado(primero(v));
+  return parsed === "AGENCIA_VIAJES" ? "AGENCIA_VIAJES" : "COOPERATIVA";
+}
 
 function limpiarNombreSugerido(candidatos: unknown[], email: string | undefined): string | null {
   const prefijo = (email ?? "").split("@")[0]?.trim().toLowerCase() ?? "";
@@ -29,6 +35,7 @@ function limpiarNombreSugerido(candidatos: unknown[], email: string | undefined)
 export default async function RegistroCooperativaPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const avisoInicial = primero(params.error) === "google" ? "google" : null;
+  const tipoInicial = resolverTipoInicial(params.tipo);
 
   const supabase = await createClient();
   const {
@@ -59,11 +66,18 @@ export default async function RegistroCooperativaPage({ searchParams }: PageProp
           <RegistroCooperativaClient
             sesionInicial={{ email: user.email ?? "", nombreSugerido }}
             avisoInicial={avisoInicial}
+            tipoInicial={tipoInicial}
           />
         );
       }
     }
   }
 
-  return <RegistroCooperativaClient sesionInicial={null} avisoInicial={avisoInicial} />;
+  return (
+    <RegistroCooperativaClient
+      sesionInicial={null}
+      avisoInicial={avisoInicial}
+      tipoInicial={tipoInicial}
+    />
+  );
 }

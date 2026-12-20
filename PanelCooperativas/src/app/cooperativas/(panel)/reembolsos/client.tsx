@@ -58,12 +58,19 @@ import { humanizeError } from "@/lib/errores";
 import { etiquetaMetodoPago, METODO_PAGO } from "@/lib/estados";
 import { formatFechaHoraCortaVE, formatFechaVE } from "@/lib/fechas";
 import { formatCedula, formatTelefono, telefonoWhatsApp } from "@/lib/ve";
-import type { CanceladoPor, MetodoReembolso, Reembolso } from "@/lib/types/reembolsos";
-import { listarReembolsos, registrarReembolso, type ResultadoAccion } from "./actions";
+import type { CanceladoPor, MetodoReembolso, Reembolso, ReembolsoPaquete } from "@/lib/types/reembolsos";
+import {
+  listarReembolsos,
+  listarReembolsosPaquetes,
+  registrarReembolso,
+  registrarReembolsoPaquete,
+  type ResultadoAccion,
+} from "./actions";
 import { formatCodigoBoleto } from "@/lib/artefactos.generated";
 import { formatRuta } from "@/lib/ciudades";
 
 type Pestana = "pendientes" | "devueltos";
+type TipoReembolsoVista = "boletos" | "paquetes";
 
 const METODOS_DEVOLUCION: MetodoReembolso[] = ["PAGO_MOVIL", "TRANSFERENCIA_BANCARIA", "ZELLE", "EFECTIVO"];
 
@@ -148,14 +155,39 @@ function agrupar(filas: Reembolso[]): Grupo[] {
 }
 
 /** "Pago Móvil · 0102 · ref. 123456" */
-function comoPago(g: Grupo) {
-  if (!g.pagoMetodo) return "Sin pago registrado";
-  const partes = [etiquetaMetodoPago(g.pagoMetodo)];
-  if (g.pagoBanco && g.pagoMetodo !== "ZELLE" && g.pagoMetodo !== "EFECTIVO") {
-    partes.push(buscarBanco(g.pagoBanco)?.codigo ?? g.pagoBanco);
+function comoPagoDatos(
+  metodo: Reembolso["pago_metodo"],
+  banco: string | null,
+  referencia: string | null
+) {
+  if (!metodo) return "Sin pago registrado";
+  const partes = [etiquetaMetodoPago(metodo)];
+  if (banco && metodo !== "ZELLE" && metodo !== "EFECTIVO") {
+    partes.push(buscarBanco(banco)?.codigo ?? banco);
   }
-  if (g.pagoReferencia) partes.push(`ref. ${g.pagoReferencia}`);
+  if (referencia) partes.push(`ref. ${referencia}`);
   return partes.join(" · ");
+}
+
+function comoPago(g: Grupo) {
+  return comoPagoDatos(g.pagoMetodo, g.pagoBanco, g.pagoReferencia);
+}
+
+function esCanceladoPorAgencia(r: ReembolsoPaquete): boolean {
+  return r.cancelado_por === "AGENCIA" || r.cancelado_por === "COOPERATIVA";
+}
+
+function personasTexto(n: number): string {
+  return n === 1 ? "1 persona" : `${n} personas`;
+}
+
+function enlaceWhatsAppPaquete(r: ReembolsoPaquete, agencia: string | null | undefined) {
+  const numero = telefonoWhatsApp(r.titular_telefono);
+  if (!numero) return null;
+  const texto =
+    `Hola ${r.titular_nombre}, te escribimos de ${agencia || "la agencia"} por el reembolso ` +
+    `de tu reserva ${r.codigo} (${r.paquete_titulo}, ${fechaCorta(r.fecha_inicio)}).`;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
 
 function asientosTexto(g: Grupo) {
@@ -174,38 +206,99 @@ function enlaceWhatsApp(g: Grupo, cooperativa: string | null | undefined) {
   return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
 
-export function ReembolsosClient({ inicial }: { inicial: ResultadoAccion<Reembolso[]> }) {
+export function ReembolsosClient({
+  inicial,
+  inicialPaquetes = { success: true, data: [] },
+  tieneBoletos = true,
+  tienePaquetes = false,
+}: {
+  inicial: ResultadoAccion<Reembolso[]>;
+  inicialPaquetes?: ResultadoAccion<ReembolsoPaquete[]>;
+  tieneBoletos?: boolean;
+  tienePaquetes?: boolean;
+}) {
   const { user } = useUser();
+  const ambosModulos = tieneBoletos && tienePaquetes;
+  const soloPaquetes = tienePaquetes && !tieneBoletos;
+  const [tipoUrl] = useParamUrl("tipo", soloPaquetes ? "paquetes" : "boletos");
+  const tipoVista: TipoReembolsoVista = soloPaquetes
+    ? "paquetes"
+    : ambosModulos && tipoUrl === "paquetes"
+      ? "paquetes"
+      : "boletos";
+
   const [estado] = useParamUrl("estado", "pendientes");
   const pestana: Pestana = estado === "devueltos" ? "devueltos" : "pendientes";
-  // Primer render con los datos del servidor; "Actualizar" y "Reintentar" los vuelven a pedir.
+
+  // Estado boletos
   const [filas, setFilas] = useState<Reembolso[]>(inicial.success ? inicial.data : []);
-  const [cargando, setCargando] = useState(false);
-  const [errorCarga, setErrorCarga] = useState<string | null>(inicial.success ? null : inicial.error);
+  const [cargandoBoletos, setCargandoBoletos] = useState(false);
+  const [errorCargaBoletos, setErrorCargaBoletos] = useState<string | null>(inicial.success ? null : inicial.error);
   const [grupoAbierto, setGrupoAbierto] = useState<Grupo | null>(null);
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
-  const peticionRef = useRef(0);
+  const peticionBoletosRef = useRef(0);
 
-  const cargar = useCallback(async () => {
-    const n = ++peticionRef.current;
-    setCargando(true);
+  // Estado paquetes
+  const [filasPaquetes, setFilasPaquetes] = useState<ReembolsoPaquete[]>(
+    inicialPaquetes.success ? inicialPaquetes.data : []
+  );
+  const [cargandoPaquetes, setCargandoPaquetes] = useState(false);
+  const [errorCargaPaquetes, setErrorCargaPaquetes] = useState<string | null>(
+    inicialPaquetes.success ? null : inicialPaquetes.error
+  );
+  const [paqueteAbierto, setPaqueteAbierto] = useState<ReembolsoPaquete | null>(null);
+  const [dialogoPaqueteAbierto, setDialogoPaqueteAbierto] = useState(false);
+  const peticionPaquetesRef = useRef(0);
+
+  const cargarBoletos = useCallback(async () => {
+    const n = ++peticionBoletosRef.current;
+    setCargandoBoletos(true);
     try {
       const res = await listarReembolsos("TODOS");
-      if (n !== peticionRef.current) return;
+      if (n !== peticionBoletosRef.current) return;
       if (res.success) {
         setFilas(res.data);
-        setErrorCarga(null);
+        setErrorCargaBoletos(null);
       } else {
-        setErrorCarga(res.error);
+        setErrorCargaBoletos(res.error);
       }
     } catch (err) {
-      if (n !== peticionRef.current) return;
-      setErrorCarga(humanizeError(err, "cargar los reembolsos"));
+      if (n !== peticionBoletosRef.current) return;
+      setErrorCargaBoletos(humanizeError(err, "cargar los reembolsos"));
     } finally {
-      if (n === peticionRef.current) setCargando(false);
+      if (n === peticionBoletosRef.current) setCargandoBoletos(false);
     }
   }, []);
 
+  const cargarPaquetes = useCallback(async () => {
+    const n = ++peticionPaquetesRef.current;
+    setCargandoPaquetes(true);
+    try {
+      const res = await listarReembolsosPaquetes("TODOS");
+      if (n !== peticionPaquetesRef.current) return;
+      if (res.success) {
+        setFilasPaquetes(res.data);
+        setErrorCargaPaquetes(null);
+      } else {
+        setErrorCargaPaquetes(res.error);
+      }
+    } catch (err) {
+      if (n !== peticionPaquetesRef.current) return;
+      setErrorCargaPaquetes(humanizeError(err, "cargar los reembolsos de paquetes"));
+    } finally {
+      if (n === peticionPaquetesRef.current) setCargandoPaquetes(false);
+    }
+  }, []);
+
+  const cargarActual = useCallback(async () => {
+    if (tipoVista === "paquetes") {
+      await cargarPaquetes();
+    } else {
+      await cargarBoletos();
+    }
+  }, [tipoVista, cargarBoletos, cargarPaquetes]);
+
+  // Agrupación boletos
   const grupos = useMemo(() => agrupar(filas), [filas]);
   const pendientes = useMemo(
     () => grupos.filter((g) => !g.procesado).sort((a, b) => b.canceladoAt.localeCompare(a.canceladoAt)),
@@ -219,30 +312,69 @@ export function ReembolsosClient({ inicial }: { inicial: ResultadoAccion<Reembol
     [grupos]
   );
   const visibles = pestana === "pendientes" ? pendientes : devueltos;
+
+  // Filtrado paquetes
+  const pendientesPaquetes = useMemo(
+    () => filasPaquetes.filter((r) => !r.procesado).sort((a, b) => b.cancelada_at.localeCompare(a.cancelada_at)),
+    [filasPaquetes]
+  );
+  const devueltosPaquetes = useMemo(
+    () =>
+      filasPaquetes
+        .filter((r) => r.procesado)
+        .sort((a, b) => (b.procesado_at ?? "").localeCompare(a.procesado_at ?? "")),
+    [filasPaquetes]
+  );
+  const visiblesPaquetes = pestana === "pendientes" ? pendientesPaquetes : devueltosPaquetes;
+
   const abrirRegistro = (g: Grupo) => {
     setGrupoAbierto(g);
     setDialogoAbierto(true);
   };
+  const abrirRegistroPaquete = (r: ReembolsoPaquete) => {
+    setPaqueteAbierto(r);
+    setDialogoPaqueteAbierto(true);
+  };
+
+  const cargando = tipoVista === "paquetes" ? cargandoPaquetes : cargandoBoletos;
+  const errorCarga = tipoVista === "paquetes" ? errorCargaPaquetes : errorCargaBoletos;
+  const hayFilas = tipoVista === "paquetes" ? filasPaquetes.length > 0 : filas.length > 0;
+  const conteoPendientes = tipoVista === "paquetes" ? pendientesPaquetes.length : pendientes.length;
+  const hrefPendientes = ambosModulos
+    ? `/cooperativas/reembolsos?tipo=${tipoVista}&estado=pendientes`
+    : "/cooperativas/reembolsos?estado=pendientes";
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       <PageHeader
         title="Reembolsos"
         description="Devuelve por el mismo medio y regístralo."
-        secundarias={[{ etiqueta: "Actualizar", icono: ArrowClockwise, onClick: () => void cargar(), cargando }]}
+        secundarias={[{ etiqueta: "Actualizar", icono: ArrowClockwise, onClick: () => void cargarActual(), cargando }]}
       />
 
-      <TabsUrl
-        param="estado"
-        defecto="pendientes"
-        opciones={[
-          // Sin datos (cargando o con error) no se muestra un conteo engañoso.
-          { valor: "pendientes", etiqueta: "Por devolver", conteo: filas.length > 0 || !errorCarga ? pendientes.length : undefined },
-          { valor: "devueltos", etiqueta: "Devueltos" },
-        ]}
-      />
+      <div className="flex flex-wrap items-center gap-3">
+        {ambosModulos && (
+          <TabsUrl
+            param="tipo"
+            defecto="boletos"
+            opciones={[
+              { valor: "boletos", etiqueta: "Boletos", conteo: pendientes.length || undefined },
+              { valor: "paquetes", etiqueta: "Paquetes", conteo: pendientesPaquetes.length || undefined },
+            ]}
+          />
+        )}
+        <TabsUrl
+          param="estado"
+          defecto="pendientes"
+          opciones={[
+            // Sin datos (cargando o con error) no se muestra un conteo engañoso.
+            { valor: "pendientes", etiqueta: "Por devolver", conteo: hayFilas || !errorCarga ? conteoPendientes : undefined },
+            { valor: "devueltos", etiqueta: "Devueltos" },
+          ]}
+        />
+      </div>
 
-      {cargando && filas.length === 0 ? (
+      {cargando && !hayFilas ? (
         <div role="status" aria-label="Cargando" className="flex flex-col gap-4">
           {Array.from({ length: 3 }).map((_, i) => (
             <Card key={i} className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4" aria-hidden>
@@ -255,10 +387,72 @@ export function ReembolsosClient({ inicial }: { inicial: ResultadoAccion<Reembol
             </Card>
           ))}
         </div>
-      ) : errorCarga && filas.length === 0 ? (
+      ) : errorCarga && !hayFilas ? (
         <Card className="p-0">
-          <ErrorState titulo="No pudimos cargar los reembolsos" descripcion={errorCarga} onReintentar={cargar} />
+          <ErrorState titulo="No pudimos cargar los reembolsos" descripcion={errorCarga} onReintentar={cargarActual} />
         </Card>
+      ) : tipoVista === "paquetes" ? (
+        visiblesPaquetes.length === 0 ? (
+          <Card className="p-0">
+            {pestana === "pendientes" ? (
+              <EmptyState
+                icon={ICONO_SECCION.reembolsos}
+                tono="mint"
+                title="Todo al día"
+                description="Aquí llegan las reservas pagadas que se cancelan."
+                action={
+                  <Link href="/cooperativas/dashboard" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                    Ir al resumen
+                  </Link>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={CheckCircle}
+                title="Sin devoluciones registradas"
+                description="Aquí verás cada devolución con su método y referencia."
+                action={
+                  <Link href={hrefPendientes} className={buttonVariants({ variant: "outline", size: "lg" })}>
+                    Ver las por devolver
+                  </Link>
+                }
+              />
+            )}
+          </Card>
+        ) : (
+          <>
+            {errorCarga && (
+              <ErrorState
+                compacto
+                titulo="No pudimos actualizar la lista"
+                descripcion={`${errorCarga} Lo que ves puede no estar al día.`}
+                onReintentar={cargarPaquetes}
+              />
+            )}
+            <ListaResponsive
+              items={visiblesPaquetes}
+              clave={(r) => r.reserva_id}
+              etiqueta={pestana === "pendientes" ? "Reembolsos de paquetes por devolver" : "Reembolsos de paquetes devueltos"}
+              tabla={(items) => (
+                <ul
+                  className="flex flex-col gap-4"
+                  aria-label={pestana === "pendientes" ? "Reembolsos de paquetes por devolver" : "Reembolsos de paquetes devueltos"}
+                >
+                  {items.map((r) => (
+                    <li key={r.reserva_id}>
+                      <TarjetaReembolsoPaquete
+                        reembolso={r}
+                        agencia={user.cooperativa_nombre}
+                        onRegistrar={() => abrirRegistroPaquete(r)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              tarjeta={(r) => <ResumenReembolsoPaquete reembolso={r} onRegistrar={() => abrirRegistroPaquete(r)} />}
+            />
+          </>
+        )
       ) : visibles.length === 0 ? (
         <Card className="p-0">
           {pestana === "pendientes" ? (
@@ -279,10 +473,7 @@ export function ReembolsosClient({ inicial }: { inicial: ResultadoAccion<Reembol
               title="Sin devoluciones registradas"
               description="Aquí verás cada devolución con su método y referencia."
               action={
-                <Link
-                  href="/cooperativas/reembolsos?estado=pendientes"
-                  className={buttonVariants({ variant: "outline", size: "lg" })}
-                >
+                <Link href={hrefPendientes} className={buttonVariants({ variant: "outline", size: "lg" })}>
                   Ver las por devolver
                 </Link>
               }
@@ -296,7 +487,7 @@ export function ReembolsosClient({ inicial }: { inicial: ResultadoAccion<Reembol
               compacto
               titulo="No pudimos actualizar la lista"
               descripcion={`${errorCarga} Lo que ves puede no estar al día.`}
-              onReintentar={cargar}
+              onReintentar={cargarBoletos}
             />
           )}
           <ListaResponsive
@@ -329,7 +520,23 @@ export function ReembolsosClient({ inicial }: { inicial: ResultadoAccion<Reembol
             setFilas((prev) =>
               prev.map((f) => (ids.has(f.boleto_id) ? { ...f, procesado: true, procesado_at: new Date().toISOString() } : f))
             );
-            void cargar();
+            void cargarBoletos();
+          }}
+        />
+      )}
+
+      {paqueteAbierto && (
+        <RegistrarDevolucionPaqueteDialog
+          reembolso={paqueteAbierto}
+          whatsapp={enlaceWhatsAppPaquete(paqueteAbierto, user.cooperativa_nombre)}
+          open={dialogoPaqueteAbierto}
+          onOpenChange={setDialogoPaqueteAbierto}
+          onRegistrado={() => {
+            const id = paqueteAbierto.reserva_id;
+            setFilasPaquetes((prev) =>
+              prev.map((r) => (r.reserva_id === id ? { ...r, procesado: true, procesado_at: new Date().toISOString() } : r))
+            );
+            void cargarPaquetes();
           }}
         />
       )}
@@ -634,6 +841,376 @@ function FormularioDevolucion({
                   </a>
                 ) : (
                   formatTelefono(g.contactoTelefono)
+                )}
+              </dd>
+            </div>
+          )}
+        </dl>
+
+        {pagoSinVerificar && (
+          <Alert variant="warning">
+            <WarningCircle weight="fill" aria-hidden />
+            <AlertDescription>Este pago no está verificado. Confirma en tu banco que el dinero llegó.</AlertDescription>
+          </Alert>
+        )}
+
+        <div className="grid gap-2">
+          <p className="text-[13px] font-medium text-foreground" id={`${uid}-metodo`}>
+            ¿Cómo lo devolviste?
+          </p>
+          <GrupoOpciones etiqueta="¿Cómo lo devolviste?" className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            {METODOS_DEVOLUCION.map((m) => (
+              <OpcionTile
+                key={m}
+                seleccionado={metodo === m}
+                disabled={enviando}
+                icono={ICONO_METODO[m]}
+                titulo={METODO_PAGO[m]}
+                className="p-3"
+                onSelect={() => {
+                  setMetodo(m);
+                  setErrorReferencia(null);
+                }}
+              />
+            ))}
+          </GrupoOpciones>
+        </div>
+
+        <Campo
+          id={`${uid}-referencia`}
+          label="Referencia de la devolución"
+          opcional={metodo === "EFECTIVO"}
+          value={referencia}
+          enterKeyHint="next"
+          inputMode={metodo === "ZELLE" ? "text" : "numeric"}
+          placeholder={metodo === "EFECTIVO" ? "Ej. recibo 0012" : "Ej. 98765432"}
+          disabled={enviando}
+          maxLength={60}
+          error={errorReferencia}
+          onChange={(v) => {
+            setReferencia(v);
+            if (errorReferencia) setErrorReferencia(null);
+          }}
+        />
+
+        <div className="grid content-start gap-2">
+          <Label htmlFor={`${uid}-nota`}>Nota (opcional)</Label>
+          <Textarea
+            id={`${uid}-nota`}
+            value={nota}
+            rows={2}
+            maxLength={500}
+            disabled={enviando}
+            placeholder="Ej. Se devolvió a la cuenta del titular del pago."
+            onChange={(e) => setNota(e.target.value)}
+          />
+        </div>
+
+        {error && <AvisoError>{error}</AvisoError>}
+
+        <DialogFooter>
+          <Button type="button" variant="outline" size="lg" onClick={onCancelar} disabled={enviando}>
+            Cancelar
+          </Button>
+          <Button type="submit" size="lg" disabled={enviando} aria-busy={enviando || undefined}>
+            {enviando && <Spinner size="sm" aria-hidden />}
+            {enviando ? "Registrando…" : "Registrar devolución"}
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  );
+}
+
+// ─── Reembolsos de reservas de paquetes turísticos ──────────────────────────
+
+function ResumenReembolsoPaquete({ reembolso: r, onRegistrar }: { reembolso: ReembolsoPaquete; onRegistrar(): void }) {
+  const detalleDevuelto = [
+    r.procesado_at ? `Devuelto el ${fechaCorta(r.procesado_at)}` : "Devuelto",
+    r.reembolso_metodo ? etiquetaMetodoPago(r.reembolso_metodo) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const pagoResumen = comoPagoDatos(r.pago_metodo, r.pago_banco_emisor, r.pago_referencia);
+  return (
+    <EntityCard
+      onClick={r.procesado ? undefined : onRegistrar}
+      etiqueta={r.procesado ? undefined : `Registrar la devolución a ${r.titular_nombre}`}
+      leading={<IconTile icon={ICONO_SECCION.reembolsos} tone={r.procesado ? "success" : "warning"} />}
+      title={r.titular_nombre}
+      subtitle={
+        r.procesado
+          ? `${detalleDevuelto}${r.reembolso_referencia ? ` · ref. ${r.reembolso_referencia}` : ""}`
+          : `${r.paquete_titulo} · ${pagoResumen}`
+      }
+      lineasSubtitulo={2}
+      adorno={<Monto usd={r.monto_usd} moneda={r.pago_moneda === "USD" ? "USD" : undefined} size="sm" align="right" />}
+      badge={
+        r.procesado ? (
+          <TonoBadge tono="exito">Devuelto</TonoBadge>
+        ) : (
+          <TonoBadge tono="pendiente">
+            {esCanceladoPorAgencia(r) ? "Cancelado por la agencia" : "Por devolver"}
+          </TonoBadge>
+        )
+      }
+      meta={`${r.codigo} · ${personasTexto(r.cantidad_personas)}`}
+    />
+  );
+}
+
+function TarjetaReembolsoPaquete({
+  reembolso: r,
+  agencia,
+  onRegistrar,
+}: {
+  reembolso: ReembolsoPaquete;
+  agencia: string | null | undefined;
+  onRegistrar(): void;
+}) {
+  const whatsapp = enlaceWhatsAppPaquete(r, agencia);
+  const pagoSinVerificar = Boolean(r.pago_metodo) && r.pago_estado !== "APROBADO";
+  const moneda = r.pago_moneda === "USD" ? "USD" : undefined;
+  const pagoResumen = comoPagoDatos(r.pago_metodo, r.pago_banco_emisor, r.pago_referencia);
+
+  return (
+    <article className="rounded-xl bg-card p-5 shadow-card">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <IconTile icon={ICONO_SECCION.reembolsos} tone={r.procesado ? "success" : "warning"} className="hidden lg:inline-flex" />
+        <dl className="grid flex-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Dato etiqueta="Cancelada">
+            <span className="block">{fechaCorta(r.cancelada_at)}</span>
+            <span className="block text-[13px] text-muted-foreground">
+              {esCanceladoPorAgencia(r) ? "por la agencia (100 %)" : "por el cliente (95 %)"}
+            </span>
+          </Dato>
+          <Dato etiqueta="Reserva">
+            <span className="block font-mono text-[13px] text-foreground">{r.codigo}</span>
+            <span className="block text-[13px] text-muted-foreground">{personasTexto(r.cantidad_personas)}</span>
+          </Dato>
+          <Dato etiqueta="Titular">
+            <span className="block font-medium">{r.titular_nombre}</span>
+            {r.titular_cedula && (
+              <span className="block text-[13px] text-muted-foreground">C.I. {formatCedula(r.titular_cedula)}</span>
+            )}
+            {r.titular_telefono ? (
+              whatsapp ? (
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-0.5 inline-flex items-center gap-1 text-[13px] font-medium text-info-text underline-offset-4 hover:underline focus-visible:underline"
+                  aria-label={`Escribir por WhatsApp a ${r.titular_nombre} (${formatTelefono(r.titular_telefono)})`}
+                >
+                  <WhatsappLogo className="size-3.5" aria-hidden />
+                  {formatTelefono(r.titular_telefono)}
+                </a>
+              ) : (
+                <span className="block text-[13px] text-muted-foreground">{r.titular_telefono}</span>
+              )
+            ) : (
+              <span className="block text-[13px] text-muted-foreground">Sin teléfono</span>
+            )}
+          </Dato>
+          <Dato etiqueta="Paquete y salida">
+            <span className="block">{r.paquete_titulo}</span>
+            <span className="block text-[13px] text-muted-foreground tabular-nums">{fechaCorta(r.fecha_inicio)}</span>
+          </Dato>
+          <Dato etiqueta={r.procesado ? "Devuelto" : "Monto a devolver"}>
+            <Monto usd={r.monto_usd} moneda={moneda} size="sm" />
+          </Dato>
+          <Dato etiqueta="Cómo pagó">
+            <span className="block">{pagoResumen}</span>
+            {pagoSinVerificar && (
+              <TonoBadge tono="pendiente" className="mt-1">
+                Pago sin verificar
+              </TonoBadge>
+            )}
+          </Dato>
+          {r.motivo_cancelacion && (
+            <div className="md:col-span-2">
+              <Dato etiqueta="Motivo">
+                <span className="block text-muted-foreground">{r.motivo_cancelacion}</span>
+              </Dato>
+            </div>
+          )}
+          {r.procesado && (
+            <div className="md:col-span-2">
+              <Dato etiqueta="Devolución">
+                <span className="block">
+                  {r.procesado_at ? `El ${fechaCorta(r.procesado_at)} por ` : "Por "}
+                  {r.reembolso_metodo ? etiquetaMetodoPago(r.reembolso_metodo) : "método sin registrar"}
+                  {r.reembolso_referencia ? ` (ref. ${r.reembolso_referencia})` : ""}
+                </span>
+                {r.reembolso_nota && <span className="block text-[13px] text-muted-foreground">{r.reembolso_nota}</span>}
+              </Dato>
+            </div>
+          )}
+        </dl>
+        {!r.procesado && (
+          <Button variant="outline" size="lg" className="shrink-0 self-start" onClick={onRegistrar}>
+            Registrar devolución
+          </Button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function RegistrarDevolucionPaqueteDialog({
+  reembolso: r,
+  whatsapp,
+  open,
+  onOpenChange,
+  onRegistrado,
+}: {
+  reembolso: ReembolsoPaquete;
+  whatsapp: string | null;
+  open: boolean;
+  onOpenChange(open: boolean): void;
+  onRegistrado(): void;
+}) {
+  const [enviando, setEnviando] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={(abierto) => !enviando && onOpenChange(abierto)}>
+      {open && (
+        <FormularioDevolucionPaquete
+          key={r.reserva_id}
+          reembolso={r}
+          whatsapp={whatsapp}
+          enviando={enviando}
+          setEnviando={setEnviando}
+          onCancelar={() => onOpenChange(false)}
+          onHecho={() => {
+            onOpenChange(false);
+            onRegistrado();
+          }}
+        />
+      )}
+    </Dialog>
+  );
+}
+
+function FormularioDevolucionPaquete({
+  reembolso: r,
+  whatsapp,
+  enviando,
+  setEnviando,
+  onCancelar,
+  onHecho,
+}: {
+  reembolso: ReembolsoPaquete;
+  whatsapp: string | null;
+  enviando: boolean;
+  setEnviando(v: boolean): void;
+  onCancelar(): void;
+  onHecho(): void;
+}) {
+  const uid = useId();
+  const tasa = useTasaBCV();
+  const enviandoRef = useRef(false);
+  const metodoInicial: MetodoReembolso =
+    r.pago_metodo && (METODOS_DEVOLUCION as string[]).includes(r.pago_metodo)
+      ? (r.pago_metodo as MetodoReembolso)
+      : "PAGO_MOVIL";
+  const [metodo, setMetodo] = useState<MetodoReembolso>(metodoInicial);
+  const [referencia, setReferencia] = useState("");
+  const [nota, setNota] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [errorReferencia, setErrorReferencia] = useState<string | null>(null);
+
+  const enDolares = r.pago_moneda === "USD" || metodo === "ZELLE";
+  const montoTexto = enDolares
+    ? formatUsd(r.monto_usd)
+    : tasa
+      ? `${formatBs(usdABs(r.monto_usd, tasa.tasa))} (${formatUsd(r.monto_usd)} a la tasa BCV de hoy)`
+      : `${formatUsd(r.monto_usd)} en bolívares a la tasa BCV de hoy`;
+  const pagoSinVerificar = Boolean(r.pago_metodo) && r.pago_estado !== "APROBADO";
+  const pagoResumen = comoPagoDatos(r.pago_metodo, r.pago_banco_emisor, r.pago_referencia);
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (enviando || enviandoRef.current) return;
+    setError(null);
+    setErrorReferencia(null);
+    if (metodo !== "EFECTIVO" && referencia.replace(/[^A-Za-z0-9]/g, "").length < 4) {
+      setErrorReferencia("Escribe la referencia de la devolución (mínimo 4 caracteres).");
+      document.getElementById(`${uid}-referencia`)?.focus();
+      return;
+    }
+    enviandoRef.current = true;
+    setEnviando(true);
+    try {
+      const res = await requireOnline(() =>
+        registrarReembolsoPaquete({
+          reservaId: r.reserva_id,
+          metodo,
+          referencia,
+          nota,
+        })
+      )();
+      if (!res.success) {
+        if (res.campo === "referencia") {
+          setErrorReferencia(res.error);
+          document.getElementById(`${uid}-referencia`)?.focus();
+        } else {
+          setError(res.error);
+        }
+        return;
+      }
+      if (res.data.ya_procesado) {
+        avisarInfo("Esta devolución ya estaba registrada.");
+      } else {
+        avisarExito("Devolución registrada. Le avisamos al cliente.");
+      }
+      setEnviando(false);
+      onHecho();
+    } catch (err) {
+      setError(humanizeError(err, "registrar la devolución"));
+    } finally {
+      enviandoRef.current = false;
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <DialogContent showCloseButton={!enviando}>
+      <form onSubmit={enviar} noValidate className="grid gap-5">
+        <DialogHeader>
+          <DialogTitle>Registrar devolución</DialogTitle>
+          <DialogDescription>
+            Devuelve <strong className="font-semibold text-foreground">{montoTexto}</strong> a {r.titular_nombre}.
+          </DialogDescription>
+        </DialogHeader>
+
+        <dl className="grid gap-1 rounded-md bg-surface p-4 text-[15px]">
+          <div className="flex gap-2">
+            <dt className="text-muted-foreground">Pagó con</dt>
+            <dd className="text-foreground">{pagoResumen}</dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="text-muted-foreground">Reserva</dt>
+            <dd className="text-foreground">
+              {r.codigo} · {r.paquete_titulo} ({personasTexto(r.cantidad_personas)})
+            </dd>
+          </div>
+          {r.titular_telefono && (
+            <div className="flex gap-2">
+              <dt className="text-muted-foreground">Teléfono</dt>
+              <dd className="text-foreground tabular-nums">
+                {whatsapp ? (
+                  <a
+                    href={whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-1 font-medium text-info-text underline-offset-4 hover:underline focus-visible:underline"
+                    aria-label={`Escribir por WhatsApp a ${r.titular_nombre} (${formatTelefono(r.titular_telefono)})`}
+                  >
+                    <WhatsappLogo className="size-4" aria-hidden />
+                    {formatTelefono(r.titular_telefono)}
+                  </a>
+                ) : (
+                  formatTelefono(r.titular_telefono)
                 )}
               </dd>
             </div>

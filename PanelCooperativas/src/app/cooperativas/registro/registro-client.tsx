@@ -3,24 +3,26 @@
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, GoogleLogo, WarningCircle } from "@phosphor-icons/react";
+import { ArrowRight, Bus, Compass, GoogleLogo, HouseLine, WarningCircle } from "@phosphor-icons/react";
 import {
   crearCuentaCooperativa,
   completarOnboardingCooperativa,
   type ActionState,
   type CampoRegistro,
+  type TipoAliadoRegistro,
 } from "./actions";
 import { createClient } from "@/lib/supabase/client";
 import { normalizeRif, RIF_AYUDA } from "@/lib/rif";
 import { CLAVE_AYUDA, CLAVE_ERROR, CLAVE_MINIMO, telefonoValido, TELEFONO_ERROR } from "@/lib/ve";
 import { MSG } from "@/lib/errores";
 import { RifField, TelefonoField } from "@/components/campos";
+import { GrupoOpciones, OpcionTile } from "@/components/opcion-tile";
 import { AuthLayout } from "@/components/auth-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Textarea } from "@/components/ui/textarea";
-import { FieldGroup, Field, FieldLabel, FieldDescription, FieldError } from "@/components/ui/field";
+import { FieldGroup, Field, FieldLabel, FieldTitle, FieldDescription, FieldError } from "@/components/ui/field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -56,9 +58,20 @@ function validarCuenta(d: { email: string; password: string; confirmPassword: st
   return e;
 }
 
-function validarOnboarding(d: { nombre: string; rif: string; telefono: string; representante: string }): Errores {
+function validarOnboarding(d: {
+  tipoAliado: TipoAliadoRegistro;
+  nombre: string;
+  rif: string;
+  telefono: string;
+  representante: string;
+}): Errores {
   const e: Errores = {};
-  if (d.nombre.trim().length < 3) e.nombre = "Escribe el nombre de tu cooperativa (mínimo 3 caracteres).";
+  if (d.nombre.trim().length < 3) {
+    e.nombre =
+      d.tipoAliado === "AGENCIA_VIAJES"
+        ? "Escribe el nombre de tu agencia (mínimo 3 caracteres)."
+        : "Escribe el nombre de tu cooperativa (mínimo 3 caracteres).";
+  }
   if (!normalizeRif(d.rif)) e.rif = RIF_AYUDA;
   if (!telefonoValido(d.telefono)) e.telefono = TELEFONO_ERROR;
   if (d.representante.trim().length < 3) e.representante = "Escribe el nombre y apellido del representante legal.";
@@ -86,14 +99,61 @@ function PieLegal() {
   );
 }
 
+function SelectorSector({
+  valor,
+  onChange,
+  disabled,
+  error,
+}: {
+  valor: TipoAliadoRegistro;
+  onChange: (sector: TipoAliadoRegistro) => void;
+  disabled: boolean;
+  error?: string;
+}) {
+  return (
+    <Field data-invalid={error ? true : undefined}>
+      <FieldTitle>Sector de tu empresa</FieldTitle>
+      <GrupoOpciones etiqueta="Sector de tu empresa" className="grid grid-cols-1 gap-3">
+        <OpcionTile
+          seleccionado={valor === "COOPERATIVA"}
+          onSelect={() => onChange("COOPERATIVA")}
+          icono={Bus}
+          titulo="Cooperativa de transporte"
+          detalle="Pasajes de bus y encomiendas."
+          disabled={disabled}
+        />
+        <OpcionTile
+          seleccionado={valor === "AGENCIA_VIAJES"}
+          onSelect={() => onChange("AGENCIA_VIAJES")}
+          icono={Compass}
+          titulo="Agencia de viajes"
+          detalle="Paquetes turísticos con salidas y cupos."
+          disabled={disabled}
+        />
+        <OpcionTile
+          seleccionado={false}
+          onSelect={() => undefined}
+          icono={HouseLine}
+          titulo="Posada o alojamiento"
+          detalle="Próximamente · Estadías y hospedaje."
+          disabled
+        />
+      </GrupoOpciones>
+      {error && <FieldError id="tipo_aliado-error">{error}</FieldError>}
+    </Field>
+  );
+}
+
 const ESTADO_INICIAL: ActionState = { error: null, success: false };
 
 export default function RegistroCooperativaClient({
   sesionInicial,
   avisoInicial = null,
+  tipoInicial = "COOPERATIVA",
 }: {
   sesionInicial: SesionOnboarding | null;
   avisoInicial?: "google" | null;
+  tipoInicial?: TipoAliadoRegistro;
 }) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
@@ -120,7 +180,8 @@ export default function RegistroCooperativaClient({
     avisoInicial === "google" ? ERROR_GOOGLE : null
   );
 
-  // Paso 2: datos de la cooperativa (controlado para que un error del servidor no borre lo escrito)
+  // Paso 2: datos del negocio (controlado para que un error del servidor no borre lo escrito)
+  const [tipoAliado, setTipoAliado] = useState<TipoAliadoRegistro>(tipoInicial);
   const [nombre, setNombre] = useState("");
   const [rif, setRif] = useState("");
   const [telefono, setTelefono] = useState("");
@@ -246,7 +307,7 @@ export default function RegistroCooperativaClient({
       e.preventDefault();
       return;
     }
-    const encontrados = validarOnboarding({ nombre, rif, telefono, representante });
+    const encontrados = validarOnboarding({ tipoAliado, nombre, rif, telefono, representante });
     if (Object.keys(encontrados).length > 0) {
       e.preventDefault();
       setErroresOnboarding(encontrados);
@@ -263,7 +324,8 @@ export default function RegistroCooperativaClient({
       // Codificar `next` (%2F): GoTrue rechaza `/` sin codificar en la query cuando
       // la Redirect URL de Supabase no termina en wildcard (`/**`).
       const callbackUrl = new URL("/cooperativas/auth/callback", window.location.origin);
-      callbackUrl.searchParams.set("next", "/cooperativas/registro");
+      const tipoParam = tipoAliado === "AGENCIA_VIAJES" ? "agencia" : "cooperativa";
+      callbackUrl.searchParams.set("next", `/cooperativas/registro?tipo=${tipoParam}`);
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -297,6 +359,7 @@ export default function RegistroCooperativaClient({
       setTelefono("");
       setRepresentante("");
       setMensaje("");
+      setTipoAliado(tipoInicial);
       setErroresCuenta({});
       setErroresOnboarding({});
       setGoogleError(null);
@@ -312,10 +375,18 @@ export default function RegistroCooperativaClient({
   const esCorreoDuplicado =
     erroresCuenta.email === MSG_EMAIL_USADO || erroresCuenta.email === MSG.cuentaExiste;
 
+  const esAgencia = tipoAliado === "AGENCIA_VIAJES";
+
   return (
     <AuthLayout
       zona="cooperativas"
-      titulo={enOnboarding ? "Datos de tu cooperativa" : "Registrar cooperativa"}
+      titulo={
+        enOnboarding
+          ? esAgencia
+            ? "Datos de tu agencia"
+            : "Datos de tu cooperativa"
+          : "Registrar empresa"
+      }
       descripcion={
         enOnboarding
           ? "Paso 2 de 2 · Completa la información para enviar tu solicitud"
@@ -354,6 +425,12 @@ export default function RegistroCooperativaClient({
 
           <form action={actionCuenta} onSubmit={validarAntesDeCrearCuenta} noValidate className="flex flex-col gap-6">
             <FieldGroup>
+              <SelectorSector
+                valor={tipoAliado}
+                onChange={(sector) => setTipoAliado(sector)}
+                disabled={ocupadoPaso1}
+              />
+
               <Field data-invalid={erroresCuenta.email ? true : undefined}>
                 <FieldLabel htmlFor="email">Correo</FieldLabel>
                 <Input
@@ -512,9 +589,24 @@ export default function RegistroCooperativaClient({
             noValidate
             className="flex flex-col gap-6"
           >
+            <input type="hidden" name="tipo_aliado" value={tipoAliado} />
+
             <FieldGroup>
+              <SelectorSector
+                valor={tipoAliado}
+                onChange={(sector) => {
+                  setTipoAliado(sector);
+                  limpiarOnboarding("tipo_aliado");
+                  limpiarOnboarding("nombre");
+                }}
+                disabled={ocupadoPaso2}
+                error={erroresOnboarding.tipo_aliado}
+              />
+
               <Field data-invalid={erroresOnboarding.nombre ? true : undefined}>
-                <FieldLabel htmlFor="nombre">Nombre de la cooperativa</FieldLabel>
+                <FieldLabel htmlFor="nombre">
+                  {esAgencia ? "Nombre de la agencia" : "Nombre de la cooperativa"}
+                </FieldLabel>
                 <Input
                   id="nombre"
                   name="nombre"
@@ -522,7 +614,7 @@ export default function RegistroCooperativaClient({
                     refs.current.nombre = el;
                   }}
                   type="text"
-                  placeholder="Ej. Expresos Los Andes"
+                  placeholder={esAgencia ? "Ej. Viajes Margarita" : "Ej. Expresos Los Andes"}
                   maxLength={120}
                   autoComplete="organization"
                   aria-invalid={erroresOnboarding.nombre ? true : undefined}
@@ -540,7 +632,7 @@ export default function RegistroCooperativaClient({
               <RifField
                 id="rif"
                 name="rif"
-                label="RIF de la cooperativa"
+                label={esAgencia ? "RIF de la agencia" : "RIF de la cooperativa"}
                 value={rif}
                 onChange={(v) => {
                   setRif(v);
@@ -592,7 +684,9 @@ export default function RegistroCooperativaClient({
               </Field>
 
               <Field data-invalid={erroresOnboarding.mensaje ? true : undefined}>
-                <FieldLabel htmlFor="mensaje">Rutas de interés (opcional)</FieldLabel>
+                <FieldLabel htmlFor="mensaje">
+                  {esAgencia ? "Destinos o paquetes de interés (opcional)" : "Rutas de interés (opcional)"}
+                </FieldLabel>
                 <Textarea
                   id="mensaje"
                   name="mensaje"
@@ -601,7 +695,7 @@ export default function RegistroCooperativaClient({
                   }}
                   rows={3}
                   maxLength={1000}
-                  placeholder="Ej. Caracas – Valencia"
+                  placeholder={esAgencia ? "Ej. Los Roques, Morrocoy, Gran Sabana" : "Ej. Caracas – Valencia"}
                   aria-invalid={erroresOnboarding.mensaje ? true : undefined}
                   aria-describedby={ayudaOnboarding("mensaje")}
                   value={mensaje}

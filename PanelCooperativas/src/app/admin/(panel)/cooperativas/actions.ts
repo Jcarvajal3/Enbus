@@ -32,6 +32,13 @@ async function tieneInvitacionVigente(adminSupabase: ReturnType<typeof createAdm
 }
 import { revalidatePath } from "next/cache";
 import { ESTADOS_CON_MOTIVO, type EstadoCooperativa } from "@/lib/types/admin-cooperativas";
+import {
+  esModuloAliado,
+  esTipoAliado,
+  MODULOS_POR_DEFECTO,
+  type ModuloAliado,
+  type TipoAliado,
+} from "@/lib/aliados";
 import { normalizeRif, RIF_ERROR } from "@/lib/rif";
 import { humanizeError } from "@/lib/errores";
 
@@ -43,9 +50,16 @@ export async function createCooperativa(formData: FormData) {
 
     const nombre = campo(formData, "nombre");
     const rifInput = campo(formData, "rif");
+    const tipoRaw = campo(formData, "tipo_aliado");
+    const tipoAliadoInput = tipoRaw || "COOPERATIVA";
     const emailAdmin = campo(formData, "email_admin").toLowerCase();
     const logo = formData.get("logo");
     const logoFile = logo instanceof File ? logo : null;
+
+    if (!esTipoAliado(tipoAliadoInput)) {
+      return { success: false, error: "Selecciona un tipo de aliado válido." };
+    }
+    const tipoAliado: TipoAliado = tipoAliadoInput;
 
     if (!nombre || !rifInput) {
       return { success: false, error: "Completa el nombre y el RIF." };
@@ -83,6 +97,8 @@ export async function createCooperativa(formData: FormData) {
       .insert({
         nombre,
         rif,
+        tipo_aliado: tipoAliado,
+        modulos: MODULOS_POR_DEFECTO[tipoAliado],
         // Modelo de comisiones en pausa (operación gratuita): la columna es obligatoria, va en 0.
         comision_porcentaje: 0,
         estado: "ACTIVA"
@@ -363,5 +379,81 @@ export async function changeCooperativaEstado(id: string, nuevoEstado: EstadoCoo
   } catch (error) {
     console.error("Error in changeCooperativaEstado:", error);
     return { success: false, error: humanizeError(error, "cambiar el estado de la cooperativa") };
+  }
+}
+
+export interface ActualizarModulosAliadoInput {
+  cooperativaId: string;
+  tipoAliado: TipoAliado;
+  modulos: ModuloAliado[];
+}
+
+export interface ActualizarModulosAliadoResultado {
+  id: string;
+  tipo_aliado: TipoAliado;
+  modulos: ModuloAliado[];
+}
+
+/**
+ * Actualiza tipo_aliado y módulos habilitados vía fn_actualizar_modulos_aliado
+ * (exclusiva de super_admin). Valida UUID, tipo y arreglo no vacío de módulos.
+ */
+export async function actualizarModulosAliado(
+  input: ActualizarModulosAliadoInput
+): Promise<
+  { success: true; data: ActualizarModulosAliadoResultado } | { success: false; error: string }
+> {
+  try {
+    await requireSuperAdmin();
+
+    if (!esUuid(input.cooperativaId)) {
+      return { success: false, error: NO_ENCONTRADA };
+    }
+    if (!esTipoAliado(input.tipoAliado)) {
+      return { success: false, error: "Selecciona un tipo de aliado válido." };
+    }
+    if (!Array.isArray(input.modulos) || input.modulos.length === 0) {
+      return { success: false, error: "Debes habilitar al menos un módulo para el aliado." };
+    }
+
+    const modulosValidos: ModuloAliado[] = [];
+    for (const modulo of input.modulos) {
+      if (!esModuloAliado(modulo)) {
+        return { success: false, error: "Uno o más módulos seleccionados no son válidos." };
+      }
+      if (!modulosValidos.includes(modulo)) {
+        modulosValidos.push(modulo);
+      }
+    }
+
+    if (modulosValidos.length === 0) {
+      return { success: false, error: "Debes habilitar al menos un módulo para el aliado." };
+    }
+
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("fn_actualizar_modulos_aliado", {
+      p_cooperativa_id: input.cooperativaId,
+      p_tipo_aliado: input.tipoAliado,
+      p_modulos: modulosValidos,
+    });
+
+    if (error) {
+      console.error("Error in actualizarModulosAliado:", error);
+      return { success: false, error: humanizeError(error, "actualizar los módulos del aliado") };
+    }
+
+    revalidatePath("/admin/cooperativas");
+    revalidatePath(`/admin/cooperativas/${input.cooperativaId}`);
+
+    const resultado = (data ?? {
+      id: input.cooperativaId,
+      tipo_aliado: input.tipoAliado,
+      modulos: modulosValidos,
+    }) as ActualizarModulosAliadoResultado;
+
+    return { success: true, data: resultado };
+  } catch (error) {
+    console.error("Error in actualizarModulosAliado:", error);
+    return { success: false, error: humanizeError(error, "actualizar los módulos del aliado") };
   }
 }

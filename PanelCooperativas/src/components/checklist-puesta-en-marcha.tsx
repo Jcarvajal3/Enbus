@@ -24,6 +24,14 @@ export type ChecklistCooperativa = {
   viajes_proximos: number;
   taquilleros: number;
   invitaciones_pendientes: number;
+  /** Campos opcionales para agencias de viajes (paquetes turísticos). */
+  datos_ok?: boolean;
+  datos_completos?: boolean;
+  metodos_ok?: boolean;
+  paquetes_ok?: boolean;
+  paquetes?: number;
+  paquetes_publicados?: number;
+  salidas_proximas_paquetes?: number;
 };
 
 type Paso = { titulo: string; ayuda: string; href: string; hecho: boolean; opcional?: boolean };
@@ -80,8 +88,66 @@ function pasos(c: ChecklistCooperativa): Paso[] {
   ];
 }
 
-export function ChecklistPuestaEnMarcha({ checklist }: { checklist: ChecklistCooperativa }) {
-  const lista = pasos(checklist);
+function pasosAgencia(c: ChecklistCooperativa, paquetesPublicadosFallback?: number): Paso[] {
+  const publicados =
+    typeof c.paquetes_publicados === "number"
+      ? c.paquetes_publicados
+      : typeof c.paquetes === "number"
+        ? c.paquetes
+        : (paquetesPublicadosFallback ?? 0);
+  const datosListos =
+    typeof c.datos_ok === "boolean"
+      ? c.datos_ok
+      : typeof c.datos_completos === "boolean"
+        ? c.datos_completos
+        : true;
+  const metodosListos =
+    typeof c.metodos_ok === "boolean" ? c.metodos_ok : Number(c.metodos_digitales) > 0;
+  const paquetesListos =
+    typeof c.paquetes_ok === "boolean" ? c.paquetes_ok : Number(publicados) > 0;
+  return [
+    {
+      titulo: "Completa los datos de tu agencia",
+      ayuda: "Nombre comercial, contacto y dirección visible para tus clientes.",
+      href: "/cooperativas/configuracion",
+      hecho: datosListos,
+    },
+    {
+      titulo: "Agrega un método de pago digital",
+      ayuda: "Pago Móvil, transferencia o Zelle para recibir reservas.",
+      href: "/cooperativas/configuracion?tab=metodos-pago",
+      hecho: metodosListos,
+    },
+    {
+      titulo: "Publica tu primer paquete turístico",
+      ayuda: "Con al menos una salida disponible para que los clientes puedan reservar.",
+      href: "/cooperativas/paquetes",
+      hecho: paquetesListos,
+    },
+    {
+      titulo: "Invita a tus asesores de ventas",
+      ayuda:
+        Number(c.invitaciones_pendientes) > 0 && Number(c.taquilleros) === 0
+          ? "Tienes invitaciones pendientes: recuérdales crear su cuenta."
+          : "Cada uno entra con su propia cuenta.",
+      href: "/cooperativas/empleados",
+      hecho: Number(c.taquilleros) > 0,
+      opcional: true,
+    },
+  ];
+}
+
+export function ChecklistPuestaEnMarcha({
+  checklist,
+  soloAgencia = false,
+  paquetesPublicados,
+}: {
+  checklist: ChecklistCooperativa;
+  soloAgencia?: boolean;
+  /** Respaldo si `fn_checklist_cooperativa()` aún no devuelve `paquetes_publicados`. */
+  paquetesPublicados?: number;
+}) {
+  const lista = soloAgencia ? pasosAgencia(checklist, paquetesPublicados) : pasos(checklist);
   const obligatorios = lista.filter((p) => !p.opcional);
   const hechos = obligatorios.filter((p) => p.hecho).length;
   const completo = hechos === obligatorios.length;
@@ -96,7 +162,7 @@ export function ChecklistPuestaEnMarcha({ checklist }: { checklist: ChecklistCoo
         </CardTitle>
         <CardDescription>
           {completo
-            ? "Listo para vender. Te avisaremos por correo cuando aprobemos tu cooperativa."
+            ? `Listo para vender. Te avisaremos por correo cuando aprobemos tu ${soloAgencia ? "agencia" : "cooperativa"}.`
             : "Completa estos pasos para empezar a vender."}
         </CardDescription>
         <div

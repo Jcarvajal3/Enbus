@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient } from "./server";
 import { leerCooperativasPrivadas } from "./cooperativas-privadas";
+import { normalizarModulos, normalizarTipoAliado } from "@/lib/aliados";
 import type { UserProfile } from "@/hooks/use-user";
 
 // React cache() deduplicates within a single server render pass.
@@ -10,9 +11,9 @@ import type { UserProfile } from "@/hooks/use-user";
 // De la cooperativa solo se embeben columnas públicas: motivo_estado y estado_cambiado_at ya no
 // son legibles en la tabla (20261109000009) y se leen aparte por la RPC, solo si hace falta.
 const SELECT_PERFIL =
-  "id, role, nombre_completo, cooperativa_id, sucursal_id, cooperativas(nombre, estado), sucursal:sucursales!sucursal_id(nombre)";
-// Respaldo mientras la base no tenga la columna sucursal_id (fase 2) o la relación con
-// sucursales no esté en el caché de esquema de PostgREST.
+  "id, role, nombre_completo, cooperativa_id, sucursal_id, cooperativas(nombre, estado, tipo_aliado, modulos), sucursal:sucursales!sucursal_id(nombre)";
+// Respaldo mientras la base no tenga la columna sucursal_id (fase 2), tipo_aliado/modulos o la
+// relación con sucursales no esté en el caché de esquema de PostgREST.
 const SELECT_PERFIL_BASICO = "id, role, nombre_completo, cooperativa_id, cooperativas(nombre, estado)";
 
 type SucursalEmbed = { nombre?: string | null } | null;
@@ -20,6 +21,8 @@ type SucursalEmbed = { nombre?: string | null } | null;
 type CooperativaEmbed = {
   nombre?: string | null;
   estado?: string | null;
+  tipo_aliado?: string | null;
+  modulos?: string[] | null;
 } | null;
 
 type EstadoCooperativa = { motivo_estado: string | null; estado_cambiado_at: string | null };
@@ -83,6 +86,11 @@ export const getUserProfile = cache(async (): Promise<UserProfile | null> => {
       ? await leerEstadoCooperativa(supabase, profile.cooperativa_id)
       : null;
 
+  const tipoAliado = normalizarTipoAliado(coop?.tipo_aliado);
+  const modulosAliado = profile.cooperativa_id
+    ? normalizarModulos(coop?.modulos, tipoAliado)
+    : [];
+
   return {
     id: profile.id,
     role: profile.role as UserProfile["role"],
@@ -90,6 +98,8 @@ export const getUserProfile = cache(async (): Promise<UserProfile | null> => {
     cooperativa_id: profile.cooperativa_id ?? null,
     cooperativa_nombre: coop?.nombre ?? null,
     cooperativa_estado: coop?.estado ?? null,
+    cooperativa_tipo: tipoAliado,
+    cooperativa_modulos: modulosAliado,
     cooperativa_motivo_estado: estadoCoop?.motivo_estado ?? null,
     cooperativa_estado_cambiado_at: estadoCoop?.estado_cambiado_at ?? null,
     sucursal_nombre: sucursal?.nombre ?? null,

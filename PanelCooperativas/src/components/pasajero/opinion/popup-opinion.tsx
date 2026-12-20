@@ -67,7 +67,7 @@ export function PopupOpinion({
   activo = true,
 }: {
   tipo: TipoOpinion;
-  /** Boleto: id de la compra · encomienda: id del envío. Sin id válido no se muestra. */
+  /** Boleto: id de la compra · encomienda: id del envío · paquete: id de la reserva. Sin id válido no se muestra. */
   referenciaId: string | null | undefined;
   /** false mientras no deba aparecer (p. ej. la compra aún no terminó). */
   activo?: boolean;

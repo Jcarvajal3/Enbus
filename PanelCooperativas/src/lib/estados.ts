@@ -37,7 +37,13 @@ export type Dominio =
   /** Días en la oficina de destino antes de devolverse: `retencionInfo(dias)`. */
   | "retencion"
   /** Cobro de una encomienda (`getCobroEncomienda` de la app): COSTO_PENDIENTE, SIN_PAGO… */
-  | "cobro";
+  | "cobro"
+  /** Paquete turístico de una agencia: BORRADOR, PUBLICADO, PAUSADO, ARCHIVADO. */
+  | "paquete"
+  /** Salida programada de un paquete turístico: DISPONIBLE, LLENA, COMPLETADA, CANCELADA. */
+  | "salida_paquete"
+  /** Reserva de un paquete turístico: RESERVA_SIN_PAGAR, PAGADA, COMPLETADA… */
+  | "reserva_paquete";
 
 export type Tono = "neutro" | "pendiente" | "exito" | "info" | "terminado" | "peligro";
 
@@ -348,6 +354,114 @@ const COBRO: Tabla = {
   NO_APLICA: { pasajero: "Sin cobro", operador: "Sin cobro", tono: "neutro" },
 };
 
+// ── Paquete turístico ──
+const PAQUETE: Tabla = {
+  BORRADOR: {
+    pasajero: "Borrador",
+    operador: "Borrador",
+    tono: "neutro",
+    ayuda: "Aún no está publicado; solo lo ve la agencia.",
+  },
+  PUBLICADO: {
+    pasajero: "Disponible",
+    operador: "Publicado",
+    tono: "exito",
+    ayuda: "Visible para los clientes cuando tiene salidas disponibles.",
+  },
+  PAUSADO: {
+    pasajero: "No disponible",
+    operador: "Pausado",
+    tono: "pendiente",
+    ayuda: "Oculto temporalmente; las reservas activas se mantienen.",
+  },
+  ARCHIVADO: {
+    pasajero: "No disponible",
+    operador: "Archivado",
+    tono: "terminado",
+    ayuda: "Ya no se ofrece ni admite nuevas salidas.",
+  },
+};
+
+// ── Salida de paquete turístico ──
+const SALIDA_PAQUETE: Tabla = {
+  DISPONIBLE: {
+    pasajero: "Disponible",
+    operador: "Disponible",
+    tono: "exito",
+    ayuda: "Tiene cupos abiertos para reservar.",
+  },
+  LLENA: {
+    pasajero: "Agotada",
+    operador: "Llena",
+    tono: "pendiente",
+    ayuda: "Todos los cupos de esta salida están ocupados.",
+  },
+  COMPLETADA: {
+    pasajero: "Completada",
+    operador: "Completada",
+    tono: "terminado",
+    ayuda: "La salida ya se realizó.",
+  },
+  CANCELADA: {
+    pasajero: "Cancelada",
+    operador: "Cancelada",
+    tono: "neutro",
+    ayuda: "La salida se canceló y se avisó a los clientes.",
+  },
+};
+
+// ── Reserva de paquete turístico (coherente con BOLETO) ──
+const RESERVA_PAQUETE: Tabla = {
+  RESERVA_SIN_PAGAR: {
+    pasajero: "Sin pagar",
+    operador: "Reserva sin pagar",
+    tono: "pendiente",
+    ayuda: "Cupos apartados sin pago. Se liberan si vence la reserva.",
+  },
+  PAGO_EN_VERIFICACION: {
+    pasajero: "Pago en verificación",
+    operador: "Pago por verificar",
+    tono: "pendiente",
+    ayuda: "El cliente registró un pago. Revísalo en Pagos por verificar.",
+  },
+  PAGO_RECHAZADO: {
+    pasajero: "Pago rechazado",
+    operador: "Pago rechazado",
+    tono: "peligro",
+    ayuda: "El pago no se confirmó. El cliente puede registrarlo de nuevo.",
+  },
+  RESERVADA: {
+    pasajero: "Apartada",
+    operador: "Apartada",
+    tono: "pendiente",
+    ayuda: "Cupos apartados.",
+  },
+  PAGADA: {
+    pasajero: "Confirmada",
+    operador: "Pagada",
+    tono: "exito",
+    ayuda: "Pagada. La reserva está confirmada.",
+  },
+  COMPLETADA: {
+    pasajero: "Completada",
+    operador: "Completada",
+    tono: "terminado",
+    ayuda: "El cliente completó la experiencia del paquete.",
+  },
+  CANCELADA: {
+    pasajero: "Cancelada",
+    operador: "Cancelada",
+    tono: "neutro",
+    ayuda: "La reserva se canceló y los cupos quedaron libres.",
+  },
+  EXPIRADA: {
+    pasajero: "Vencida",
+    operador: "Vencida",
+    tono: "terminado",
+    ayuda: "La reserva venció sin pago y los cupos se liberaron.",
+  },
+};
+
 const TABLAS: Record<Dominio, Tabla> = {
   boleto: BOLETO,
   encomienda: ENCOMIENDA,
@@ -364,6 +478,9 @@ const TABLAS: Record<Dominio, Tabla> = {
   reputacion: REPUTACION,
   retencion: RETENCION,
   cobro: COBRO,
+  paquete: PAQUETE,
+  salida_paquete: SALIDA_PAQUETE,
+  reserva_paquete: RESERVA_PAQUETE,
 };
 
 /** Dominios con estados booleanos: "true"/"false" se traducen a su clave. */

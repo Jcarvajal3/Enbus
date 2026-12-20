@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { AppSidebar, useMenuPanel } from "@/components/app-sidebar";
 import { BarraPestanas } from "@/components/movil/barra-pestanas";
 import { CabeceraMovil } from "@/components/movil/cabecera-movil";
-import { etiquetaRol } from "@/lib/estados";
+import { etiquetaRolPorAliado } from "@/lib/aliados";
 import { useUser } from "@/hooks/use-user";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { UserProvider, type UserProfile } from "@/hooks/use-user";
 import { MENU_ABIERTO_DESDE, useAnchoMinimo, useIsMobile } from "@/hooks/use-mobile";
-import { seccionDe } from "@/lib/navigation";
+import { navParaContexto, seccionDe, type RolPanel } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { MigaObjetoProvider, useMigaObjeto } from "@/components/miga-objeto";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
@@ -115,11 +115,12 @@ export function BarraSuperior({
 /** Clases del <main> en móvil: deja libre la barra de pestañas flotante (`--alto-pestanas`, globals.css). */
 export const CLASE_MAIN_MOVIL = "max-md:pb-[calc(var(--alto-pestanas)+1rem)]";
 
-/** Flujos de pantalla completa (venta/cobro de boletos y alta de encomienda): ocultan las pestañas inferiores en móvil. */
+/** Flujos de pantalla completa (venta/cobro de boletos, venta de paquetes y alta de encomienda): ocultan las pestañas inferiores en móvil. */
 const RUTAS_SIN_BARRA_INFERIOR = [
   "/cooperativas/taquilla/boletos/vender",
   "/cooperativas/taquilla/boletos/cobrar/",
   "/cooperativas/taquilla/encomiendas/nueva",
+  "/cooperativas/reservas-paquetes/vender",
 ];
 
 function ocultaBarraInferior(pathname: string): boolean {
@@ -130,12 +131,13 @@ function ocultaBarraInferior(pathname: string): boolean {
 
 function CabeceraMovilPanel({ headerExtra }: { headerExtra?: React.ReactNode }) {
   const { user } = useUser();
+  const grupos = navParaContexto(user.role as RolPanel, user.cooperativa_modulos, user.cooperativa_tipo);
   return (
     <CabeceraMovil
-      seccion={seccionDe(usePathname())}
+      seccion={seccionDe(usePathname(), grupos)}
       extra={headerExtra}
       nombre={user.nombre_completo}
-      rol={etiquetaRol(user.role)}
+      rol={etiquetaRolPorAliado(user.role, user.cooperativa_tipo)}
       login="/ingresar"
     />
   );
@@ -165,6 +167,7 @@ export function PanelShell({
   const menu = useMenuLateral(menuAbierto);
   const movil = useIsMobile();
   const sinBarraInferior = ocultaBarraInferior(pathname);
+  const grupos = navParaContexto(user.role as RolPanel, user.cooperativa_modulos, user.cooperativa_tipo);
 
   return (
     <UserProvider initialUser={user}>
@@ -178,7 +181,11 @@ export function PanelShell({
             <ConnectivityBanner />
             {/* Estado de la cooperativa (en revisión, rechazada, suspendida o desactivada): no se puede cerrar */}
             <EstadoCooperativaBanner />
-            {movil ? <CabeceraMovilPanel headerExtra={headerExtra} /> : <BarraSuperior seccion={seccionDe(pathname)} extra={headerExtra} />}
+            {movil ? (
+              <CabeceraMovilPanel headerExtra={headerExtra} />
+            ) : (
+              <BarraSuperior seccion={seccionDe(pathname, grupos)} extra={headerExtra} />
+            )}
             {/* SidebarInset ya es el <main>: el destino de "Saltar al contenido" es este bloque. */}
             <div id="contenido" tabIndex={-1} className="flex min-w-0 flex-1 flex-col p-5 outline-none lg:p-8 max-md:has-[[data-slot=principal-pagina]]:pb-[calc(7rem+env(safe-area-inset-bottom))]">
               {children}

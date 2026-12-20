@@ -32,7 +32,12 @@ import { formatBs, formatNumeroVE, formatUsd, leerMonto, usdABs } from "@/lib/di
 import { hoyVE, sumarDiasVE } from "@/lib/fechas";
 import { cn } from "@/lib/utils";
 import type { TipoMetodoPago } from "@/lib/types/pagos";
-import type { DatosPagoTaquilla, ResultadoTaquilla } from "../../../app/cooperativas/(panel)/taquilla/boletos/actions";
+import {
+  errorCampoDeCobro,
+  type DatosPagoTaquilla,
+  type ErrorCampoCobro,
+  type ResultadoTaquilla,
+} from "@/lib/pagos-taquilla";
 
 export const ID_FORM_COBRO = "venta-cobro";
 
@@ -73,29 +78,11 @@ function etiquetaCuenta(c: CuentaCooperativa) {
   return `${c.banco ?? "Cuenta"}${final ? ` ••••${final}` : ""} (${c.titular})`;
 }
 
-/** Error de un campo del cobro, devuelto por el servidor (`details.campo`). */
-export type ErrorCampoCobro = { campo: "monto" | "referencia" | "banco" | "fecha" | null; mensaje: string };
+export type { ErrorCampoCobro };
 
 /** Traduce un error del cobro (EB_*) al campo afectado del formulario. */
 export function errorDeCobro(res: Extract<ResultadoTaquilla<unknown>, { success: false }>): ErrorCampoCobro | null {
-  const campo = res.detalle?.campo;
-  if (res.codigo === "EB_MONTO_INSUFICIENTE") {
-    const esperado = typeof res.detalle?.esperado === "number" ? res.detalle.esperado : Number(res.detalle?.esperado);
-    const moneda = res.detalle?.moneda === "USD" ? "USD" : "VES";
-    return {
-      campo: "monto",
-      mensaje: Number.isFinite(esperado)
-        ? `El total a cobrar es ${moneda === "USD" ? formatUsd(esperado) : formatBs(esperado)}. El monto recibido no alcanza.`
-        : res.error,
-    };
-  }
-  if (campo === "monto" || campo === "referencia" || campo === "banco" || campo === "fecha") {
-    return { campo, mensaje: res.error };
-  }
-  if (res.codigo === "EB_DATOS_PAGO_INVALIDOS" || res.codigo === "EB_METODO_INVALIDO" || res.codigo === "EB_COMPROBANTE_INVALIDO") {
-    return { campo: null, mensaje: res.error };
-  }
-  return null;
+  return errorCampoDeCobro(res);
 }
 
 type CobroFormProps = {

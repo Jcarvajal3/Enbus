@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, ReactNode } from "react";
+import type { ModuloAliado, TipoAliado } from "@/lib/aliados";
 
 export type UserProfile = {
   id: string;
@@ -9,6 +10,10 @@ export type UserProfile = {
   cooperativa_id: string | null;
   cooperativa_nombre?: string | null;
   cooperativa_estado?: string | null;
+  /** Tipo de aliado comercial (cooperativa, agencia de viajes, posada). */
+  cooperativa_tipo?: TipoAliado;
+  /** Módulos habilitados para el aliado. */
+  cooperativa_modulos?: ModuloAliado[];
   /** Motivo del último cambio de estado (rechazo, suspensión, baja). Fase 3. */
   cooperativa_motivo_estado?: string | null;
   /** Cuándo cambió el estado por última vez (ISO). Fase 3. */

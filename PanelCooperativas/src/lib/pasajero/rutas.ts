@@ -5,6 +5,7 @@
 export const RUTAS_PASAJERO = {
   inicio: "/",
   viajes: "/viajes",
+  paquetes: "/paquetes",
   enviar: "/enviar",
   ingresar: "/ingresar",
   crearCuenta: "/crear-cuenta",
@@ -14,6 +15,7 @@ export const RUTAS_PASAJERO = {
   cuenta: "/cuenta",
   misBoletos: "/cuenta/boletos",
   misEncomiendas: "/cuenta/encomiendas",
+  misPaquetes: "/cuenta/paquetes",
   configuracion: "/cuenta/configuracion",
 } as const;
 
@@ -50,6 +52,35 @@ export function urlBoleto(id: string) {
 
 export function urlEncomienda(id: string) {
   return `${RUTAS_PASAJERO.misEncomiendas}/${encodeURIComponent(id)}`;
+}
+
+/** `/paquetes?destino=&tipo=&fecha=&orden=` (fecha `YYYY-MM-DD` en America/Caracas). */
+export function urlPaquetes(
+  p: { destino?: string | null; tipo?: string | null; fecha?: string | null; orden?: string | null } = {}
+) {
+  return conQuery(RUTAS_PASAJERO.paquetes, {
+    destino: p.destino,
+    tipo: p.tipo,
+    fecha: p.fecha,
+    orden: p.orden,
+  });
+}
+
+/** Detalle público de un paquete turístico. */
+export function urlPaquete(slug: string) {
+  return `${RUTAS_PASAJERO.paquetes}/${encodeURIComponent(slug)}`;
+}
+
+/** Flujo de compra/reserva de una salida específica de un paquete. */
+export function urlComprarPaquete(salidaId: string, personas?: number | null) {
+  return conQuery(`/comprar/paquete/${encodeURIComponent(salidaId)}`, {
+    personas: typeof personas === "number" && Number.isFinite(personas) && personas > 0 ? Math.trunc(personas) : null,
+  });
+}
+
+/** Detalle de una reserva de paquete del pasajero autenticado. */
+export function urlReservaPaquete(id: string) {
+  return `${RUTAS_PASAJERO.misPaquetes}/${encodeURIComponent(id)}`;
 }
 
 /**

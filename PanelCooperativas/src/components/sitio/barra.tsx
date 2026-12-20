@@ -8,6 +8,7 @@ import estilos from "./barra.module.css";
 /** Lo que hace el pasajero: comprar, enviar y rastrear. Con "/#…" sirve igual desde las demás páginas. */
 export const SECCIONES = [
   { href: "/viajes", texto: "Pasajes" },
+  { href: "/paquetes", texto: "Paquetes" },
   { href: "/enviar", texto: "Encomiendas" },
   { href: "/#rastrear", texto: "Rastrear envío" },
 ] as const;

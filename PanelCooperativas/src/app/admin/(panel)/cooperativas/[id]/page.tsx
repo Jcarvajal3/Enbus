@@ -10,6 +10,7 @@ import {
 } from "@/lib/data/admin-cooperativa-actividad";
 import { CooperativaDetailTabs } from "@/components/admin/cooperativas/cooperativa-detail-tabs";
 import { CooperativaActions } from "@/components/admin/cooperativas/cooperativa-actions";
+import { TipoAliadoBadge } from "@/components/admin/cooperativas/tipo-aliado-badge";
 import { SolicitudAcciones } from "@/components/admin/solicitudes/solicitud-acciones";
 import { StatusBadge } from "@/components/status-badge";
 import { PageHeader } from "@/components/page-header";
@@ -51,7 +52,12 @@ export default async function CooperativaDetailPage({ params, searchParams }: Pa
       <MigaObjeto label={cooperativa.nombre} />
       <PageHeader
         title={cooperativa.nombre}
-        estado={<StatusBadge status={cooperativa.estado} dominio="cooperativa" />}
+        estado={
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={cooperativa.estado} dominio="cooperativa" />
+            <TipoAliadoBadge tipo={cooperativa.tipo_aliado} />
+          </span>
+        }
         description={motivo}
       >
         {esSolicitud ? (

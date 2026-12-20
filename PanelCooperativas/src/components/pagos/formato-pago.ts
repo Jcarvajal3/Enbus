@@ -25,13 +25,14 @@ export function nombreMetodo(tipo: TipoMetodoPago | null | undefined): string {
 export function cuentaDestino(p: PagoPorVerificar): string {
   const titular = p.cuenta_titular ? ` (${p.cuenta_titular})` : "";
   const final = p.cuenta_final ? ` ••••${p.cuenta_final}` : "";
+  const entidad = p.tipo_recurso === "paquete" ? "la agencia" : "la cooperativa";
   switch (p.metodo_tipo) {
     case "ZELLE":
-      return `Zelle a ${p.cuenta_email_zelle ?? "la cuenta de la cooperativa"}${titular}`;
+      return `Zelle a ${p.cuenta_email_zelle ?? `la cuenta de ${entidad}`}${titular}`;
     case "PAGO_MOVIL":
-      return `Pago Móvil a ${p.cuenta_banco ?? "la cooperativa"}${final}${titular}`;
+      return `Pago Móvil a ${p.cuenta_banco ?? entidad}${final}${titular}`;
     case "TRANSFERENCIA_BANCARIA":
-      return `Transferencia a ${p.cuenta_banco ?? "la cooperativa"}${final}${titular}`;
+      return `Transferencia a ${p.cuenta_banco ?? entidad}${final}${titular}`;
     case "EFECTIVO":
       return "Efectivo en taquilla";
     case "PUNTO_DE_VENTA":

@@ -1,4 +1,5 @@
 import { Buscador } from "@/components/pasajero/busqueda/buscador";
+import type { DestinoPaquete } from "@/lib/pasajero/paquetes";
 import type { CiudadesConSalidas } from "@/lib/pasajero/viajes";
 import s from "./hero.module.css";
 
@@ -12,7 +13,13 @@ const METRICAS = [
  * Portada: titular claro a la izquierda con indicadores clave y el buscador protagonista a la
  * derecha en escritorio (apilado en móvil). Sin imágenes decorativas en el hero.
  */
-export function Hero({ ciudades }: { ciudades: CiudadesConSalidas }) {
+export function Hero({
+  ciudades,
+  destinosPaquetes = [],
+}: {
+  ciudades: CiudadesConSalidas;
+  destinosPaquetes?: DestinoPaquete[];
+}) {
   return (
     <section id="inicio" aria-labelledby="hero-titulo" className={s.hero}>
       <div className={`s-marco ${s.rejilla}`}>
@@ -51,7 +58,7 @@ export function Hero({ ciudades }: { ciudades: CiudadesConSalidas }) {
         </div>
 
         <div id="buscador" className={s.buscador}>
-          <Buscador ciudades={ciudades} modo="hero" />
+          <Buscador ciudades={ciudades} destinosPaquetes={destinosPaquetes} modo="hero" />
         </div>
       </div>
     </section>

@@ -9,45 +9,22 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { codigoEB, humanizeError, parseDetalleEB, type DetalleEB } from "@/lib/errores";
+import {
+  parametrosPago,
+  type DatosPagoTaquilla,
+  type ResultadoTaquilla,
+} from "@/lib/pagos-taquilla";
 import type {
   BoletoImpresion,
   CobroTaquilla,
   MonedaPago,
   ResumenCompra,
-  TipoMetodoPago,
   VentaTaquilla,
 } from "@/lib/types/pagos";
 
+export type { DatosPagoTaquilla, ResultadoTaquilla };
+
 type SupabaseServer = Awaited<ReturnType<typeof createClient>>;
-
-export type ResultadoTaquilla<T> =
-  | { success: true; data: T; error?: undefined; codigo?: undefined; detalle?: undefined }
-  | {
-      success: false;
-      data?: undefined;
-      error: string;
-      /** Código EB_* si lo hubo. */
-      codigo?: string;
-      /** `details` del error EB_* (asientos ocupados, monto esperado, campo…). */
-      detalle?: DetalleEB;
-    };
-
-/** Datos del cobro en taquilla (venta nueva o reserva de la app). */
-export type DatosPagoTaquilla = {
-  metodoTipo: TipoMetodoPago;
-  /** Cuenta de la cooperativa que recibió el pago (Pago Móvil, transferencia, Zelle; no en punto de venta). */
-  metodoPagoId?: string | null;
-  /** Solo efectivo: moneda en que pagó el pasajero. */
-  moneda?: MonedaPago | null;
-  /** Solo efectivo: lo que entregó el pasajero (para el vuelto). */
-  montoRecibido?: number | null;
-  referencia?: string | null;
-  /** 'YYYY-MM-DD' */
-  fecha?: string | null;
-  banco?: string | null;
-  /** Ruta del comprobante subido a `comprobantes-pago` (opcional; no en efectivo). */
-  comprobantePath?: string | null;
-};
 
 export type PasajeroVenta = {
   asiento: string;
@@ -60,7 +37,6 @@ export type PasajeroVenta = {
 export type OperacionTaquilla = VentaTaquilla;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MSG_CLAVE = "Falta la clave de la operación. Cierra el formulario y vuelve a abrirlo.";
 
 function fallo(error: unknown, accion: string): { success: false; error: string; codigo?: string; detalle?: DetalleEB } {
@@ -76,27 +52,6 @@ function fallo(error: unknown, accion: string): { success: false; error: string;
 function texto(v: string | null | undefined): string | null {
   const t = (v ?? "").trim();
   return t === "" ? null : t;
-}
-
-/** Parámetros de pago comunes a `fn_vender_boletos_taquilla` y `fn_cobrar_reserva_taquilla`. */
-function parametrosPago(p: DatosPagoTaquilla) {
-  const efectivo = p.metodoTipo === "EFECTIVO";
-  // Punto de venta: solo referencia del comprobante y fecha (sin cuenta ni banco).
-  const puntoVenta = p.metodoTipo === "PUNTO_DE_VENTA";
-  const fecha = texto(p.fecha);
-  const comprobante = efectivo ? null : texto(p.comprobantePath);
-  return {
-    p_metodo_tipo: p.metodoTipo,
-    p_metodo_pago_id: !efectivo && !puntoVenta && p.metodoPagoId && UUID_RE.test(p.metodoPagoId) ? p.metodoPagoId : null,
-    p_moneda: efectivo ? (p.moneda === "USD" ? "USD" : "VES") : null,
-    p_monto_recibido:
-      efectivo && typeof p.montoRecibido === "number" && Number.isFinite(p.montoRecibido) ? p.montoRecibido : null,
-    p_numero_referencia: efectivo ? null : texto(p.referencia),
-    p_fecha_transaccion: efectivo ? null : fecha && FECHA_RE.test(fecha) ? fecha : null,
-    p_banco_emisor: efectivo || puntoVenta || p.metodoTipo === "ZELLE" ? null : texto(p.banco),
-    // Solo se envía con foto: sin ella la llamada no depende del parámetro nuevo.
-    ...(comprobante ? { p_comprobante_path: comprobante } : {}),
-  };
 }
 
 function aNumero(v: unknown): number | null {

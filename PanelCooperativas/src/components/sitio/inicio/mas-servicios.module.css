@@ -243,6 +243,7 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--s-coral-deep);
+  text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
   transition: color var(--dur) ease;
@@ -295,6 +296,7 @@
   background: var(--s-paper);
   color: var(--s-ink);
   text-align: left;
+  text-decoration: none;
   font: inherit;
   overflow: hidden;
   cursor: pointer;
@@ -322,8 +324,67 @@
   object-fit: cover;
   transition: transform 550ms var(--ease);
 }
-.card:hover .foto {
+.fotoImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 550ms var(--ease);
+}
+.fotoFallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--s-cielo-soft), var(--s-canvas-2));
+  color: var(--s-cielo-deep);
+}
+.fotoFallback svg {
+  width: 40px;
+  height: 40px;
+}
+.card:hover .foto,
+.card:hover .fotoImg {
   transform: scale(1.04);
+}
+.pillDuracion {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 10px;
+  border-radius: var(--r-full);
+  background: rgb(12 23 48 / 0.78);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+.cardMetaLinea {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--s-muted);
+}
+.cardMetaLinea svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--s-cielo-deep);
+}
+.agenciaNombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notaAgencia {
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: var(--s-muted);
 }
 
 .pillPrecio {

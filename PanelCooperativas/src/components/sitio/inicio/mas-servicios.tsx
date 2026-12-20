@@ -1,11 +1,15 @@
 "use client";
 
 import Image, { type StaticImageData } from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
+  CalendarBlank,
   CarProfile,
   CheckCircle,
+  Compass,
+  MapPin,
   Star,
   X,
 } from "@phosphor-icons/react";
@@ -23,6 +27,10 @@ import posadaCasonaFoto from "@/components/sitio/fotos/servicios/posada-casona.j
 import posadaFrailesFoto from "@/components/sitio/fotos/servicios/posada-frailes.jpg";
 import posadaPlayaAzulFoto from "@/components/sitio/fotos/servicios/posada-playa-azul.jpg";
 import { formatNumeroVE, usdABs, type TasaRef } from "@/lib/dinero.generated";
+import { formatFechaCalendario } from "@/lib/fechas";
+import type { PaquetePublicoCard } from "@/lib/pasajero/paquetes";
+import { RUTAS_PASAJERO, urlPaquete } from "@/lib/pasajero/rutas";
+import { textoDuracionPaquete, urlFotoPaquete } from "@/lib/types/paquetes";
 import s from "./mas-servicios.module.css";
 
 interface ServicioPreview {
@@ -46,7 +54,7 @@ const EXPLORA = [
     foto: exploraTrasladosFoto,
   },
   {
-    href: "#paquetes",
+    href: RUTAS_PASAJERO.paquetes,
     titulo: "Paquetes Turísticos",
     desc: "Full days y escapadas todo incluido con agencias aliadas.",
     badge: "Todo incluido",
@@ -236,12 +244,24 @@ function formatBsAprox(usd: number, tasa: TasaRef | null): string | null {
   return `≈ Bs ${formatNumeroVE(usdABs(usd, tasa.tasa), 0)}`;
 }
 
+function formatPrecioUsdCorto(usd: number): string {
+  const esEntero = Math.abs(usd - Math.round(usd)) < 0.005;
+  return `$${formatNumeroVE(usd, esEntero ? 0 : 2)}`;
+}
+
 /**
- * Nuevas verticales en la portada (vista previa): accesos rápidos a servicios,
- * paquetes turísticos en bus, posadas verificadas y traslados ejecutivos.
+ * Nuevas verticales en la portada: accesos rápidos a servicios, paquetes turísticos en bus
+ * (reales cuando hay publicados; vista previa si aún no hay), posadas verificadas y traslados.
  */
-export function MasServicios({ tasa }: { tasa: TasaRef | null }) {
+export function MasServicios({
+  tasa,
+  paquetes = [],
+}: {
+  tasa: TasaRef | null;
+  paquetes?: PaquetePublicoCard[];
+}) {
   const [seleccionado, setSeleccionado] = useState<ServicioPreview | null>(null);
+  const hayPaquetesReales = paquetes.length > 0;
 
   useEffect(() => {
     if (!seleccionado) return;
@@ -270,9 +290,9 @@ export function MasServicios({ tasa }: { tasa: TasaRef | null }) {
           </span>
         </div>
         <ul className={s.exploraLista}>
-          {EXPLORA.map(({ href, titulo, desc, badge, tono, foto }) => (
-            <li key={titulo} className={s.exploraItem}>
-              <a href={href} className={s.exploraCard}>
+          {EXPLORA.map(({ href, titulo, desc, badge, tono, foto }) => {
+            const contenido = (
+              <>
                 <span className={s.exploraFotoWrap}>
                   <Image
                     src={foto}
@@ -290,9 +310,22 @@ export function MasServicios({ tasa }: { tasa: TasaRef | null }) {
                   <span className={s.exploraTitulo}>{titulo}</span>
                   <span className={s.exploraDesc}>{desc}</span>
                 </span>
-              </a>
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li key={titulo} className={s.exploraItem}>
+                {href.startsWith("/") ? (
+                  <Link href={href} className={s.exploraCard}>
+                    {contenido}
+                  </Link>
+                ) : (
+                  <a href={href} className={s.exploraCard}>
+                    {contenido}
+                  </a>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
 
@@ -304,82 +337,141 @@ export function MasServicios({ tasa }: { tasa: TasaRef | null }) {
               <h2 id="titulo-paquetes" className={s.titulo}>
                 Paquetes Turísticos en Bus
               </h2>
-              <span className={s.badgeNuevo}>Nuevo</span>
+              {!hayPaquetesReales && <span className={s.badgeNuevo}>Nuevo</span>}
             </div>
             <p className={s.bajada}>Viajes organizados con agencias autorizadas</p>
           </div>
-          <button
-            type="button"
-            className={s.accion}
-            onClick={() =>
-              setSeleccionado({
-                categoria: "Paquetes Turísticos en Bus",
-                titulo: "Full Day Morrocoy y más escapadas",
-                subtitulo: "Próximamente podrás reservar paquetes turísticos directo desde EnBus con pago en bolívares a tasa BCV.",
-                precioTexto: "Desde $35",
-                precioUsd: 35,
-                foto: morrocoyFoto,
-                incluye: [
-                  "Agencias verificadas con salidas garantizadas",
-                  "Transporte ejecutivo ida y vuelta incluido",
-                  "Pago en bolívares a tasa BCV o divisas",
-                ],
-              })
-            }
-          >
+          <Link href={RUTAS_PASAJERO.paquetes} className={s.accion}>
             Ver todos
             <ArrowRight weight="bold" aria-hidden />
-          </button>
+          </Link>
         </div>
 
-        <ul className={s.carrusel}>
-          {PAQUETES.map((p) => {
-            const bs = formatBsAprox(p.precioUsd, tasa);
-            return (
-              <li key={p.id} className={s.carruselItem}>
-                <button
-                  type="button"
-                  className={s.card}
-                  onClick={() =>
-                    setSeleccionado({
-                      categoria: "Paquete Turístico",
-                      titulo: p.titulo,
-                      subtitulo: p.subtitulo,
-                      precioTexto: `Desde $${p.precioUsd}`,
-                      precioUsd: p.precioUsd,
-                      foto: p.foto,
-                      incluye: p.incluye,
-                      detallePie: `Operado por ${p.agencia}`,
-                    })
-                  }
-                >
-                  <span className={s.fotoWrap}>
-                    <Image
-                      src={p.foto}
-                      alt={p.titulo}
-                      fill
-                      placeholder="blur"
-                      sizes="(min-width: 1060px) 280px, (min-width: 640px) 45vw, 78vw"
-                      className={s.foto}
-                    />
-                    <span className={`${s.pillPrecio} s-num`}>Desde ${p.precioUsd}</span>
-                  </span>
-                  <span className={s.cardCuerpo}>
-                    <span className={s.cardTitulo}>{p.titulo}</span>
-                    <span className={s.cardSub}>{p.subtitulo}</span>
-                    <span className={s.cardPie}>
-                      <span className={s.agencia}>
-                        <span className={s.punto} data-color={p.colorAgencia} aria-hidden />
-                        {p.agencia}
+        {hayPaquetesReales ? (
+          <ul className={s.carrusel}>
+            {paquetes.map((p) => {
+              const fotoUrl = urlFotoPaquete(p.fotos[0]);
+              const bs = formatBsAprox(p.precio_desde_usd, tasa);
+              const salida = p.proxima_salida;
+              const agotada = !salida || salida.estado === "LLENA" || salida.cupos_disponibles <= 0;
+              const destinoTexto = p.estado_destino
+                ? `${p.ciudad_destino}, ${p.estado_destino}`
+                : p.ciudad_destino;
+              return (
+                <li key={p.id} className={s.carruselItem}>
+                  <Link href={urlPaquete(p.slug)} className={s.card}>
+                    <span className={s.fotoWrap}>
+                      {fotoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={fotoUrl}
+                          alt={p.titulo}
+                          loading="lazy"
+                          className={s.fotoImg}
+                        />
+                      ) : (
+                        <span className={s.fotoFallback} aria-hidden>
+                          <Compass weight="regular" />
+                        </span>
+                      )}
+                      <span className={s.pillDuracion}>{textoDuracionPaquete(p)}</span>
+                      <span className={`${s.pillPrecio} s-num`}>
+                        Desde {formatPrecioUsdCorto(p.precio_desde_usd)}
                       </span>
-                      {bs && <span className={`${s.bs} s-num`}>{bs}</span>}
                     </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                    <span className={s.cardCuerpo}>
+                      <span className={s.cardTitulo}>{p.titulo}</span>
+                      <span className={s.cardMetaLinea}>
+                        <MapPin weight="bold" aria-hidden />
+                        <span>{destinoTexto}</span>
+                      </span>
+                      {salida && (
+                        <span className={s.cardMetaLinea}>
+                          <CalendarBlank weight="bold" aria-hidden />
+                          <span className="s-num">
+                            Próx. {formatFechaCalendario(salida.fecha_inicio)} ·{" "}
+                            {agotada
+                              ? "Agotada"
+                              : `${salida.cupos_disponibles} ${salida.cupos_disponibles === 1 ? "cupo" : "cupos"}`}
+                          </span>
+                        </span>
+                      )}
+                      <span className={s.cardPie}>
+                        <span className={s.agencia}>
+                          <span className={s.punto} data-color="ok" aria-hidden />
+                          <span className={s.agenciaNombre}>{p.agencia.nombre}</span>
+                        </span>
+                        {bs && <span className={`${s.bs} s-num`}>{bs}</span>}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <>
+            <ul className={s.carrusel}>
+              {PAQUETES.map((p) => {
+                const bs = formatBsAprox(p.precioUsd, tasa);
+                return (
+                  <li key={p.id} className={s.carruselItem}>
+                    <button
+                      type="button"
+                      className={s.card}
+                      onClick={() =>
+                        setSeleccionado({
+                          categoria: "Paquete Turístico",
+                          titulo: p.titulo,
+                          subtitulo: p.subtitulo,
+                          precioTexto: `Desde $${p.precioUsd}`,
+                          precioUsd: p.precioUsd,
+                          foto: p.foto,
+                          incluye: p.incluye,
+                          detallePie: `Operado por ${p.agencia}`,
+                        })
+                      }
+                    >
+                      <span className={s.fotoWrap}>
+                        <Image
+                          src={p.foto}
+                          alt={p.titulo}
+                          fill
+                          placeholder="blur"
+                          sizes="(min-width: 1060px) 280px, (min-width: 640px) 45vw, 78vw"
+                          className={s.foto}
+                        />
+                        <span className={`${s.pillPrecio} s-num`}>Desde ${p.precioUsd}</span>
+                      </span>
+                      <span className={s.cardCuerpo}>
+                        <span className={s.cardTitulo}>{p.titulo}</span>
+                        <span className={s.cardSub}>{p.subtitulo}</span>
+                        <span className={s.cardPie}>
+                          <span className={s.agencia}>
+                            <span className={s.punto} data-color={p.colorAgencia} aria-hidden />
+                            {p.agencia}
+                          </span>
+                          {bs && <span className={`${s.bs} s-num`}>{bs}</span>}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className={s.notaAgencia}>
+              Explora el{" "}
+              <Link href={RUTAS_PASAJERO.paquetes} className="s-enlace">
+                catálogo de paquetes
+              </Link>
+              . ¿Tienes una agencia?{" "}
+              <Link href="/cooperativas/registro?tipo=agencia" className="s-enlace">
+                Publica tus paquetes
+              </Link>
+              .
+            </p>
+          </>
+        )}
       </section>
 
       {/* 3. Posadas y Estadías verificadas */}

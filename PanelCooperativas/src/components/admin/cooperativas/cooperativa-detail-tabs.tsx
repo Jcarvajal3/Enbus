@@ -22,12 +22,20 @@ import { useTasaBCVAdmin } from "@/components/admin/dashboard/use-tasa-bcv-admin
 import { CLASE_PESTANA, ConteoPestana, Dato, Vacio } from "@/components/admin/detalle";
 import { formatDuracion, formatFechaVE } from "@/lib/fechas";
 import { documentoOGuion, SIN_DATO, telefonoOGuion } from "@/lib/mostrar";
-import { claveReputacion, etiquetaMetodoPago, etiquetaRol } from "@/lib/estados";
+import { claveReputacion, etiquetaMetodoPago } from "@/lib/estados";
+import {
+  etiquetaRolPorAliado,
+  normalizarModulos,
+  normalizarTipoAliado,
+  tieneModulo,
+} from "@/lib/aliados";
 import { formatCiudad } from "@/lib/ciudades";
 import { formatNumeroVE } from "@/lib/dinero";
 import { TarifaVigenteCard } from "@/components/tarifas/tarifa-vigente-card";
 import { HistorialTarifasTable } from "@/components/tarifas/historial-tarifas-table";
 import { Calificacion, RifIncompletoBadge } from "./cooperativas-table";
+import { TipoAliadoBadge } from "./tipo-aliado-badge";
+import { ModulosAliadoCard } from "./modulos-aliado-card";
 import { ActividadCooperativa, ResumenActividadCards } from "./cooperativa-actividad";
 import {
   PESTANAS_ACTIVIDAD,
@@ -96,24 +104,58 @@ export function CooperativaDetailTabs({ cooperativa, resumen, actividad }: Coope
   const [valorTab] = useParamUrl("tab", "general");
   const cambiarParams = useCambiarParams();
   const setTab = (v: string) => cambiarParams({ tab: v === "general" ? null : v, ...PARAMS_FILTRO });
-  const tab: Pestana = (PESTANAS as readonly string[]).includes(valorTab) ? (valorTab as Pestana) : "general";
+
+  const tipoAliado = normalizarTipoAliado(cooperativa.tipo_aliado);
+  const modulosActivos = normalizarModulos(cooperativa.modulos, tipoAliado);
+  const tieneBoletos = tieneModulo(modulosActivos, "boletos_bus");
+  const tieneEncomiendas = tieneModulo(modulosActivos, "encomiendas");
+
+  const pestanasVisibles = new Set<Pestana>(
+    PESTANAS.filter((p) => {
+      if (!tieneBoletos && (p === "viajes" || p === "boletos" || p === "rutas" || p === "unidades")) {
+        return false;
+      }
+      if (!tieneEncomiendas && (p === "encomiendas" || p === "tarifas")) {
+        return false;
+      }
+      return true;
+    })
+  );
+
+  const tab: Pestana = pestanasVisibles.has(valorTab as Pestana) ? (valorTab as Pestana) : "general";
   const promedio = Number(cooperativa.calificacion_promedio);
   const vigente = cooperativa.tarifas.find((t) => t.estado === "VIGENTE") ?? null;
   const programada = cooperativa.tarifas.find((t) => t.estado === "PROGRAMADA") ?? null;
+  const hayBotonPrincipalEnCabecera =
+    cooperativa.estado === "PENDIENTE" ||
+    cooperativa.estado === "RECHAZADA" ||
+    cooperativa.estado === "SUSPENDIDA";
+  const tituloDatos =
+    tipoAliado === "AGENCIA_VIAJES"
+      ? "Datos de la agencia"
+      : tipoAliado === "POSADA"
+        ? "Datos de la posada"
+        : "Datos de la cooperativa";
 
   return (
     <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="gap-4">
-      <TabsList aria-label="Secciones de la cooperativa">
+      <TabsList aria-label="Secciones del aliado">
         <TabsTrigger value="general" className={CLASE_PESTANA}>General</TabsTrigger>
-        <TabsTrigger value="viajes" className={CLASE_PESTANA}>
-          Viajes <ConteoPestana n={resumen.viajes_total ?? 0} />
-        </TabsTrigger>
-        <TabsTrigger value="boletos" className={CLASE_PESTANA}>
-          Boletos <ConteoPestana n={resumen.boletos_vendidos ?? 0} />
-        </TabsTrigger>
-        <TabsTrigger value="encomiendas" className={CLASE_PESTANA}>
-          Encomiendas <ConteoPestana n={resumen.encomiendas_total ?? 0} />
-        </TabsTrigger>
+        {tieneBoletos && (
+          <>
+            <TabsTrigger value="viajes" className={CLASE_PESTANA}>
+              Viajes <ConteoPestana n={resumen.viajes_total ?? 0} />
+            </TabsTrigger>
+            <TabsTrigger value="boletos" className={CLASE_PESTANA}>
+              Boletos <ConteoPestana n={resumen.boletos_vendidos ?? 0} />
+            </TabsTrigger>
+          </>
+        )}
+        {tieneEncomiendas && (
+          <TabsTrigger value="encomiendas" className={CLASE_PESTANA}>
+            Encomiendas <ConteoPestana n={resumen.encomiendas_total ?? 0} />
+          </TabsTrigger>
+        )}
         <TabsTrigger value="pagos" className={CLASE_PESTANA}>
           Pagos <ConteoPestana n={resumen.pagos_total ?? 0} />
         </TabsTrigger>
@@ -123,15 +165,21 @@ export function CooperativaDetailTabs({ cooperativa, resumen, actividad }: Coope
         <TabsTrigger value="metodos" className={CLASE_PESTANA}>
           Métodos de pago <ConteoPestana n={cooperativa.metodos_pago.length} />
         </TabsTrigger>
-        <TabsTrigger value="rutas" className={CLASE_PESTANA}>
-          Rutas <ConteoPestana n={cooperativa.rutas.length} />
-        </TabsTrigger>
-        <TabsTrigger value="unidades" className={CLASE_PESTANA}>
-          Unidades <ConteoPestana n={cooperativa.buses.length} />
-        </TabsTrigger>
-        <TabsTrigger value="tarifas" className={CLASE_PESTANA}>
-          Tarifas <ConteoPestana n={cooperativa.tarifas.length} />
-        </TabsTrigger>
+        {tieneBoletos && (
+          <>
+            <TabsTrigger value="rutas" className={CLASE_PESTANA}>
+              Rutas <ConteoPestana n={cooperativa.rutas.length} />
+            </TabsTrigger>
+            <TabsTrigger value="unidades" className={CLASE_PESTANA}>
+              Unidades <ConteoPestana n={cooperativa.buses.length} />
+            </TabsTrigger>
+          </>
+        )}
+        {tieneEncomiendas && (
+          <TabsTrigger value="tarifas" className={CLASE_PESTANA}>
+            Tarifas <ConteoPestana n={cooperativa.tarifas.length} />
+          </TabsTrigger>
+        )}
         <TabsTrigger value="empleados" className={CLASE_PESTANA}>
           Empleados <ConteoPestana n={cooperativa.empleados.length} />
         </TabsTrigger>
@@ -143,7 +191,17 @@ export function CooperativaDetailTabs({ cooperativa, resumen, actividad }: Coope
 
       {/* General */}
       <TabsContent value="general" className="flex flex-col gap-4">
-        <ResumenActividadCards resumen={resumen} />
+        <ResumenActividadCards
+          resumen={resumen}
+          modulos={modulosActivos}
+          totalPaquetes={cooperativa.totalPaquetes}
+        />
+        <ModulosAliadoCard
+          cooperativaId={cooperativa.id}
+          tipoActual={tipoAliado}
+          modulosActuales={modulosActivos}
+          hayBotonPrincipalEnCabecera={hayBotonPrincipalEnCabecera}
+        />
         <Card>
           <CardHeader className="flex flex-row items-center gap-3">
             <Avatar className="size-12">
@@ -152,11 +210,14 @@ export function CooperativaDetailTabs({ cooperativa, resumen, actividad }: Coope
                 {cooperativa.nombre.substring(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            <CardTitle>Datos de la cooperativa</CardTitle>
+            <CardTitle>{tituloDatos}</CardTitle>
           </CardHeader>
           <CardContent>
             <dl className="grid gap-x-6 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
               <Dato etiqueta="Nombre comercial">{cooperativa.nombre}</Dato>
+              <Dato etiqueta="Tipo de aliado">
+                <TipoAliadoBadge tipo={tipoAliado} />
+              </Dato>
               <Dato etiqueta="RIF">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="font-mono">{cooperativa.rif}</span>
@@ -183,7 +244,7 @@ export function CooperativaDetailTabs({ cooperativa, resumen, actividad }: Coope
       </TabsContent>
 
       {/* Actividad: viajes, boletos, encomiendas y pagos (la lista llega ya paginada del servidor) */}
-      {PESTANAS_ACTIVIDAD.map((p: PestanaActividad) => (
+      {PESTANAS_ACTIVIDAD.filter((p) => pestanasVisibles.has(p)).map((p: PestanaActividad) => (
         <TabsContent key={p} value={p}>
           {actividad?.tab === p ? <ActividadCooperativa actividad={actividad} /> : null}
         </TabsContent>
@@ -289,7 +350,7 @@ export function CooperativaDetailTabs({ cooperativa, resumen, actividad }: Coope
       </TabsContent>
 
       {/* Rutas */}
-      <TabsContent value="rutas">
+      {tieneBoletos && <TabsContent value="rutas">
         <Card className="gap-0 overflow-hidden p-0 max-md:overflow-visible max-md:bg-transparent max-md:shadow-none">
           <ListaResponsive
             items={cooperativa.rutas}
@@ -374,10 +435,10 @@ export function CooperativaDetailTabs({ cooperativa, resumen, actividad }: Coope
             )}
           />
         </Card>
-      </TabsContent>
+      </TabsContent>}
 
       {/* Tarifas */}
-      <TabsContent value="tarifas">
+      {tieneEncomiendas && <TabsContent value="tarifas">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <TarifaVigenteCard tarifa={vigente} programada={programada} soloLectura />
@@ -386,10 +447,10 @@ export function CooperativaDetailTabs({ cooperativa, resumen, actividad }: Coope
             <HistorialTarifasTable tarifas={cooperativa.tarifas} />
           </div>
         </div>
-      </TabsContent>
+      </TabsContent>}
 
       {/* Unidades (buses) */}
-      <TabsContent value="unidades">
+      {tieneBoletos && <TabsContent value="unidades">
         <Card className="gap-0 overflow-hidden p-0 max-md:overflow-visible max-md:bg-transparent max-md:shadow-none">
           <ListaResponsive
             items={cooperativa.buses}
@@ -459,7 +520,7 @@ export function CooperativaDetailTabs({ cooperativa, resumen, actividad }: Coope
             )}
           />
         </Card>
-      </TabsContent>
+      </TabsContent>}
 
       {/* Empleados */}
       <TabsContent value="empleados">
@@ -483,7 +544,7 @@ export function CooperativaDetailTabs({ cooperativa, resumen, actividad }: Coope
                 title={emp.nombre_completo}
                 subtitle={emp.email || "Sin correo"}
                 badge={<StatusBadge status={emp.isBanned ? "SUSPENDIDA" : "ACTIVA"} dominio="cuenta" />}
-                meta={etiquetaRol(emp.role)}
+                meta={etiquetaRolPorAliado(emp.role, tipoAliado)}
               />
             )}
             tabla={(items) => (
@@ -507,7 +568,7 @@ export function CooperativaDetailTabs({ cooperativa, resumen, actividad }: Coope
                     <TableCell className="hidden font-mono text-[13px] lg:table-cell">{documentoOGuion(emp.cedula_rif)}</TableCell>
                     <TableCell className="hidden md:table-cell">{telefonoOVacio(emp.telefono)}</TableCell>
                     <TableCell>
-                      <TonoBadge tono="neutro">{etiquetaRol(emp.role)}</TonoBadge>
+                      <TonoBadge tono="neutro">{etiquetaRolPorAliado(emp.role, tipoAliado)}</TonoBadge>
                     </TableCell>
                     <TableCell>
                       <StatusBadge status={emp.isBanned ? "SUSPENDIDA" : "ACTIVA"} dominio="cuenta" />

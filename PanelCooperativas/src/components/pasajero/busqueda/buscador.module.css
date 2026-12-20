@@ -57,6 +57,51 @@
 .pestana[aria-selected="true"][data-tono="coral"] svg {
   color: var(--s-coral);
 }
+.pestana[aria-selected="true"][data-tono="sol"] svg {
+  color: var(--s-sol-deep);
+}
+.selectNativo {
+  appearance: none;
+  padding-right: 36px;
+  cursor: pointer;
+}
+.caretSelect {
+  position: absolute;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--s-muted);
+  pointer-events: none;
+}
+.caretSelect svg {
+  width: 15px;
+  height: 15px;
+}
+.fechaOpcionalWrap {
+  display: grid;
+  gap: 6px;
+}
+.limpiarFecha {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--s-cielo-deep);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.limpiarFecha svg {
+  width: 12px;
+  height: 12px;
+}
+.limpiarFecha:hover {
+  text-decoration: underline;
+}
 @media (max-width: 420px) {
   .pestana {
     padding: 0 16px;
@@ -526,15 +571,39 @@
 .hero .pestanas {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
   padding: 4px;
   border-radius: 14px;
 }
 .hero .pestana {
   justify-content: center;
   min-height: 42px;
-  padding: 0 14px;
+  min-width: 0;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 14px;
+  white-space: nowrap;
   border-radius: 10px;
+}
+@media (max-width: 440px) {
+  .hero {
+    padding: 14px;
+  }
+  .hero .pestanas {
+    grid-template-columns: 0.9fr 1.28fr 0.94fr;
+    padding: 3px;
+  }
+  .hero .pestana {
+    min-height: 40px;
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 12.5px;
+  }
+  .hero .pestana svg {
+    width: 15px;
+    height: 15px;
+  }
 }
 .hero .formulario {
   grid-template-columns: minmax(0, 1fr);

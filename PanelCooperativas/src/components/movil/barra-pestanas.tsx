@@ -19,6 +19,7 @@ import { HojaGrupo } from "@/components/movil/hoja-grupo";
 const TONO_GRUPO: Record<string, IconTileTone> = {
   boletos: "sky",
   encomiendas: "coral",
+  paquetes: "mint",
   cooperativas: "sky",
   operacion: "coral",
 };

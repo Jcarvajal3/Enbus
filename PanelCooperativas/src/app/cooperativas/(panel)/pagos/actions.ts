@@ -12,6 +12,7 @@ import type {
   PagoPorVerificar,
   ResultadoAprobarPago,
   ResultadoRechazarPago,
+  TipoRecursoPago,
 } from "@/lib/types/pagos";
 
 export type ResultadoAccion<T> =
@@ -20,7 +21,8 @@ export type ResultadoAccion<T> =
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
-const MSG_PAGO_NO_ENCONTRADO = "No encontramos este pago en tu cooperativa. Actualiza la lista.";
+const TIPOS_RECURSO_VALIDOS: readonly TipoRecursoPago[] = ["boleto", "encomienda", "paquete"];
+const MSG_PAGO_NO_ENCONTRADO = "No encontramos este pago. Actualiza la lista.";
 
 /** Pantallas que muestran pagos o estados que cambian al aprobar/rechazar. */
 function revalidarPantallasDePago() {
@@ -28,17 +30,18 @@ function revalidarPantallasDePago() {
   revalidatePath("/cooperativas/taquilla/boletos");
   revalidatePath("/cooperativas/taquilla/encomiendas");
   revalidatePath("/cooperativas/entrega");
+  revalidatePath("/cooperativas/reservas-paquetes");
 }
 
 function fallo(error: unknown, accion: string): { success: false; error: string; codigo?: string } {
   return { success: false, error: humanizeError(error, accion), codigo: codigoEB(error) ?? undefined };
 }
 
-/** Bandeja: pagos digitales pendientes de la cooperativa (los más recientes primero). */
+/** Bandeja: pagos digitales pendientes (los más recientes primero). */
 export async function listarPagosPorVerificar(
-  tipo?: "boleto" | "encomienda"
+  tipo?: TipoRecursoPago
 ): Promise<ResultadoAccion<PagoPorVerificar[]>> {
-  const pTipo = tipo === "boleto" || tipo === "encomienda" ? tipo : null;
+  const pTipo = tipo && TIPOS_RECURSO_VALIDOS.includes(tipo) ? tipo : null;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("fn_pagos_por_verificar", { p_tipo: pTipo });
   if (error) return fallo(error, "cargar los pagos por verificar");
@@ -52,13 +55,13 @@ export async function listarPagosPorVerificar(
 /** Pagos ya verificados de un día (AAAA-MM-DD, hora de Venezuela) para exportar la conciliación. */
 export async function listarPagosConciliacion(
   fecha: string,
-  tipo: "boleto" | "encomienda"
+  tipo: TipoRecursoPago
 ): Promise<ResultadoAccion<PagoPorVerificar[]>> {
   if (!FECHA_RE.test(fecha ?? "") || Number.isNaN(Date.parse(`${fecha}T00:00:00Z`))) {
     return { success: false, error: "Elige un día válido.", codigo: "EB_DATOS_INVALIDOS" };
   }
-  if (tipo !== "boleto" && tipo !== "encomienda") {
-    return { success: false, error: "Elige boletos o encomiendas.", codigo: "EB_DATOS_INVALIDOS" };
+  if (!TIPOS_RECURSO_VALIDOS.includes(tipo)) {
+    return { success: false, error: "Elige boletos, encomiendas o paquetes.", codigo: "EB_DATOS_INVALIDOS" };
   }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("fn_pagos_conciliacion", { p_fecha: fecha, p_tipo: tipo });

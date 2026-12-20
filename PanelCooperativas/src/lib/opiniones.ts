@@ -43,8 +43,8 @@ export function etiquetaRespuestaOpinion(clave: string): string {
   return clave === RESPUESTA_COMENTARIO ? "Comentario" : textoRespuestaOpinion(clave);
 }
 
-/** Qué se compró: un boleto (referencia = id de la compra) o una encomienda (referencia = id del envío). */
-export const TIPOS_OPINION = ["boleto", "encomienda"] as const;
+/** Qué se compró: un boleto (referencia = id de la compra), una encomienda (id del envío) o un paquete (id de la reserva). */
+export const TIPOS_OPINION = ["boleto", "encomienda", "paquete"] as const;
 export type TipoOpinion = (typeof TIPOS_OPINION)[number];
 
 export function esTipoOpinion(valor: unknown): valor is TipoOpinion {
@@ -54,4 +54,5 @@ export function esTipoOpinion(valor: unknown): valor is TipoOpinion {
 export const ETIQUETA_TIPO_OPINION: Record<TipoOpinion, string> = {
   boleto: "Boleto",
   encomienda: "Encomienda",
+  paquete: "Paquete",
 };

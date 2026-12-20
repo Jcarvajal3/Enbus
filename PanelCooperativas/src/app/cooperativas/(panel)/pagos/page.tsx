@@ -5,7 +5,7 @@
 // (boletos y encomiendas). Cada uno se compara con el banco en el diálogo
 // único de verificación (aprobar o rechazar con motivo).
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowClockwise, CheckCircle, Info, Warning } from "@phosphor-icons/react";
 import { PageHeader } from "@/components/page-header";
@@ -26,30 +26,51 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useParamUrl } from "@/hooks/use-param-url";
+import { useUser } from "@/hooks/use-user";
+import { MODULOS_POR_DEFECTO, tieneModulo, type ModuloAliado } from "@/lib/aliados";
 import { type TasaRef } from "@/lib/dinero";
-import { formatFechaHoraCortaVE, formatHaceTiempo } from "@/lib/fechas";
+import { formatFechaHoraCortaVE, formatHaceTiempo, hoyVE } from "@/lib/fechas";
 import { humanizeError } from "@/lib/errores";
 import { formatCedula } from "@/lib/ve";
 import { ICONO_SECCION } from "@/lib/navigation";
-import { conceptoDePago, type PagoPorVerificar } from "@/lib/types/pagos";
+import { conceptoDePago, type PagoPorVerificar, type TipoRecursoPago } from "@/lib/types/pagos";
 import { formatEnMoneda, nombreMetodo, ROL_PAGADOR } from "@/components/pagos/formato-pago";
 import { cn } from "@/lib/utils";
 import { listarPagosPorVerificar } from "./actions";
 
-type Pestana = "todos" | "boleto" | "encomienda";
+type Pestana = "todos" | TipoRecursoPago;
 
-const PESTANAS: { id: Pestana; titulo: string }[] = [
-  { id: "todos", titulo: "Todos" },
-  { id: "boleto", titulo: "Boletos" },
-  { id: "encomienda", titulo: "Encomiendas" },
+const PESTANAS_POR_MODULO: { modulo: ModuloAliado; id: TipoRecursoPago; titulo: string }[] = [
+  { modulo: "boletos_bus", id: "boleto", titulo: "Boletos" },
+  { modulo: "encomiendas", id: "encomienda", titulo: "Encomiendas" },
+  { modulo: "paquetes_turisticos", id: "paquete", titulo: "Paquetes" },
 ];
+
+const ETIQUETA_VACIO_PESTANA: Record<TipoRecursoPago, string> = {
+  boleto: "boletos",
+  encomienda: "encomiendas",
+  paquete: "paquetes",
+};
 
 const COLUMNAS = 7;
 
 const REFRESCO_MS = 60 * 1000;
 
-function leerPestana(valor: string | null): Pestana {
-  return valor === "boleto" || valor === "encomienda" ? valor : "todos";
+function leerPestana(valor: string | null, permitidas: readonly Pestana[]): Pestana {
+  if (valor && permitidas.includes(valor as Pestana)) return valor as Pestana;
+  return "todos";
+}
+
+function iconoDeRecurso(tipo: TipoRecursoPago) {
+  if (tipo === "encomienda") return { icon: ICONO_SECCION.taquillaEncomiendas, tone: "coral" as const };
+  if (tipo === "paquete") return { icon: ICONO_SECCION.paquetes, tone: "sky" as const };
+  return { icon: ICONO_SECCION.taquillaBoletos, tone: "sky" as const };
+}
+
+function textoRecursoVencido(tipo: TipoRecursoPago): string {
+  if (tipo === "encomienda") return "Envío cerrado";
+  if (tipo === "paquete") return "Reserva vencida";
+  return "Boletos vencidos";
 }
 
 function Diferencia({ pago }: { pago: PagoPorVerificar }) {
@@ -92,12 +113,34 @@ function tasaDe(p: PagoPorVerificar): TasaRef | null {
 }
 
 function viajeYaSalio(p: PagoPorVerificar, ahora: number) {
-  return p.tipo_recurso === "boleto" && !!p.viaje_salida && ahora > 0 && new Date(p.viaje_salida).getTime() < ahora;
+  if (!p.viaje_salida || ahora <= 0) return false;
+  if (p.tipo_recurso === "boleto") {
+    return new Date(p.viaje_salida).getTime() < ahora;
+  }
+  if (p.tipo_recurso === "paquete") {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p.viaje_salida)) {
+      return p.viaje_salida < hoyVE();
+    }
+    return new Date(p.viaje_salida).getTime() < ahora;
+  }
+  return false;
 }
 
 function BandejaPagos() {
+  const { user } = useUser();
+  const pestanas = useMemo<{ id: Pestana; titulo: string }[]>(() => {
+    const modulos = user.cooperativa_modulos ?? MODULOS_POR_DEFECTO[user.cooperativa_tipo ?? "COOPERATIVA"];
+    const activas = PESTANAS_POR_MODULO.filter((p) => tieneModulo(modulos, p.modulo)).map(({ id, titulo }) => ({
+      id,
+      titulo,
+    }));
+    if (activas.length <= 1) return activas;
+    return [{ id: "todos", titulo: "Todos" }, ...activas];
+  }, [user.cooperativa_modulos, user.cooperativa_tipo]);
+  const mostrarPestanas = pestanas.length > 1;
+
   const [tipo] = useParamUrl("tipo", "todos");
-  const pestana = leerPestana(tipo);
+  const pestana = mostrarPestanas ? leerPestana(tipo, pestanas.map((p) => p.id)) : "todos";
   // El pago abierto vive en la URL (?id=): se comparte y "Atrás" lo cierra.
   const [pagoAbierto, setPagoAbierto] = useParamUrl("id");
 
@@ -152,11 +195,13 @@ function BandejaPagos() {
         secundarias={[{ etiqueta: "Actualizar", icono: ArrowClockwise, onClick: () => void cargar(), cargando }]}
       />
 
-      <TabsUrl
-        param="tipo"
-        defecto="todos"
-        opciones={PESTANAS.map((p) => ({ valor: p.id, etiqueta: p.titulo, conteo: cargando ? undefined : cuenta(p.id) }))}
-      />
+      {mostrarPestanas && (
+        <TabsUrl
+          param="tipo"
+          defecto="todos"
+          opciones={pestanas.map((p) => ({ valor: p.id, etiqueta: p.titulo, conteo: cargando ? undefined : cuenta(p.id) }))}
+        />
+      )}
 
       {primeraCarga ? (
         <TablaSkeleton columnas={COLUMNAS} />
@@ -172,8 +217,8 @@ function BandejaPagos() {
             tono="mint"
             description={
               pestana === "todos"
-                ? "Aquí llegan los pagos que registran tus clientes en la app."
-                : `No hay pagos de ${pestana === "boleto" ? "boletos" : "encomiendas"} por verificar.`
+                ? "Aquí llegan los pagos digitales que registran tus clientes."
+                : `No hay pagos de ${ETIQUETA_VACIO_PESTANA[pestana]} por verificar.`
             }
             action={
               <Link href="/cooperativas/dashboard" className={buttonVariants({ variant: "outline", size: "lg" })}>
@@ -226,20 +271,18 @@ function BandejaPagos() {
                         </TableCell>
                         <TableCell className="min-w-56 max-w-[18rem]">
                           <div className="flex items-center gap-3">
-                            <IconTile
-                              icon={p.tipo_recurso === "encomienda" ? ICONO_SECCION.taquillaEncomiendas : ICONO_SECCION.taquillaBoletos}
-                              tone={p.tipo_recurso === "encomienda" ? "coral" : "sky"}
-                              size="sm"
-                            />
+                            <IconTile {...iconoDeRecurso(p.tipo_recurso)} size="sm" />
                             <span className="block min-w-0 whitespace-normal">{conceptoDePago(p)}</span>
                           </div>
                           {(viajeSalio || p.recurso_vencido) && (
                             <span className="mt-2 flex flex-wrap gap-1">
-                              {viajeSalio && <TonoBadge tono="pendiente">El viaje ya salió</TonoBadge>}
-                              {p.recurso_vencido && (
-                                <TonoBadge tono="peligro">
-                                  {p.tipo_recurso === "encomienda" ? "Envío cerrado" : "Boletos vencidos"}
+                              {viajeSalio && (
+                                <TonoBadge tono="pendiente">
+                                  {p.tipo_recurso === "paquete" ? "La salida ya pasó" : "El viaje ya salió"}
                                 </TonoBadge>
+                              )}
+                              {p.recurso_vencido && (
+                                <TonoBadge tono="peligro">{textoRecursoVencido(p.tipo_recurso)}</TonoBadge>
                               )}
                             </span>
                           )}
@@ -291,12 +334,7 @@ function BandejaPagos() {
                 <EntityCard
                   onClick={() => setPagoAbierto(p.pago_id)}
                   etiqueta={`Verificar el pago de ${cliente}`}
-                  leading={
-                    <IconTile
-                      icon={p.tipo_recurso === "encomienda" ? ICONO_SECCION.taquillaEncomiendas : ICONO_SECCION.taquillaBoletos}
-                      tone={p.tipo_recurso === "encomienda" ? "coral" : "sky"}
-                    />
-                  }
+                  leading={<IconTile {...iconoDeRecurso(p.tipo_recurso)} />}
                   title={cliente}
                   subtitle={conceptoDePago(p)}
                   lineasSubtitulo={2}
@@ -310,10 +348,14 @@ function BandejaPagos() {
                           Referencia repetida
                         </span>
                       )}
-                      {salio && <span className="text-[13px] font-medium text-warning-text">El viaje ya salió</span>}
+                      {salio && (
+                        <span className="text-[13px] font-medium text-warning-text">
+                          {p.tipo_recurso === "paquete" ? "La salida ya pasó" : "El viaje ya salió"}
+                        </span>
+                      )}
                       {p.recurso_vencido && (
                         <span className="text-[13px] font-medium text-destructive-text">
-                          {p.tipo_recurso === "encomienda" ? "Envío cerrado" : "Boletos vencidos"}
+                          {textoRecursoVencido(p.tipo_recurso)}
                         </span>
                       )}
                     </span>

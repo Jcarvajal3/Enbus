@@ -16,6 +16,19 @@ export type ProximaSalida = {
   encomiendas_por_despachar: number;
 };
 
+/** `proxima_salida_paquete` de `fn_bandeja_cooperativa()` para agencias de viajes. */
+export type ProximaSalidaPaquete = {
+  salida_id: string;
+  paquete_id: string;
+  titulo: string;
+  /** 'YYYY-MM-DD' */
+  fecha_inicio: string;
+  hora_salida: string | null;
+  cupos_vendidos: number;
+  cupos_disponibles: number;
+  cupos_totales: number;
+};
+
 /** Respuesta de `fn_bandeja_cooperativa()`: conteos de "Requiere tu atención". */
 export type BandejaCooperativa = {
   pagos_por_verificar: number;
@@ -28,6 +41,8 @@ export type BandejaCooperativa = {
   encomiendas_por_despachar: number;
   encomiendas_en_camino: number;
   proxima_salida: ProximaSalida | null;
+  /** Próxima salida de paquete turístico (agencias). */
+  proxima_salida_paquete?: ProximaSalidaPaquete | null;
   /** Salidas de hoy y mañana sin unidad. Puede faltar hasta aplicar 20261127000001. */
   salidas_sin_unidad?: number;
   /** Salidas futuras fuera de horario que conservan pasajeros. Puede faltar hasta aplicar 20261127000001. */

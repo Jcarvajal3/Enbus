@@ -27,7 +27,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AvisoError } from "@/components/aviso-error";
 import { ErrorState } from "@/components/error-state";
 import { avisarExito, avisarInfo } from "@/lib/avisos";
-import { formatFechaHoraVE, formatFechaVE } from "@/lib/fechas";
+import { formatFechaHoraVE, formatFechaVE, hoyVE } from "@/lib/fechas";
 import { formatCedula, formatTelefono } from "@/lib/ve";
 import { Monto } from "@/components/monto";
 import { StatusBadge } from "@/components/status-badge";
@@ -185,8 +185,18 @@ export function VerificarPagoDialog({
 
   const pendiente = pago?.estado_verificacion === "PENDIENTE";
   const puedeAprobar = pendiente && !pago?.recurso_vencido;
-  const viajeSalio =
-    pago?.tipo_recurso === "boleto" && !!pago.viaje_salida && new Date(pago.viaje_salida).getTime() < cargadoAt;
+  const esPaquete = pago?.tipo_recurso === "paquete";
+  const viajeSalio = Boolean(
+    pago?.viaje_salida &&
+      cargadoAt > 0 &&
+      (pago.tipo_recurso === "boleto"
+        ? new Date(pago.viaje_salida).getTime() < cargadoAt
+        : pago.tipo_recurso === "paquete"
+          ? /^\d{4}-\d{2}-\d{2}$/.test(pago.viaje_salida)
+            ? pago.viaje_salida < hoyVE()
+            : new Date(pago.viaje_salida).getTime() < cargadoAt
+          : false)
+  );
 
   // Foco al terminar de cargar: "Aprobar pago…" (Enter abre la confirmación y otro Enter aprueba).
   // Si ya no se puede aprobar (boletos vencidos, envío cerrado), en "Rechazar…": su confirmación
@@ -225,7 +235,9 @@ export function VerificarPagoDialog({
             avisarExito(
               pago.tipo_recurso === "encomienda"
                 ? "Pago aprobado. El envío del cliente continúa."
-                : "Pago aprobado. El cliente ya puede usar su boleto."
+                : pago.tipo_recurso === "paquete"
+                  ? "Pago aprobado. La reserva del cliente quedó confirmada."
+                  : "Pago aprobado. El cliente ya puede usar su boleto."
             );
           }
           enviandoRef.current = false;
@@ -233,9 +245,13 @@ export function VerificarPagoDialog({
           onOpenChange(false);
           return { ok: true };
         }
-        if (res.codigo === "EB_PAGO_YA_RESUELTO" || res.codigo === "EB_BOLETOS_NO_ACTIVABLES") {
+        if (
+          res.codigo === "EB_PAGO_YA_RESUELTO" ||
+          res.codigo === "EB_BOLETOS_NO_ACTIVABLES" ||
+          res.codigo === "EB_RESERVA_NO_ACTIVABLE"
+        ) {
           // El pago cambió: se cierra la confirmación y el aviso se lee en el diálogo, ya recargado
-          // (con boletos vencidos, el foco pasa a "Rechazar…").
+          // (con boletos/reserva vencidos, el foco pasa a "Rechazar…").
           setErrorAccion(res.error);
           await cargar();
           return { ok: true };
@@ -250,7 +266,9 @@ export function VerificarPagoDialog({
             ? "Este pago ya estaba rechazado."
             : res.data.boletos_liberados
               ? "Pago rechazado. Los asientos quedaron libres y le avisamos al cliente."
-              : "Pago rechazado. Le avisamos al cliente con el motivo."
+              : res.data.cupos_liberados || pago.tipo_recurso === "paquete"
+                ? "Pago rechazado. Los cupos quedaron libres y le avisamos al cliente."
+                : "Pago rechazado. Le avisamos al cliente con el motivo."
         );
         enviandoRef.current = false;
         onResuelto({ aprobado: false });
@@ -348,20 +366,58 @@ export function VerificarPagoDialog({
               <Aviso tono="rojo">
                 {pago.tipo_recurso === "encomienda"
                   ? "Esta encomienda ya se canceló o se devolvió. Recházalo con el motivo y devuelve el dinero."
-                  : "Los boletos de este pago ya vencieron o se cancelaron. Recházalo con el motivo y devuelve el dinero."}
+                  : pago.tipo_recurso === "paquete"
+                    ? "Esta reserva ya venció o se canceló. Recházalo con el motivo y devuelve el dinero."
+                    : "Los boletos de este pago ya vencieron o se cancelaron. Recházalo con el motivo y devuelve el dinero."}
               </Aviso>
             )}
             {pago.referencia_repetida && (
-              <Aviso>Esta referencia ya aparece en otro pago de tu cooperativa. Revísala antes de aprobar.</Aviso>
+              <Aviso>
+                Esta referencia ya aparece en otro pago de tu {esPaquete ? "agencia" : "cooperativa"}. Revísala antes de aprobar.
+              </Aviso>
             )}
             {viajeSalio && !pago.recurso_vencido && (
-              <Aviso>El viaje ya salió ({formatSalidaCorta(pago.viaje_salida!)}). Si apruebas, avísale al pasajero.</Aviso>
+              <Aviso>
+                {esPaquete
+                  ? `La fecha de salida ya pasó (${
+                      /^\d{4}-\d{2}-\d{2}$/.test(pago.viaje_salida!)
+                        ? formatFechaVE(pago.viaje_salida!)
+                        : formatSalidaCorta(pago.viaje_salida!)
+                    }). Si apruebas, avísale al cliente.`
+                  : `El viaje ya salió (${formatSalidaCorta(pago.viaje_salida!)}). Si apruebas, avísale al pasajero.`}
+              </Aviso>
             )}
           </div>
         )}
 
         {/* Datos del pago */}
         <dl className="divide-y divide-border">
+          {esPaquete && (
+            <>
+              {pago.codigo_reserva_paquete && (
+                <Dato etiqueta="Reserva">
+                  <span className="font-mono text-base font-medium">{pago.codigo_reserva_paquete}</span>
+                </Dato>
+              )}
+              {pago.paquete_titulo && (
+                <Dato etiqueta="Paquete">
+                  <span className="block">{pago.paquete_titulo}</span>
+                  {pago.paquete_personas != null && pago.paquete_personas > 0 && (
+                    <span className="block text-[13px] text-muted-foreground">
+                      {pago.paquete_personas === 1 ? "1 persona" : `${pago.paquete_personas} personas`}
+                    </span>
+                  )}
+                </Dato>
+              )}
+              {pago.viaje_salida && (
+                <Dato etiqueta="Fecha de salida">
+                  {/^\d{4}-\d{2}-\d{2}$/.test(pago.viaje_salida)
+                    ? formatFechaVE(pago.viaje_salida)
+                    : formatSalidaCorta(pago.viaje_salida)}
+                </Dato>
+              )}
+            </>
+          )}
           <Dato etiqueta="Pagó a">{cuentaDestino(pago)}</Dato>
           {pago.metodo_tipo !== "ZELLE" && pago.metodo_tipo !== "PUNTO_DE_VENTA" && pago.metodo_tipo !== "EFECTIVO" && (
             <Dato etiqueta="Banco del cliente">{pago.banco_emisor || "No indicado"}</Dato>
@@ -390,7 +446,7 @@ export function VerificarPagoDialog({
               BCV {fechaTasaCorta(tasaPago.fecha)}: Bs {formatNumeroVE(tasaPago.tasa)}
             </Dato>
           )}
-          <Dato etiqueta="Cliente">
+          <Dato etiqueta={esPaquete ? "Titular" : "Cliente"}>
             {[
               pago.cliente_nombre || "Sin nombre",
               pago.cliente_cedula ? formatCedula(pago.cliente_cedula) : null,

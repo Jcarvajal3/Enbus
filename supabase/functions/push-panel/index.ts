@@ -10,7 +10,7 @@
 // fn_resultado_push_panel: borra las suscripciones caducadas (404/410) y reintenta con espera si
 // ningún equipo recibió el aviso por un fallo transitorio.
 //
-// El aviso no lleva datos sensibles: tipo (boleto/encomienda), monto esperado y nombre corto del
+// El aviso no lleva datos sensibles: tipo (boleto/encomienda/paquete), monto esperado y nombre corto del
 // cliente (nombre + inicial). Los logs no incluyen endpoints, claves ni nombres.
 //
 // Secretos: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (npx web-push generate-vapid-keys) y VAPID_SUBJECT
@@ -46,7 +46,7 @@ interface Fila {
   intentos: number;
   creado_at: string;
   pendiente: boolean;
-  tipo_recurso: 'boleto' | 'encomienda';
+  tipo_recurso: 'boleto' | 'encomienda' | 'paquete';
   n_boletos: number;
   moneda: 'VES' | 'USD' | null;
   monto: number | string | null;
@@ -72,6 +72,8 @@ function numeroVE(n: number): string {
 function textoAviso(f: Fila): { titulo: string; cuerpo: string } {
   const que = f.tipo_recurso === 'encomienda'
     ? 'Encomienda'
+    : f.tipo_recurso === 'paquete'
+    ? (f.n_boletos > 1 ? `Paquete (${f.n_boletos} personas)` : 'Paquete')
     : f.n_boletos > 1 ? `${f.n_boletos} boletos` : 'Boleto';
   const n = Number(f.monto);
   const monto = Number.isFinite(n) ? `${f.moneda === 'USD' ? 'USD' : 'Bs'} ${numeroVE(n)}` : null;

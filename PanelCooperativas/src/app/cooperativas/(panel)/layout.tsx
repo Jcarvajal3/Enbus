@@ -6,6 +6,7 @@ import { TasaBCVChip, TasaBCVProvider } from "@/components/tasa-bcv-provider";
 import { ImpresoraChip } from "@/components/impresora-chip";
 import { obtenerTasaBCV } from "@/lib/tasa-bcv";
 import { INICIO_ADMIN } from "@/lib/admin-navigation";
+import { tieneModulo } from "@/lib/aliados";
 
 export default async function PanelLayout({
   children,
@@ -32,6 +33,9 @@ export default async function PanelLayout({
   // Menú: el último estado elegido (cookie del sidebar); sin cookie decide el ancho (< 1280 px plegado).
   const estadoMenu = almacen.get("sidebar_state")?.value;
   const menuAbierto = estadoMenu === "true" ? true : estadoMenu === "false" ? false : null;
+  const muestraImpresora =
+    tieneModulo(user.cooperativa_modulos, "boletos_bus") ||
+    tieneModulo(user.cooperativa_modulos, "encomiendas");
 
   return (
     <TasaBCVProvider tasaInicial={tasa}>
@@ -41,7 +45,7 @@ export default async function PanelLayout({
         menuAbierto={menuAbierto}
         headerExtra={
           <>
-            <ImpresoraChip />
+            {muestraImpresora && <ImpresoraChip />}
             <TasaBCVChip />
           </>
         }

@@ -1,44 +1,64 @@
 "use client";
 
-// ─── Buscador: pestañas "Pasajes" y "Encomiendas" ────────────────────────────
+// ─── Buscador: pestañas "Pasajes", "Encomiendas" y "Paquetes" ───────────────
 // Pasajes: origen ⇄ destino + fecha → /viajes. Encomiendas: origen ⇄ destino + peso → cotiza
-// en línea (acción pública) y lleva a /enviar. El mismo componente sirve de hero en la portada
-// y, en modo compacto (solo pasajes), de barra editable sobre los resultados. Sin JS el
-// formulario también funciona: es un GET a /viajes con los mismos nombres de parámetros.
+// en línea (acción pública) y lleva a /enviar. Paquetes: destino + fecha opcional → /paquetes.
+// El mismo componente sirve de hero en la portada y, en modo compacto (solo pasajes), de barra
+// editable sobre los resultados. Sin JS el formulario de pasajes también funciona: es un GET a
+// /viajes con los mismos nombres de parámetros.
 
 import { useId, useMemo, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowsDownUp, ArrowsLeftRight, Bus, MapPin, Package, Scales, MagnifyingGlass, Flag } from "@phosphor-icons/react";
+import {
+  ArrowsDownUp,
+  ArrowsLeftRight,
+  Bus,
+  CaretDown,
+  Flag,
+  MagnifyingGlass,
+  MapPin,
+  Package,
+  Scales,
+  SuitcaseRolling,
+  X,
+} from "@phosphor-icons/react";
 
 import { cotizarEnvio, type EstadoCotizacion } from "@/app/(sitio)/acciones";
+import type { DestinoPaquete } from "@/lib/pasajero/paquetes";
 import type { CiudadesConSalidas } from "@/lib/pasajero/viajes";
-import { RUTAS_PASAJERO, urlViajes } from "@/lib/pasajero/rutas";
+import { RUTAS_PASAJERO, urlPaquetes, urlViajes } from "@/lib/pasajero/rutas";
 import { hoyVE } from "@/lib/ve.generated";
 import { ComboCiudad } from "./combo-ciudad";
 import { ResultadoEnvio } from "./resultado-envio";
 import { SelectorFecha } from "./selector-fecha";
 import s from "./buscador.module.css";
 
-type Pestana = "pasajes" | "encomiendas";
+type Pestana = "pasajes" | "encomiendas" | "paquetes";
+const ORDEN_PESTANAS: readonly Pestana[] = ["pasajes", "encomiendas", "paquetes"];
 
 export interface BuscadorProps {
   ciudades: CiudadesConSalidas;
+  /** Destinos con paquetes turísticos publicados (opcional para no romper /viajes). */
+  destinosPaquetes?: DestinoPaquete[];
   /** "hero" (portada, con pestañas) o "compacto" (barra de /viajes, solo pasajes). */
   modo?: "hero" | "compacto";
   inicial?: { origen?: string; destino?: string; fecha?: string };
 }
 
-export function Buscador({ ciudades, modo = "hero", inicial }: BuscadorProps) {
+export function Buscador({ ciudades, destinosPaquetes = [], modo = "hero", inicial }: BuscadorProps) {
   const router = useRouter();
   const uid = useId();
   const [pestana, setPestana] = useState<Pestana>("pasajes");
   const [origen, setOrigen] = useState(inicial?.origen ?? "");
   const [destino, setDestino] = useState(inicial?.destino ?? "");
   const [fecha, setFecha] = useState(() => inicial?.fecha || hoyVE());
+  const [destinoPaquete, setDestinoPaquete] = useState("");
+  const [fechaPaquete, setFechaPaquete] = useState("");
   const [peso, setPeso] = useState("");
   const [errores, setErrores] = useState<{ origen?: string; destino?: string; peso?: string }>({});
   const [buscando, iniciarBusqueda] = useTransition();
   const [cotizando, iniciarCotizacion] = useTransition();
+  const [explorandoPaquetes, iniciarExploracion] = useTransition();
   const [cotizacion, setCotizacion] = useState<{ estado: EstadoCotizacion; origen: string; destino: string } | null>(
     null
   );
@@ -104,8 +124,28 @@ export function Buscador({ ciudades, modo = "hero", inicial }: BuscadorProps) {
     });
   };
 
+  const explorarPaquetes = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    iniciarExploracion(() =>
+      router.push(
+        urlPaquetes({
+          destino: destinoPaquete.trim() || null,
+          fecha: fechaPaquete || null,
+        })
+      )
+    );
+  };
+
+  const moverPestana = (actual: Pestana, direccion: 1 | -1) => {
+    const idx = ORDEN_PESTANAS.indexOf(actual);
+    const siguiente = ORDEN_PESTANAS[(idx + direccion + ORDEN_PESTANAS.length) % ORDEN_PESTANAS.length];
+    setPestana(siguiente);
+    document.getElementById(`${uid}-tab-${siguiente}`)?.focus();
+  };
+
   const hayPestanas = !compacto;
   const enEncomiendas = hayPestanas && pestana === "encomiendas";
+  const enPaquetes = hayPestanas && pestana === "paquetes";
 
   const ruta = (
     <div className={s.ruta}>
@@ -158,15 +198,17 @@ export function Buscador({ ciudades, modo = "hero", inicial }: BuscadorProps) {
             className={s.pestana}
             onClick={() => setPestana("pasajes")}
             onKeyDown={(e) => {
-              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+              if (e.key === "ArrowRight") {
                 e.preventDefault();
-                setPestana("encomiendas");
-                document.getElementById(`${uid}-tab-encomiendas`)?.focus();
+                moverPestana("pasajes", 1);
+              } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                moverPestana("pasajes", -1);
               }
             }}
           >
             <Bus aria-hidden />
-            Pasajes
+            <span>Pasajes</span>
           </button>
           <button
             type="button"
@@ -179,15 +221,40 @@ export function Buscador({ ciudades, modo = "hero", inicial }: BuscadorProps) {
             className={s.pestana}
             onClick={() => setPestana("encomiendas")}
             onKeyDown={(e) => {
-              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+              if (e.key === "ArrowRight") {
                 e.preventDefault();
-                setPestana("pasajes");
-                document.getElementById(`${uid}-tab-pasajes`)?.focus();
+                moverPestana("encomiendas", 1);
+              } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                moverPestana("encomiendas", -1);
               }
             }}
           >
             <Package aria-hidden />
-            Encomiendas
+            <span>Encomiendas</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id={`${uid}-tab-paquetes`}
+            aria-selected={pestana === "paquetes"}
+            aria-controls={`${uid}-panel`}
+            tabIndex={pestana === "paquetes" ? 0 : -1}
+            data-tono="sol"
+            className={s.pestana}
+            onClick={() => setPestana("paquetes")}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") {
+                e.preventDefault();
+                moverPestana("paquetes", 1);
+              } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                moverPestana("paquetes", -1);
+              }
+            }}
+          >
+            <SuitcaseRolling aria-hidden />
+            <span>Paquetes</span>
           </button>
         </div>
       )}
@@ -197,7 +264,7 @@ export function Buscador({ ciudades, modo = "hero", inicial }: BuscadorProps) {
         role={hayPestanas ? "tabpanel" : undefined}
         aria-labelledby={hayPestanas ? `${uid}-tab-${pestana}` : undefined}
       >
-        {!enEncomiendas ? (
+        {!enEncomiendas && !enPaquetes ? (
           <form action={RUTAS_PASAJERO.viajes} method="get" className={s.formulario} onSubmit={buscarPasajes} noValidate>
             <input type="hidden" name="origen" value={origen} />
             <input type="hidden" name="destino" value={destino} />
@@ -224,6 +291,86 @@ export function Buscador({ ciudades, modo = "hero", inicial }: BuscadorProps) {
                   : compacto
                     ? "Buscar"
                     : "Buscar salidas disponibles"}
+              </button>
+            </div>
+          </form>
+        ) : enPaquetes ? (
+          <form action={RUTAS_PASAJERO.paquetes} method="get" className={s.formulario} onSubmit={explorarPaquetes} noValidate>
+            <div className={s.campo}>
+              <label htmlFor={`${uid}-paq-destino`} className={s.etiqueta}>
+                Destino turístico
+              </label>
+              <div className={s.entrada}>
+                <span className={s.icono} aria-hidden>
+                  <MapPin />
+                </span>
+                {destinosPaquetes.length > 0 ? (
+                  <>
+                    <select
+                      id={`${uid}-paq-destino`}
+                      name="destino"
+                      className={`${s.input} ${s.selectNativo}`}
+                      value={destinoPaquete}
+                      onChange={(e) => setDestinoPaquete(e.target.value)}
+                    >
+                      <option value="">Todos los destinos</option>
+                      {destinosPaquetes.map((d) => (
+                        <option key={`${d.ciudad}|${d.estado}`} value={d.ciudad}>
+                          {d.estado ? `${d.ciudad}, ${d.estado}` : d.ciudad}
+                        </option>
+                      ))}
+                    </select>
+                    <span className={s.caretSelect} aria-hidden>
+                      <CaretDown weight="bold" />
+                    </span>
+                  </>
+                ) : (
+                  <input
+                    id={`${uid}-paq-destino`}
+                    name="destino"
+                    type="text"
+                    className={s.input}
+                    placeholder="Ej. Morrocoy, Mérida, Choroní…"
+                    autoComplete="off"
+                    value={destinoPaquete}
+                    onChange={(e) => setDestinoPaquete(e.target.value)}
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className={s.celdaFecha}>
+              <input type="hidden" name="fecha" value={fechaPaquete} />
+              <div className={s.fechaOpcionalWrap}>
+                <SelectorFecha
+                  id={`${uid}-paq-fecha`}
+                  value={fechaPaquete}
+                  onChange={setFechaPaquete}
+                  variante="campo"
+                />
+                {fechaPaquete && (
+                  <button
+                    type="button"
+                    className={s.limpiarFecha}
+                    onClick={() => setFechaPaquete("")}
+                    aria-label="Quitar filtro de fecha"
+                  >
+                    <X weight="bold" aria-hidden />
+                    <span>Cualquier fecha</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className={s.accion}>
+              <button
+                type="submit"
+                className="s-boton s-boton--sol s-boton--lg"
+                aria-busy={explorandoPaquetes || undefined}
+                disabled={explorandoPaquetes}
+              >
+                <SuitcaseRolling aria-hidden weight="bold" />
+                {explorandoPaquetes ? "Abriendo…" : "Explorar paquetes"}
               </button>
             </div>
           </form>

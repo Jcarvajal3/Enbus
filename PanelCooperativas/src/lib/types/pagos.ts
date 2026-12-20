@@ -124,10 +124,12 @@ export function getEstadoUiBoleto(
 
 export type PagadorRol = "PASAJERO" | "REMITENTE" | "DESTINATARIO" | "OTRO";
 
+export type TipoRecursoPago = "boleto" | "encomienda" | "paquete";
+
 export interface PagoPorVerificar {
   pago_id: string;
   creado_at: string;
-  tipo_recurso: "boleto" | "encomienda";
+  tipo_recurso: TipoRecursoPago;
   compra_id: string | null;
   boleto_ids: string[] | null;
   /** "BOL-AAAA, BOL-BBBB" */
@@ -138,6 +140,11 @@ export interface PagoPorVerificar {
   tracking_id: string | null;
   encomienda_estado: string | null;
   modalidad_pago: "ORIGEN" | "DESTINO" | null;
+  reserva_paquete_id?: string | null;
+  /** "PAQ-XXXX" */
+  codigo_reserva_paquete?: string | null;
+  paquete_titulo?: string | null;
+  paquete_personas?: number | null;
   viaje_salida: string | null;
   /** "Valencia → Caracas" */
   ruta: string | null;
@@ -186,6 +193,14 @@ export function formatSalidaCorta(iso: string): string {
  * "2 boletos · Valencia → Caracas · 04/10 · 8:00 a. m. · asientos 14, 15" / "Encomienda EB-… · cobro en destino".
  */
 export function conceptoDePago(p: PagoPorVerificar): string {
+  if (p.tipo_recurso === "paquete") {
+    const partes = [`Paquete · ${p.codigo_reserva_paquete ?? p.paquete_titulo ?? "Reserva"}`];
+    if (p.codigo_reserva_paquete && p.paquete_titulo) partes.push(p.paquete_titulo);
+    if (p.paquete_personas && p.paquete_personas > 0) {
+      partes.push(p.paquete_personas === 1 ? "1 persona" : `${p.paquete_personas} personas`);
+    }
+    return partes.join(" · ");
+  }
   if (p.tipo_recurso === "encomienda") {
     const cobro = p.modalidad_pago === "DESTINO" ? "cobro en destino" : "cobro en origen";
     return `Encomienda ${p.tracking_id ?? ""} · ${cobro}`;
@@ -203,6 +218,7 @@ export type ResultadoAprobarPago = {
   ok: boolean;
   boletos_activados?: number;
   encomienda_id?: string;
+  reserva_paquete_id?: string;
   ya_procesado?: boolean;
 };
 
@@ -210,6 +226,8 @@ export type ResultadoRechazarPago = {
   ok: boolean;
   /** Boletos cancelados por el rechazo: sus asientos quedaron libres. */
   boletos_liberados?: number;
+  /** Cupos liberados si el pago era de una reserva de paquete. */
+  cupos_liberados?: number;
   ya_procesado?: boolean;
 };
 

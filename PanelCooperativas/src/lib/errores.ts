@@ -105,6 +105,14 @@ export type CodigoEB =
   // Fase 4
   | "EB_PIN_NO_VALIDADO"
   | "EB_CUENTA_CON_ACTIVIDAD"
+  // Aliados y paquetes turísticos
+  | "EB_MODULO_NO_HABILITADO"
+  | "EB_PAQUETE_NO_DISPONIBLE"
+  | "EB_PAQUETE_INCOMPLETO"
+  | "EB_SALIDA_NO_DISPONIBLE"
+  | "EB_SIN_CUPOS"
+  | "EB_RESERVA_VENCIDA"
+  | "EB_RESERVA_NO_CANCELABLE"
   /** Solo de cliente: lo devuelven las server actions cuando `fn_consumir_limite` dice `permitido: false`. */
   | "EB_DEMASIADOS_INTENTOS";
 
@@ -124,6 +132,13 @@ const RESPALDO_EB: Partial<Record<CodigoEB, string>> = {
   EB_SIN_PERMISO: MSG.sinPermiso,
   EB_NO_ENCONTRADO: MSG.noEncontrado,
   EB_ESTADO_CAMBIO: MSG.estadoCambiado,
+  EB_MODULO_NO_HABILITADO: "Este módulo no está habilitado para tu cuenta.",
+  EB_PAQUETE_NO_DISPONIBLE: "Este paquete ya no está disponible.",
+  EB_PAQUETE_INCOMPLETO: "Completa los datos obligatorios del paquete antes de publicarlo.",
+  EB_SALIDA_NO_DISPONIBLE: "Esta salida ya no está disponible para reservar.",
+  EB_SIN_CUPOS: "No quedan suficientes cupos disponibles en esta salida.",
+  EB_RESERVA_VENCIDA: "La reserva venció y los cupos se liberaron.",
+  EB_RESERVA_NO_CANCELABLE: "Esta reserva ya no se puede cancelar.",
 };
 
 /** "1 minuto", "10 minutos", "45 segundos" (redondeo hacia arriba a minutos desde 60 s). */

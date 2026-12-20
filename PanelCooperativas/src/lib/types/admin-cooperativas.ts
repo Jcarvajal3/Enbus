@@ -1,5 +1,6 @@
 import type { Tarifa } from "@/lib/types/tarifas";
 import type { Bus } from "@/lib/types/operacion";
+import type { ModuloAliado, TipoAliado } from "@/lib/aliados";
 
 /** RECHAZADA es reversible (vuelve a PENDIENTE); DESACTIVADA es terminal. */
 export type EstadoCooperativa = "PENDIENTE" | "RECHAZADA" | "ACTIVA" | "SUSPENDIDA" | "DESACTIVADA";
@@ -36,6 +37,8 @@ export interface Cooperativa {
   /** Motivo del último rechazo, suspensión o desactivación (lo ve la cooperativa). */
   motivo_estado?: string | null;
   estado_cambiado_at?: string | null;
+  tipo_aliado?: TipoAliado;
+  modulos?: ModuloAliado[];
   created_at: string;
   updated_at: string;
 }
@@ -124,6 +127,8 @@ export interface CooperativaDetalle extends Cooperativa {
   ciclos_sin_pagar: number;
   /** Encomiendas que no han terminado (ni entregadas, ni canceladas, ni devueltas). */
   encomiendas_en_curso: number;
+  /** Conteo de paquetes turísticos creados (solo si tiene módulo paquetes_turisticos). */
+  totalPaquetes?: number;
 }
 
 export interface CreateCooperativaInput {

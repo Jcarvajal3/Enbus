@@ -78,3 +78,48 @@ export type ImpactoCancelarViaje = {
   pagos_pendientes: number;
   encomiendas_en_transito: number;
 };
+
+// ── Reembolsos de reservas de paquetes turísticos ──
+
+export type CanceladoPaquetePor = "CLIENTE" | "AGENCIA" | "PASAJERO" | "COOPERATIVA";
+
+/** Fila de `fn_reembolsos_paquetes(p_estado)`. */
+export interface ReembolsoPaquete {
+  reserva_id: string;
+  /** "PAQ-XXXX" */
+  codigo: string;
+  paquete_id: string;
+  paquete_titulo: string;
+  salida_id: string;
+  /** 'YYYY-MM-DD' */
+  fecha_inicio: string;
+  cantidad_personas: number;
+  titular_nombre: string;
+  titular_cedula: string | null;
+  titular_telefono: string | null;
+  cancelada_at: string;
+  motivo_cancelacion: string | null;
+  cancelado_por: CanceladoPaquetePor;
+  /** USD de referencia a devolver (95 % si canceló el cliente, 100 % si la agencia). */
+  monto_usd: number;
+  pago_id: string | null;
+  pago_metodo: TipoMetodoPago | "DIGITAL" | null;
+  pago_banco_emisor: string | null;
+  pago_referencia: string | null;
+  pago_moneda: MonedaPago | null;
+  pago_estado: EstadoVerificacion | null;
+  procesado: boolean;
+  procesado_at: string | null;
+  reembolso_metodo: MetodoReembolso | null;
+  reembolso_referencia: string | null;
+  reembolso_nota: string | null;
+}
+
+/** `fn_registrar_reembolso_paquete` */
+export type ResultadoRegistrarReembolsoPaquete = {
+  ok?: boolean;
+  reserva_id?: string;
+  monto_reembolso?: number;
+  procesado_at?: string;
+  ya_procesado?: boolean;
+};
