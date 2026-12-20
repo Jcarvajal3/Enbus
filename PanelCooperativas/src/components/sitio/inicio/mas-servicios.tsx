@@ -564,14 +564,12 @@ export function MasServicios({
       {seleccionado && (
         <div
           className={s.overlay}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-servicio-titulo"
+          role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSeleccionado(null);
           }}
         >
-          <div className={s.modal}>
+          <div className={s.modal} role="dialog" aria-modal="true" aria-labelledby="modal-servicio-titulo">
             <button
               type="button"
               className={s.modalCerrar}

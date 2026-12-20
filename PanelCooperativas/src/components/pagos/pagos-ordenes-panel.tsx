@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,14 +25,15 @@ export function PagosOrdenesPanel() {
   const [motivos, setMotivos] = useState<Record<string, string>>({});
   const [pendiente, startTransition] = useTransition();
 
-  const cargar = useCallback(async () => {
-    const res = await listarPagosOrdenesPorVerificar();
-    if (res.success) setPagos(res.data);
-  }, []);
-
   useEffect(() => {
-    void cargar();
-  }, [cargar]);
+    let vigente = true;
+    listarPagosOrdenesPorVerificar().then((res) => {
+      if (vigente && res.success) setPagos(res.data);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
 
   if (pagos.length === 0) return null;
 

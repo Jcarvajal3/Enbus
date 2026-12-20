@@ -136,10 +136,10 @@ export function ChoferesClient({ choferes }: { choferes: Chofer[] }) {
                 />
               </div>
               <div className="flex items-center justify-between gap-4 md:col-span-2">
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch checked={activo} onCheckedChange={setActivo} />
-                  <span>Chofer activo</span>
-                </label>
+                <div className="flex items-center gap-2 text-sm">
+                  <Switch id="ch-activo" checked={activo} onCheckedChange={setActivo} />
+                  <Label htmlFor="ch-activo">Chofer activo</Label>
+                </div>
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" onClick={() => setMostrarForm(false)} disabled={pendiente}>
                     Cancelar

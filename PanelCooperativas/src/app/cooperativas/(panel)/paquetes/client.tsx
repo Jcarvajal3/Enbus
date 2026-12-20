@@ -111,10 +111,10 @@ export function PaquetesClient({ paquetes }: { paquetes: PaqueteConDetalle[] }) 
                 <Input name="incluye" placeholder="Transporte ida y vuelta, Almuerzo, Guía" />
               </div>
               <div className="flex items-center justify-between gap-4 md:col-span-2">
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch checked={publicado} onCheckedChange={setPublicado} />
-                  <span>Publicado en web/app</span>
-                </label>
+                <div className="flex items-center gap-2 text-sm">
+                  <Switch id="pq-publicado" checked={publicado} onCheckedChange={setPublicado} />
+                  <Label htmlFor="pq-publicado">Publicado en web/app</Label>
+                </div>
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" onClick={() => setMostrarForm(false)} disabled={pendiente}>Cancelar</Button>
                   <Button type="submit" disabled={pendiente}>{pendiente ? "Guardando..." : "Guardar paquete"}</Button>
@@ -178,7 +178,7 @@ export function PaquetesClient({ paquetes }: { paquetes: PaqueteConDetalle[] }) 
                       <div className="flex flex-col gap-2">
                         <p className="text-sm font-semibold">Itinerario ({p.itinerario.length})</p>
                         {p.itinerario.map((it) => (
-                          <div key={it.id} className="flex items-center justify-between gap-2 rounded border p-2 text-xs">
+                          <div key={it.id} className="flex items-center justify-between gap-2 rounded-sm border p-2 text-xs">
                             <span>Día {it.dia}{it.hora_ref ? ` · ${it.hora_ref}` : ""} — {it.titulo}</span>
                             <Button
                               type="button"
@@ -212,7 +212,7 @@ export function PaquetesClient({ paquetes }: { paquetes: PaqueteConDetalle[] }) 
                       <div className="flex flex-col gap-2">
                         <p className="text-sm font-semibold">Planes / precios ({p.variantes.length})</p>
                         {p.variantes.map((v) => (
-                          <div key={v.id} className="rounded border p-2 text-xs">
+                          <div key={v.id} className="rounded-sm border p-2 text-xs">
                             <span className="font-medium">{v.nombre}</span> · USD {Number(v.precio_usd).toFixed(2)}
                             {v.anticipo_usd ? ` (anticipo ${Number(v.anticipo_usd).toFixed(2)})` : ""} · {v.personas_por_u} pax
                           </div>
@@ -240,7 +240,7 @@ export function PaquetesClient({ paquetes }: { paquetes: PaqueteConDetalle[] }) 
                       <div className="flex flex-col gap-2">
                         <p className="text-sm font-semibold">Salidas y cupos ({p.salidas.length})</p>
                         {p.salidas.map((s) => (
-                          <div key={s.id} className="rounded border p-2 text-xs">
+                          <div key={s.id} className="rounded-sm border p-2 text-xs">
                             {new Date(s.fecha_inicio).toLocaleDateString("es-VE")} · {s.cupos_reservados}/{s.cupos_totales} cupos · {s.estado}
                           </div>
                         ))}

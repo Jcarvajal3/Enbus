@@ -96,10 +96,10 @@ export function PosadasClient({ posadas }: { posadas: PosadaConHabitaciones[] })
                 <Input name="servicios" placeholder="Desayuno, WiFi, Piscina, Estacionamiento" />
               </div>
               <div className="flex items-center justify-between gap-4 md:col-span-2">
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch checked={publicada} onCheckedChange={setPublicada} />
-                  <span>Publicada en web/app</span>
-                </label>
+                <div className="flex items-center gap-2 text-sm">
+                  <Switch id="pos-publicada" checked={publicada} onCheckedChange={setPublicada} />
+                  <Label htmlFor="pos-publicada">Publicada en web/app</Label>
+                </div>
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" onClick={() => setMostrarForm(false)} disabled={pendiente}>Cancelar</Button>
                   <Button type="submit" disabled={pendiente}>{pendiente ? "Guardando..." : "Guardar posada"}</Button>
@@ -157,7 +157,7 @@ export function PosadasClient({ posadas }: { posadas: PosadaConHabitaciones[] })
                           <p className="text-xs text-muted-foreground">Sin habitaciones todavía.</p>
                         ) : (
                           p.habitaciones.map((h) => (
-                            <div key={h.id} className="rounded border p-2 text-xs">
+                            <div key={h.id} className="rounded-sm border p-2 text-xs">
                               <span className="font-medium">{h.nombre}</span> · {h.capacidad} pax · {h.cantidad_total} disp. · USD {Number(h.precio_noche_usd).toFixed(2)}/noche
                             </div>
                           ))

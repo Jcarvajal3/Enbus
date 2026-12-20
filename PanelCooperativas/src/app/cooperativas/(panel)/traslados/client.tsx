@@ -158,10 +158,10 @@ export function TrasladosClient({
                 <Input id="tr-mal-ex" name="recargo_maleta_usd" type="number" step="0.01" min="0" defaultValue={editando?.recargo_maleta_usd ?? 0} />
               </div>
               <div className="flex items-end justify-between gap-2">
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch checked={activo} onCheckedChange={setActivo} />
-                  <span>Activa</span>
-                </label>
+                <div className="flex items-center gap-2 text-sm">
+                  <Switch id="tr-activo" checked={activo} onCheckedChange={setActivo} />
+                  <Label htmlFor="tr-activo">Activa</Label>
+                </div>
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" onClick={() => setMostrarForm(false)} disabled={pendiente}>Cancelar</Button>
                   <Button type="submit" disabled={pendiente}>{pendiente ? "Guardando..." : "Guardar"}</Button>

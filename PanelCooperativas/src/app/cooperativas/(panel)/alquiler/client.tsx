@@ -106,14 +106,14 @@ export function AlquilerClient({
                           <Input name="condiciones" placeholder="Ej. Incluye combustible y aire acondicionado..." />
                         </div>
                         <div className="flex flex-wrap items-center gap-4 text-sm sm:col-span-2">
-                          <label className="flex items-center gap-2">
-                            <Switch checked={incluyeChofer} onCheckedChange={setIncluyeChofer} />
-                            <span>Incluye chofer</span>
-                          </label>
-                          <label className="flex items-center gap-2">
-                            <Switch checked={incluyePeajes} onCheckedChange={setIncluyePeajes} />
-                            <span>Incluye peajes</span>
-                          </label>
+                          <div className="flex items-center gap-2">
+                            <Switch id={`alq-chofer-${s.id}`} checked={incluyeChofer} onCheckedChange={setIncluyeChofer} />
+                            <Label htmlFor={`alq-chofer-${s.id}`}>Incluye chofer</Label>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Switch id={`alq-peajes-${s.id}`} checked={incluyePeajes} onCheckedChange={setIncluyePeajes} />
+                            <Label htmlFor={`alq-peajes-${s.id}`}>Incluye peajes</Label>
+                          </div>
                         </div>
                         <div className="flex justify-end gap-2 sm:col-span-2">
                           <Button type="button" size="sm" variant="outline" onClick={() => setCotizandoId(null)} disabled={pendiente}>
