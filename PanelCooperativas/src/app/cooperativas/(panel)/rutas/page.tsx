@@ -1,13 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
-import { exigirRolPanel } from "@/lib/supabase/auth-guards";
+import { exigirRolYModuloPanel } from "@/lib/supabase/auth-guards";
 import { humanizeError } from "@/lib/errores";
 import { capacidadHabitual } from "@/lib/capacidad-bus";
 import type { Horario } from "@/lib/types/horarios";
 import { RutasClient, type Ruta } from "./client";
 
 export default async function RutasPage() {
-  // Solo el administrador gestiona las rutas (PN-12).
-  const user = await exigirRolPanel(["admin_cooperativa"]);
+  // Solo el administrador de una cooperativa con módulo de pasajes gestiona las rutas (PN-12).
+  const user = await exigirRolYModuloPanel(["admin_cooperativa"], ["pasajes"]);
 
   const supabase = await createClient();
   const [rutasRes, horariosRes, busesRes] = await Promise.all([

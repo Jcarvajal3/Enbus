@@ -10,11 +10,14 @@ import {
 } from "@/lib/data/admin-cooperativa-actividad";
 import { CooperativaDetailTabs } from "@/components/admin/cooperativas/cooperativa-detail-tabs";
 import { CooperativaActions } from "@/components/admin/cooperativas/cooperativa-actions";
+import { ModulosCooperativaCard } from "@/components/admin/cooperativas/modulos-card";
 import { SolicitudAcciones } from "@/components/admin/solicitudes/solicitud-acciones";
 import { StatusBadge } from "@/components/status-badge";
 import { PageHeader } from "@/components/page-header";
 import { MigaObjeto } from "@/components/miga-objeto";
 import { formatFechaVE } from "@/lib/fechas";
+import { createClient } from "@/lib/supabase/server";
+import { MODULOS_POR_DEFECTO, MODULOS_SERVICIO, type ModuloServicio } from "@/lib/navigation";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -26,12 +29,23 @@ export default async function CooperativaDetailPage({ params, searchParams }: Pa
   const { tab = "", ...filtrosUrl } = await searchParams;
   const pestana = esPestanaActividad(tab) ? tab : null;
 
-  // La ficha, las cifras de la cabecera y, solo si hay una lista abierta, su página, en paralelo.
-  const [cooperativa, resumen, actividad] = await Promise.all([
+  const supabase = await createClient();
+  // La ficha, las cifras de la cabecera, los módulos y, solo si hay una lista abierta, su página, en paralelo.
+  const [cooperativa, resumen, actividad, modulosRes] = await Promise.all([
     fetchCooperativaById(id),
     fetchResumenActividad(id),
     pestana ? fetchActividadPestana(id, pestana, leerFiltrosActividad(pestana, filtrosUrl)) : null,
+    supabase.from("cooperativa_modulos").select("modulo").eq("cooperativa_id", id).eq("activo", true),
   ]);
+
+  const migracionModulosPendiente =
+    modulosRes.error?.code === "42P01" || modulosRes.error?.code === "PGRST205";
+  const modulosValidos = new Set<string>(MODULOS_SERVICIO);
+  const modulosIniciales: ModuloServicio[] = migracionModulosPendiente
+    ? [...MODULOS_POR_DEFECTO]
+    : (modulosRes.data ?? [])
+        .map((m) => String((m as { modulo?: unknown }).modulo ?? ""))
+        .filter((m): m is ModuloServicio => modulosValidos.has(m));
 
   if (!cooperativa) {
     notFound();
@@ -62,6 +76,12 @@ export default async function CooperativaDetailPage({ params, searchParams }: Pa
           <CooperativaActions cooperativa={cooperativa} />
         )}
       </PageHeader>
+
+      <ModulosCooperativaCard
+        cooperativaId={cooperativa.id}
+        modulosIniciales={modulosIniciales}
+        migracionPendiente={migracionModulosPendiente}
+      />
 
       <CooperativaDetailTabs cooperativa={cooperativa} resumen={resumen} actividad={actividad} />
     </div>

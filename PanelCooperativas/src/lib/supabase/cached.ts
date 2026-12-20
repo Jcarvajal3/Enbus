@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient } from "./server";
 import { leerCooperativasPrivadas } from "./cooperativas-privadas";
+import { MODULOS_POR_DEFECTO, MODULOS_SERVICIO, type ModuloServicio } from "@/lib/navigation";
 import type { UserProfile } from "@/hooks/use-user";
 
 // React cache() deduplicates within a single server render pass.
@@ -42,6 +43,37 @@ async function leerEstadoCooperativa(
   return (data as EstadoCooperativa | null) ?? null;
 }
 
+const MODULOS_VALIDOS = new Set<string>(MODULOS_SERVICIO);
+/** Tabla o entrada de caché ausente: la migración `cooperativa_modulos` aún no se ha aplicado. */
+const TABLA_MODULOS_NO_DISPONIBLE = new Set(["42P01", "PGRST205"]);
+
+/**
+ * Módulos activos de la cooperativa (`cooperativa_modulos`).
+ * Si la migración aún no está aplicada, usa `MODULOS_POR_DEFECTO` para no romper el panel.
+ * Si la consulta sí funciona y devuelve 0 filas, se respeta `[]`.
+ */
+async function leerModulosCooperativa(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  cooperativaId: string
+): Promise<ModuloServicio[]> {
+  const { data, error } = await supabase
+    .from("cooperativa_modulos")
+    .select("modulo")
+    .eq("cooperativa_id", cooperativaId)
+    .eq("activo", true);
+
+  if (error) {
+    if (!TABLA_MODULOS_NO_DISPONIBLE.has(error.code)) {
+      console.error("[getUserProfile] No se pudieron leer los módulos de la cooperativa:", error.code, error.message);
+    }
+    return [...MODULOS_POR_DEFECTO];
+  }
+
+  return (data ?? [])
+    .map((fila) => String((fila as { modulo?: unknown }).modulo ?? ""))
+    .filter((m): m is ModuloServicio => MODULOS_VALIDOS.has(m));
+}
+
 export const getUserProfile = cache(async (): Promise<UserProfile | null> => {
   const supabase = await createClient();
   // getClaims() verifica la firma del JWT de la cookie con las claves públicas del
@@ -78,10 +110,14 @@ export const getUserProfile = cache(async (): Promise<UserProfile | null> => {
   const coop = (Array.isArray(embed) ? embed[0] : embed) as CooperativaEmbed;
   const embedSucursal = (profile as { sucursal?: unknown }).sucursal;
   const sucursal = (Array.isArray(embedSucursal) ? embedSucursal[0] : embedSucursal) as SucursalEmbed | undefined;
-  const estadoCoop =
+  const [estadoCoop, modulosCoop] = await Promise.all([
     profile.cooperativa_id && coop?.estado && coop.estado !== "ACTIVA"
-      ? await leerEstadoCooperativa(supabase, profile.cooperativa_id)
-      : null;
+      ? leerEstadoCooperativa(supabase, profile.cooperativa_id)
+      : Promise.resolve(null),
+    profile.cooperativa_id
+      ? leerModulosCooperativa(supabase, profile.cooperativa_id)
+      : Promise.resolve(undefined),
+  ]);
 
   return {
     id: profile.id,
@@ -92,6 +128,7 @@ export const getUserProfile = cache(async (): Promise<UserProfile | null> => {
     cooperativa_estado: coop?.estado ?? null,
     cooperativa_motivo_estado: estadoCoop?.motivo_estado ?? null,
     cooperativa_estado_cambiado_at: estadoCoop?.estado_cambiado_at ?? null,
+    cooperativa_modulos: modulosCoop,
     sucursal_nombre: sucursal?.nombre ?? null,
   };
 });

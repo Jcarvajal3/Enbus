@@ -21,6 +21,7 @@ import { TabsUrl } from "@/components/barra-filtros";
 import { TablaSkeleton } from "@/components/tabla-skeleton";
 import { PaginacionTabla, usePaginacion } from "@/components/paginacion-tabla";
 import { VerificarPagoDialog } from "@/components/pagos/verificar-pago-dialog";
+import { PagosOrdenesPanel } from "@/components/pagos/pagos-ordenes-panel";
 import { CerrarAvisosPagos } from "@/components/push/cerrar-avisos-pagos";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -326,6 +327,8 @@ function BandejaPagos() {
           <PaginacionTabla pagina={pagina} paginas={paginas} onCambio={ir} />
         </Card>
       )}
+
+      <PagosOrdenesPanel />
 
       {pagoAbierto && (
         <VerificarPagoDialog
