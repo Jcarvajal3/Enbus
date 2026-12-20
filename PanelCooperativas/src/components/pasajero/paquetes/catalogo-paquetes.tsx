@@ -14,6 +14,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 
+import { formatDestinoPaquete } from "@/components/paquetes/helpers";
 import { formatNumeroVE, usdABs, type TasaRef } from "@/lib/dinero.generated";
 import { formatFechaCalendario, hoyVE } from "@/lib/fechas";
 import type { DestinoPaquete, OrdenPaquetes, PaquetePublicoCard } from "@/lib/pasajero/paquetes";
@@ -231,9 +232,7 @@ export function CatalogoPaquetes({ paquetes, destinos, tasa, filtros }: Catalogo
             const bs = formatBsAprox(p.precio_desde_usd, tasa);
             const salida = p.proxima_salida;
             const agotada = !salida || salida.estado === "LLENA" || salida.cupos_disponibles <= 0;
-            const destinoTexto = p.estado_destino
-              ? `${p.ciudad_destino}, ${p.estado_destino}`
-              : p.ciudad_destino;
+            const destinoTexto = formatDestinoPaquete(p.ciudad_destino, p.estado_destino);
 
             return (
               <li key={p.id}>
@@ -262,19 +261,23 @@ export function CatalogoPaquetes({ paquetes, destinos, tasa, filtros }: Catalogo
                         <MapPin weight="bold" aria-hidden />
                         <span>{destinoTexto}</span>
                       </span>
-                      {salida && (
-                        <span className={s.cardMetaFila}>
-                          <CalendarBlank weight="bold" aria-hidden />
-                          <span className="s-num">
-                            Próx. {formatFechaCalendario(salida.fecha_inicio)} ·{" "}
-                            <span className={agotada ? s.cupoAgotado : s.cupoOk}>
-                              {agotada
-                                ? "Agotada"
-                                : `${salida.cupos_disponibles} ${salida.cupos_disponibles === 1 ? "cupo" : "cupos"}`}
-                            </span>
-                          </span>
+                      <span className={s.cardMetaFila}>
+                        <CalendarBlank weight="bold" aria-hidden />
+                        <span className="s-num">
+                          {salida ? (
+                            <>
+                              Próx. {formatFechaCalendario(salida.fecha_inicio)} ·{" "}
+                              <span className={agotada ? s.cupoAgotado : s.cupoOk}>
+                                {agotada
+                                  ? "Agotada"
+                                  : `${salida.cupos_disponibles} ${salida.cupos_disponibles === 1 ? "cupo" : "cupos"}`}
+                              </span>
+                            </>
+                          ) : (
+                            "Fechas por confirmar"
+                          )}
                         </span>
-                      )}
+                      </span>
                     </span>
 
                     <span className={s.cardPie}>

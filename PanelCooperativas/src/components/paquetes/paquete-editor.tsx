@@ -13,6 +13,8 @@ import { cambiarEstadoPaquete } from "@/app/cooperativas/(panel)/paquetes/action
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { PageHeader, type AccionSecundaria } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useParamUrl } from "@/hooks/use-param-url";
 import { avisarExito } from "@/lib/avisos";
@@ -221,6 +223,27 @@ export function PaqueteEditor({
         estado={paquete ? <StatusBadge status={paquete.estado} dominio="paquete" /> : undefined}
         secundarias={secundarias}
       />
+
+      {paquete && paquete.estado === "BORRADOR" && esAdmin && (
+        <Alert>
+          <Globe aria-hidden />
+          <AlertTitle>Este paquete aún está en borrador</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              Solo es visible en tu panel. Publícalo para que aparezca en el catálogo público de EnBus.
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => abrirConfirmEstado("PUBLICADO")}
+            >
+              <Globe aria-hidden />
+              Publicar en la web
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <Tabs
         value={tabActivo}

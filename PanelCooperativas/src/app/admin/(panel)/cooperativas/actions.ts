@@ -30,7 +30,8 @@ async function tieneInvitacionVigente(adminSupabase: ReturnType<typeof createAdm
   if (error) throw error;
   return (data ?? []).length > 0;
 }
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { TAG_PAQUETES_PUBLICOS } from "@/lib/types/paquetes";
 import { ESTADOS_CON_MOTIVO, type EstadoCooperativa } from "@/lib/types/admin-cooperativas";
 import {
   esModuloAliado,
@@ -371,10 +372,13 @@ export async function changeCooperativaEstado(id: string, nuevoEstado: EstadoCoo
       return { success: false, error: humanizeError(error, "cambiar el estado de la cooperativa") };
     }
 
+    updateTag(TAG_PAQUETES_PUBLICOS);
     revalidatePath("/admin/cooperativas");
     revalidatePath(`/admin/cooperativas/${id}`);
     revalidatePath("/admin/solicitudes");
     revalidatePath("/admin/dashboard");
+    revalidatePath("/");
+    revalidatePath("/paquetes");
     return { success: true };
   } catch (error) {
     console.error("Error in changeCooperativaEstado:", error);
@@ -442,8 +446,11 @@ export async function actualizarModulosAliado(
       return { success: false, error: humanizeError(error, "actualizar los módulos del aliado") };
     }
 
+    updateTag(TAG_PAQUETES_PUBLICOS);
     revalidatePath("/admin/cooperativas");
     revalidatePath(`/admin/cooperativas/${input.cooperativaId}`);
+    revalidatePath("/");
+    revalidatePath("/paquetes");
 
     const resultado = (data ?? {
       id: input.cooperativaId,

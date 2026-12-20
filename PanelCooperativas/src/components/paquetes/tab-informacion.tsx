@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
 import { Plus, Trash } from "@phosphor-icons/react";
-import { guardarPaquete } from "@/app/cooperativas/(panel)/paquetes/actions";
+import { cambiarEstadoPaquete, guardarPaquete } from "@/app/cooperativas/(panel)/paquetes/actions";
 import { AvisoError } from "@/components/aviso-error";
 import { BarraAccionFija } from "@/components/barra-accion-fija";
 import { CIUDAD_VACIA, CiudadField, MontoField, type ValorCiudad } from "@/components/campos";
@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { avisarError, avisarExito } from "@/lib/avisos";
 import { ciudadVE, normalizarCiudad } from "@/lib/ciudades";
@@ -224,6 +225,7 @@ export function TabInformacion({
   const [politicaCancelacion, setPoliticaCancelacion] = useState(
     paquete?.politica_cancelacion ?? ""
   );
+  const [publicarAlCrear, setPublicarAlCrear] = useState(modo === "crear");
 
   const [errores, setErrores] = useState<Partial<Record<string, string>>>({});
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
@@ -322,12 +324,25 @@ export function TabInformacion({
         return;
       }
 
-      avisarExito(
-        modo === "crear"
-          ? "Paquete creado. Ahora agrega fotos y fechas de salida."
-          : "Cambios guardados."
-      );
-      onGuardado(res.data);
+      let paqueteFinal = res.data;
+      if (modo === "crear" && publicarAlCrear) {
+        const pub = await cambiarEstadoPaquete(res.data.id, "PUBLICADO");
+        if (pub.success) {
+          paqueteFinal = pub.data;
+          avisarExito("Paquete creado y publicado en la web. Ahora agrega fotos y fechas de salida.");
+        } else {
+          avisarExito(
+            `Paquete guardado como borrador (${pub.error} Puedes publicarlo cuando lo completes).`
+          );
+        }
+      } else {
+        avisarExito(
+          modo === "crear"
+            ? "Paquete creado como borrador. Ahora agrega fotos y fechas de salida."
+            : "Cambios guardados."
+        );
+      }
+      onGuardado(paqueteFinal);
     });
   };
 
@@ -707,6 +722,25 @@ export function TabInformacion({
                 <FieldError>{errores.politica_cancelacion}</FieldError>
               )}
             </Field>
+
+            {modo === "crear" && esAdmin && (
+              <div className="flex items-center justify-between gap-4 rounded-md bg-surface px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-[15px] font-medium text-foreground">
+                    Publicar en la web al guardar
+                  </p>
+                  <p className="text-[13px] text-muted-foreground">
+                    El paquete quedará visible de inmediato en EnBus si incluye descripción corta, ciudad de salida y al menos un servicio incluido.
+                  </p>
+                </div>
+                <Switch
+                  checked={publicarAlCrear}
+                  onCheckedChange={setPublicarAlCrear}
+                  disabled={bloqueado}
+                  aria-label="Publicar en la web al guardar"
+                />
+              </div>
+            )}
           </FieldGroup>
         </CardContent>
       </Card>
@@ -726,7 +760,9 @@ export function TabInformacion({
             {guardando
               ? "Guardando…"
               : modo === "crear"
-                ? "Crear paquete"
+                ? publicarAlCrear
+                  ? "Crear y publicar"
+                  : "Crear borrador"
                 : "Guardar cambios"}
           </Button>
         </BarraAccionFija>

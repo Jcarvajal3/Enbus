@@ -18,6 +18,7 @@ import {
 } from "@/lib/pasajero/pagos-comun";
 import { supabaseSitio } from "@/lib/sitio/consultas";
 import {
+  TAG_PAQUETES_PUBLICOS,
   esTipoDuracionPaquete,
   normalizarPaquete,
   normalizarSalidaPaquete,
@@ -169,7 +170,6 @@ function construirEntradaCatalogo(fila: Fila, hoy: string): PaqueteConSalidasInt
   if (!paquete.id || !paquete.slug || paquete.estado !== "PUBLICADO") return null;
 
   const salidas = extraerSalidasFuturas(fila.paquete_salidas, hoy);
-  if (salidas.length === 0) return null;
 
   return {
     card: resumirCard(paquete, aAgenciaPublica(coop), salidas),
@@ -411,12 +411,15 @@ async function leerSlugsPublicados(): Promise<string[]> {
 
 const cacheCatalogo = unstable_cache(leerPaquetesConSalidasFuturas, ["pasajero:paquetes-catalogo"], {
   revalidate: CACHE_SEGUNDOS,
+  tags: [TAG_PAQUETES_PUBLICOS],
 });
 const cachePorSlug = unstable_cache(leerPaquetePorSlug, ["pasajero:paquete-slug"], {
   revalidate: CACHE_SEGUNDOS,
+  tags: [TAG_PAQUETES_PUBLICOS],
 });
 const cacheSlugs = unstable_cache(leerSlugsPublicados, ["pasajero:paquetes-slugs"], {
   revalidate: 300,
+  tags: [TAG_PAQUETES_PUBLICOS],
 });
 
 // ─── API pública ─────────────────────────────────────────────────────────────

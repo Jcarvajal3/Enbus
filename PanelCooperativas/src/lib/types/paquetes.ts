@@ -2,6 +2,8 @@
 // Fuente única de constantes, tipos e helpers puros para agencias de viajes,
 // sitio público y panel de aliados.
 
+export const TAG_PAQUETES_PUBLICOS = "paquetes-publicos";
+
 export const ESTADOS_PAQUETE = ["BORRADOR", "PUBLICADO", "PAUSADO", "ARCHIVADO"] as const;
 export type EstadoPaquete = (typeof ESTADOS_PAQUETE)[number];
 

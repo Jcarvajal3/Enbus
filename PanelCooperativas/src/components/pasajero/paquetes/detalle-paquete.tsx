@@ -18,6 +18,8 @@ import {
 } from "@phosphor-icons/react";
 import Link from "next/link";
 
+import { formatDestinoPaquete } from "@/components/paquetes/helpers";
+import { formatCiudad } from "@/lib/ciudades";
 import { formatBs, formatNumeroVE, formatUsd, usdABs, type TasaRef } from "@/lib/dinero.generated";
 import { formatFechaCalendario } from "@/lib/fechas";
 import type { PaquetePublicoDetalle } from "@/lib/pasajero/paquetes";
@@ -91,9 +93,7 @@ export function DetallePaquete({
   const unitarioBs = tasa && tasa.tasa > 0 ? usdABs(precioUnitarioUsd, tasa.tasa) : null;
 
   const haySalidasDisponibles = Boolean(primeraDisponible);
-  const destinoTexto = paquete.estado_destino
-    ? `${paquete.ciudad_destino}, ${paquete.estado_destino}`
-    : paquete.ciudad_destino;
+  const destinoTexto = formatDestinoPaquete(paquete.ciudad_destino, paquete.estado_destino);
 
   const seleccionarSalida = (id: string) => {
     const sal = paquete.salidas.find((x) => x.id === id);
@@ -238,7 +238,7 @@ export function DetallePaquete({
                       <Flag weight="bold" aria-hidden />
                       <div>
                         <small>Ciudad de salida</small>
-                        <strong>{paquete.ciudad_salida}</strong>
+                        <strong>{formatCiudad(paquete.ciudad_salida)}</strong>
                       </div>
                     </div>
                   )}

@@ -26,6 +26,7 @@ import posadaBrisasFoto from "@/components/sitio/fotos/servicios/posada-brisas.j
 import posadaCasonaFoto from "@/components/sitio/fotos/servicios/posada-casona.jpg";
 import posadaFrailesFoto from "@/components/sitio/fotos/servicios/posada-frailes.jpg";
 import posadaPlayaAzulFoto from "@/components/sitio/fotos/servicios/posada-playa-azul.jpg";
+import { formatDestinoPaquete } from "@/components/paquetes/helpers";
 import { formatNumeroVE, usdABs, type TasaRef } from "@/lib/dinero.generated";
 import { formatFechaCalendario } from "@/lib/fechas";
 import type { PaquetePublicoCard } from "@/lib/pasajero/paquetes";
@@ -354,9 +355,7 @@ export function MasServicios({
               const bs = formatBsAprox(p.precio_desde_usd, tasa);
               const salida = p.proxima_salida;
               const agotada = !salida || salida.estado === "LLENA" || salida.cupos_disponibles <= 0;
-              const destinoTexto = p.estado_destino
-                ? `${p.ciudad_destino}, ${p.estado_destino}`
-                : p.ciudad_destino;
+              const destinoTexto = formatDestinoPaquete(p.ciudad_destino, p.estado_destino);
               return (
                 <li key={p.id} className={s.carruselItem}>
                   <Link href={urlPaquete(p.slug)} className={s.card}>
@@ -385,17 +384,21 @@ export function MasServicios({
                         <MapPin weight="bold" aria-hidden />
                         <span>{destinoTexto}</span>
                       </span>
-                      {salida && (
-                        <span className={s.cardMetaLinea}>
-                          <CalendarBlank weight="bold" aria-hidden />
-                          <span className="s-num">
-                            Próx. {formatFechaCalendario(salida.fecha_inicio)} ·{" "}
-                            {agotada
-                              ? "Agotada"
-                              : `${salida.cupos_disponibles} ${salida.cupos_disponibles === 1 ? "cupo" : "cupos"}`}
-                          </span>
+                      <span className={s.cardMetaLinea}>
+                        <CalendarBlank weight="bold" aria-hidden />
+                        <span className="s-num">
+                          {salida ? (
+                            <>
+                              Próx. {formatFechaCalendario(salida.fecha_inicio)} ·{" "}
+                              {agotada
+                                ? "Agotada"
+                                : `${salida.cupos_disponibles} ${salida.cupos_disponibles === 1 ? "cupo" : "cupos"}`}
+                            </>
+                          ) : (
+                            "Fechas por confirmar"
+                          )}
                         </span>
-                      )}
+                      </span>
                       <span className={s.cardPie}>
                         <span className={s.agencia}>
                           <span className={s.punto} data-color="ok" aria-hidden />

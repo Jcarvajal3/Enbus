@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { codigoEB, humanizeError, parseDetalleEB, type DetalleEB } from "@/lib/errores";
 import {
   limpiarListaTextos,
@@ -11,6 +11,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import {
   LIMITES_PAQUETE,
+  TAG_PAQUETES_PUBLICOS,
   esEstadoPaquete,
   normalizarItinerario,
   normalizarPaquete,
@@ -50,11 +51,13 @@ function esObjeto(valor: unknown): valor is Record<string, unknown> {
 }
 
 function revalidarPaquetes(paqueteId?: string | null): void {
+  updateTag(TAG_PAQUETES_PUBLICOS);
   revalidatePath("/cooperativas/paquetes");
   if (paqueteId && UUID_RE.test(paqueteId)) {
     revalidatePath(`/cooperativas/paquetes/${paqueteId}`);
   }
   revalidatePath("/paquetes");
+  revalidatePath("/paquetes/[slug]", "page");
   revalidatePath("/");
 }
 
