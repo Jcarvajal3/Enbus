@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, ReactNode } from "react";
+import type { ModuloServicio } from "@/lib/navigation";
 
 export type UserProfile = {
   id: string;
@@ -13,6 +14,8 @@ export type UserProfile = {
   cooperativa_motivo_estado?: string | null;
   /** Cuándo cambió el estado por última vez (ISO). Fase 3. */
   cooperativa_estado_cambiado_at?: string | null;
+  /** Módulos de servicio activos de la cooperativa (`cooperativa_modulos`). */
+  cooperativa_modulos?: ModuloServicio[];
   /** Sucursal desde la que opera el empleado (null = sin sucursal asignada). Fase 5, PN-11. */
   sucursal_nombre?: string | null;
 };

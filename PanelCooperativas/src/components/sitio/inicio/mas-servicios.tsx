@@ -23,6 +23,7 @@ import posadaCasonaFoto from "@/components/sitio/fotos/servicios/posada-casona.j
 import posadaFrailesFoto from "@/components/sitio/fotos/servicios/posada-frailes.jpg";
 import posadaPlayaAzulFoto from "@/components/sitio/fotos/servicios/posada-playa-azul.jpg";
 import { formatNumeroVE, usdABs, type TasaRef } from "@/lib/dinero.generated";
+import type { CatalogoServiciosPublico } from "@/lib/sitio/consultas";
 import s from "./mas-servicios.module.css";
 
 interface ServicioPreview {
@@ -240,8 +241,55 @@ function formatBsAprox(usd: number, tasa: TasaRef | null): string | null {
  * Nuevas verticales en la portada (vista previa): accesos rápidos a servicios,
  * paquetes turísticos en bus, posadas verificadas y traslados ejecutivos.
  */
-export function MasServicios({ tasa }: { tasa: TasaRef | null }) {
+export function MasServicios({
+  tasa,
+  catalogo,
+}: {
+  tasa: TasaRef | null;
+  catalogo?: CatalogoServiciosPublico;
+}) {
   const [seleccionado, setSeleccionado] = useState<ServicioPreview | null>(null);
+
+  const paquetesMostrar =
+    catalogo && catalogo.paquetes.length > 0
+      ? catalogo.paquetes.map((p, idx) => ({
+          id: p.id,
+          titulo: p.titulo,
+          subtitulo: p.subtitulo,
+          precioUsd: p.precioUsd,
+          agencia: p.agencia,
+          colorAgencia: (["sol", "cielo", "coral", "ok"] as const)[idx % 4],
+          foto: PAQUETES[idx % PAQUETES.length].foto,
+          incluye: p.incluye.length > 0 ? p.incluye : PAQUETES[idx % PAQUETES.length].incluye,
+        }))
+      : PAQUETES;
+
+  const posadasMostrar =
+    catalogo && catalogo.posadas.length > 0
+      ? catalogo.posadas.map((p, idx) => ({
+          id: p.id,
+          titulo: p.titulo,
+          subtitulo: p.subtitulo,
+          ubicacion: p.ubicacion,
+          rating: "4.9",
+          precioUsd: p.precioUsd,
+          foto: POSADAS[idx % POSADAS.length].foto,
+          incluye: p.incluye.length > 0 ? p.incluye : POSADAS[idx % POSADAS.length].incluye,
+        }))
+      : POSADAS;
+
+  const trasladosMostrar =
+    catalogo && catalogo.traslados.length > 0
+      ? catalogo.traslados.map((t) => ({
+          id: t.id,
+          etiqueta: t.etiqueta,
+          titulo: t.titulo,
+          subtitulo: t.subtitulo,
+          precioTexto: `Desde $${t.precioUsd}`,
+          precioUsd: t.precioUsd,
+          incluye: t.incluye,
+        }))
+      : TRASLADOS;
 
   useEffect(() => {
     if (!seleccionado) return;
@@ -333,7 +381,7 @@ export function MasServicios({ tasa }: { tasa: TasaRef | null }) {
         </div>
 
         <ul className={s.carrusel}>
-          {PAQUETES.map((p) => {
+          {paquetesMostrar.map((p) => {
             const bs = formatBsAprox(p.precioUsd, tasa);
             return (
               <li key={p.id} className={s.carruselItem}>
@@ -416,7 +464,7 @@ export function MasServicios({ tasa }: { tasa: TasaRef | null }) {
         </div>
 
         <ul className={s.carrusel}>
-          {POSADAS.map((pos) => {
+          {posadasMostrar.map((pos) => {
             const bs = formatBsAprox(pos.precioUsd, tasa);
             return (
               <li key={pos.id} className={s.carruselItem}>
@@ -481,7 +529,7 @@ export function MasServicios({ tasa }: { tasa: TasaRef | null }) {
         </div>
 
         <ul className={s.trasladosGrid}>
-          {TRASLADOS.map((t) => (
+          {trasladosMostrar.map((t) => (
             <li key={t.id}>
               <button
                 type="button"
@@ -516,14 +564,12 @@ export function MasServicios({ tasa }: { tasa: TasaRef | null }) {
       {seleccionado && (
         <div
           className={s.overlay}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-servicio-titulo"
+          role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSeleccionado(null);
           }}
         >
-          <div className={s.modal}>
+          <div className={s.modal} role="dialog" aria-modal="true" aria-labelledby="modal-servicio-titulo">
             <button
               type="button"
               className={s.modalCerrar}

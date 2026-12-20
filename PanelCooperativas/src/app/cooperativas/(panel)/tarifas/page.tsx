@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
-import { exigirRolPanel } from "@/lib/supabase/auth-guards";
+import { exigirRolYModuloPanel } from "@/lib/supabase/auth-guards";
 import { INICIO } from "@/lib/navigation";
 import {
   fetchTarifaVigenteCooperativa,
@@ -17,7 +17,7 @@ import { HistorialTarifasTable } from "@/components/tarifas/historial-tarifas-ta
 import { Simulador } from "@/components/tarifas/simulador";
 
 export default async function CooperativaTarifasPage() {
-  const user = await exigirRolPanel(["admin_cooperativa"]);
+  const user = await exigirRolYModuloPanel(["admin_cooperativa"], ["encomiendas"]);
   if (!user.cooperativa_id) redirect(INICIO);
 
   const [tarifaVigente, tarifaProgramada, historialTarifas, rutas, tasa] = await Promise.all([

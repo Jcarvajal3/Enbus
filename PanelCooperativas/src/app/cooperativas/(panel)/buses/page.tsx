@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { exigirRolPanel } from "@/lib/supabase/auth-guards";
+import { exigirRolYModuloPanel } from "@/lib/supabase/auth-guards";
 import { humanizeError } from "@/lib/errores";
 import type { Bus } from "@/lib/types/operacion";
 import { BusesClient } from "./client";
@@ -8,8 +8,8 @@ import { BusesClient } from "./client";
 const ORDEN_UNIDAD = new Intl.Collator("es", { numeric: true, sensitivity: "base" });
 
 export default async function BusesPage() {
-  // Solo el administrador gestiona los buses (como las rutas).
-  const user = await exigirRolPanel(["admin_cooperativa"]);
+  // Solo el administrador de una cooperativa con flota gestiona los buses (como las rutas).
+  const user = await exigirRolYModuloPanel(["admin_cooperativa"], ["pasajes", "traslados", "alquiler"]);
 
   const supabase = await createClient();
   const { data, error } = await supabase

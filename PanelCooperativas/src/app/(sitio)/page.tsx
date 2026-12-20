@@ -7,7 +7,7 @@ import { MasServicios } from "@/components/sitio/inicio/mas-servicios";
 import { Preguntas } from "@/components/sitio/inicio/preguntas";
 import { Revelar } from "@/components/sitio/revelar";
 import { ciudadesConSalidas } from "@/lib/pasajero/viajes";
-import { tasaBCV } from "@/lib/sitio/consultas";
+import { catalogoServiciosPublico, tasaBCV } from "@/lib/sitio/consultas";
 import { sitioUrl } from "@/lib/sitio/urls";
 
 const TITULO = "EnBus · Pasajes de bus y encomiendas en Venezuela";
@@ -32,9 +32,10 @@ export const revalidate = 120;
  */
 export default async function Portada() {
   // Cada consulta devuelve null/[] sin configuración o ante un error: la portada se adapta.
-  const [ciudades, tasa] = await Promise.all([
+  const [ciudades, tasa, catalogo] = await Promise.all([
     ciudadesConSalidas(),
     tasaBCV(),
+    catalogoServiciosPublico(),
   ]);
 
   const url = sitioUrl();
@@ -59,7 +60,7 @@ export default async function Portada() {
   return (
     <>
       <Hero ciudades={ciudades} />
-      <MasServicios tasa={tasa} />
+      <MasServicios tasa={tasa} catalogo={catalogo} />
       <Encomiendas tasa={tasa} />
       <Preguntas />
       <Descarga />

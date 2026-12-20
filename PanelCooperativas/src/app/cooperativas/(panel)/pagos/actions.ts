@@ -118,3 +118,72 @@ export async function rechazarPago(
   revalidarPantallasDePago();
   return { success: true, data: (data ?? { ok: true }) as ResultadoRechazarPago };
 }
+
+// ─── Pagos de órdenes multiservicio (traslados, alquiler, paquetes, posadas) ─
+
+export type PagoOrdenPorVerificar = {
+  pago_id: string;
+  creado_at: string;
+  orden_id: string;
+  codigo_orden: string;
+  tipo_recurso: string;
+  recurso_id: string;
+  es_abono: boolean;
+  orden_estado: string;
+  orden_total_usd: number;
+  orden_pagado_usd: number;
+  cliente_nombre: string | null;
+  cliente_cedula: string | null;
+  cliente_telefono: string | null;
+  moneda: string;
+  monto_usd: number;
+  monto_bs: number | null;
+  monto_declarado: number | null;
+  tasa_bcv: number | null;
+  banco_emisor: string | null;
+  numero_referencia: string | null;
+  fecha_transaccion: string | null;
+  comprobante_path: string | null;
+};
+
+const RPC_ORDENES_AUSENTE = new Set(["PGRST202", "42883"]);
+
+export async function listarPagosOrdenesPorVerificar(
+  tipo?: "traslado" | "alquiler" | "paquete" | "posada"
+): Promise<ResultadoAccion<PagoOrdenPorVerificar[]>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fn_pagos_ordenes_por_verificar", {
+    p_tipo: tipo ?? null,
+  });
+  if (error) {
+    if (RPC_ORDENES_AUSENTE.has(error.code)) return { success: true, data: [] };
+    return fallo(error, "cargar pagos de otros servicios");
+  }
+  return { success: true, data: (data ?? []) as PagoOrdenPorVerificar[] };
+}
+
+export async function aprobarPagoOrden(pagoId: string): Promise<ResultadoAccion<{ ok: true }>> {
+  if (!UUID_RE.test(pagoId ?? "")) return { success: false, error: MSG_PAGO_NO_ENCONTRADO };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("fn_aprobar_pago_orden", { p_pago_id: pagoId });
+  if (error) return fallo(error, "aprobar el pago");
+  revalidarPantallasDePago();
+  revalidatePath("/cooperativas/traslados");
+  revalidatePath("/cooperativas/alquiler");
+  revalidatePath("/cooperativas/paquetes");
+  revalidatePath("/cooperativas/posadas");
+  return { success: true, data: { ok: true } };
+}
+
+export async function rechazarPagoOrden(pagoId: string, motivo: string): Promise<ResultadoAccion<{ ok: true }>> {
+  if (!UUID_RE.test(pagoId ?? "")) return { success: false, error: MSG_PAGO_NO_ENCONTRADO };
+  const texto = (motivo ?? "").trim();
+  if (texto.length < 4) {
+    return { success: false, error: "Escribe el motivo del rechazo (mínimo 4 caracteres)." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("fn_rechazar_pago_orden", { p_pago_id: pagoId, p_motivo: texto });
+  if (error) return fallo(error, "rechazar el pago");
+  revalidarPantallasDePago();
+  return { success: true, data: { ok: true } };
+}

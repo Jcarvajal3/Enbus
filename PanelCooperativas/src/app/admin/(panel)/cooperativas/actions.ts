@@ -32,6 +32,7 @@ async function tieneInvitacionVigente(adminSupabase: ReturnType<typeof createAdm
 }
 import { revalidatePath } from "next/cache";
 import { ESTADOS_CON_MOTIVO, type EstadoCooperativa } from "@/lib/types/admin-cooperativas";
+import { MODULOS_SERVICIO, type ModuloServicio } from "@/lib/navigation";
 import { normalizeRif, RIF_ERROR } from "@/lib/rif";
 import { humanizeError } from "@/lib/errores";
 
@@ -363,5 +364,38 @@ export async function changeCooperativaEstado(id: string, nuevoEstado: EstadoCoo
   } catch (error) {
     console.error("Error in changeCooperativaEstado:", error);
     return { success: false, error: humanizeError(error, "cambiar el estado de la cooperativa") };
+  }
+}
+
+export async function toggleModuloCooperativa(
+  cooperativaId: string,
+  modulo: ModuloServicio,
+  activo: boolean
+) {
+  try {
+    await requireSuperAdmin();
+    if (!esUuid(cooperativaId)) return { success: false, error: NO_ENCONTRADA };
+    if (!MODULOS_SERVICIO.includes(modulo)) {
+      return { success: false, error: "Ese módulo no existe." };
+    }
+
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("fn_configurar_modulo_cooperativa", {
+      p_cooperativa_id: cooperativaId,
+      p_modulo: modulo,
+      p_activo: activo,
+    });
+
+    if (error) {
+      console.error("Error toggling cooperativa modulo:", error);
+      return { success: false, error: humanizeError(error, "actualizar los módulos de la empresa") };
+    }
+
+    revalidatePath(`/admin/cooperativas/${cooperativaId}`);
+    revalidatePath("/cooperativas", "layout");
+    return { success: true };
+  } catch (error) {
+    console.error("Error in toggleModuloCooperativa:", error);
+    return { success: false, error: humanizeError(error, "actualizar los módulos de la empresa") };
   }
 }

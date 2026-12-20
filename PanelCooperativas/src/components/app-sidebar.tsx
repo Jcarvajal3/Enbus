@@ -527,7 +527,7 @@ const CLAVE_GRUPOS_PANEL = "enbus.menu.grupos.panel";
 export function useMenuPanel(): { grupos: ReturnType<typeof navParaRol>; conteo: (item: ItemBase) => ConteoItem } {
   const { user } = useUser();
   const contadores = useContadoresMenu(contadoresCooperativa, {});
-  const grupos = navParaRol(user.role as RolPanel);
+  const grupos = navParaRol(user.role as RolPanel, user.cooperativa_modulos);
 
   // `ItemBase` no lleva la clave del contador: se busca el ítem original por su href.
   const conteo = (item: ItemBase): ConteoItem => {
