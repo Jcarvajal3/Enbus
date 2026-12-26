@@ -1,0 +1,124 @@
+{
+  "name": "EnBusVE - Roadmap Experiencia TOP (30-60-90 Días)",
+  "desc": "Tablero generado a partir del diagnóstico estratégico de enbusve.com con Service Blueprint, User Story Map, JTBD, Empathy Map, Value Proposition Canvas y Business Model Canvas.",
+  "lists": [
+    {
+      "id": "list_1",
+      "name": "Tablero 1: Quick Wins (Días 1-14)"
+    },
+    {
+      "id": "list_2",
+      "name": "Tablero 2: Simplificación Core TOP (Días 15-45)"
+    },
+    {
+      "id": "list_3",
+      "name": "Tablero 3: Potenciación y Escala (Días 45-90)"
+    },
+    {
+      "id": "list_4",
+      "name": "En Progreso"
+    },
+    {
+      "id": "list_5",
+      "name": "Validado / Listo"
+    }
+  ],
+  "cards": [
+    {
+      "idList": "list_1",
+      "name": "Habilitar soporte WhatsApp + página /ayuda",
+      "desc": "Agregar botón discreto de WhatsApp con número de reserva precargado y crear página /ayuda en español para eliminar ansiedad post-pago.",
+      "labels": ["Confianza", "Soporte", "Alta"]
+    },
+    {
+      "idList": "list_1",
+      "name": "Corregir enlaces rotos del footer y 404 en español",
+      "desc": "Reparar /#salidas y /#rutas en footer y reemplazar 404 en inglés por página en español con buscador.",
+      "labels": ["Bug", "Confianza", "Alta"]
+    },
+    {
+      "idList": "list_1",
+      "name": "Etiquetar 'Próximamente' en Posadas y Traslados",
+      "desc": "Añadir badge visible 'Próximamente' y retirar precios ficticios hasta contar con inventario reservable real.",
+      "labels": ["Producto", "Confianza", "Alta"]
+    },
+    {
+      "idList": "list_1",
+      "name": "Accesos directos a rutas activas en el Hero",
+      "desc": "Mostrar chips clickeables de rutas reales desde Mérida y ajustar '+45 Rutas activas' a la oferta real.",
+      "labels": ["Conversión", "Negocio", "Alta"]
+    },
+    {
+      "idList": "list_1",
+      "name": "Unificar jerarquía de moneda (USD / Bs BCV)",
+      "desc": "Estandarizar la moneda principal entre Home, /viajes y /paquetes.",
+      "labels": ["UX", "UI", "Media"]
+    },
+    {
+      "idList": "list_1",
+      "name": "Cerrar textos legales y eliminación de cuenta web",
+      "desc": "Quitar 'en revisión legal' y habilitar solicitud de baja de cuenta desde web sin depender de app móvil.",
+      "labels": ["Legal", "Confianza", "Media"]
+    },
+    {
+      "idList": "list_1",
+      "name": "Pulido visual: slugs en /paquetes, logo y accesibilidad",
+      "desc": "Formatear 'Choroní, Aragua', corregir aspect ratio del logo Transporte Barinas y añadir aria-expanded en FAQs.",
+      "labels": ["UI", "Accesibilidad", "Media"]
+    },
+    {
+      "idList": "list_2",
+      "name": "Abrir mapa de asientos sin login previo",
+      "desc": "Permitir consultar y preseleccionar asiento como invitado; pedir login/OTP solo al bloquear los 30 minutos.",
+      "labels": ["Conversión", "Core UX", "Crítica"]
+    },
+    {
+      "idList": "list_2",
+      "name": "Pago Móvil en 1 clic + estado de validación en vivo",
+      "desc": "Botón 'Copiar datos de Pago Móvil' con monto exacto en Bs y tracker en vivo: Reportado -> Verificando -> QR listo.",
+      "labels": ["Operaciones", "Core UX", "Crítica"]
+    },
+    {
+      "idList": "list_2",
+      "name": "Filtros, ordenamiento y amenidades en /viajes",
+      "desc": "Agregar orden por horario/precio y etiquetas de A/C, tipo de unidad y equipaje.",
+      "labels": ["Producto", "UX", "Alta"]
+    },
+    {
+      "idList": "list_2",
+      "name": "Corregir dashboard móvil B2B (/cooperativas/dashboard)",
+      "desc": "Resolver solapamiento de 'Vender paquete' y barra inferior sobre métricas de 'Hoy' y habilitar vista previa de pasajero.",
+      "labels": ["B2B", "UI", "Alta"]
+    },
+    {
+      "idList": "list_2",
+      "name": "Alinear cobertura real en Encomiendas (/enviar)",
+      "desc": "Habilitar cooperativas en rutas principales o limitar el selector a rutas con cobertura operativa real.",
+      "labels": ["Operaciones", "Producto", "Media"]
+    },
+    {
+      "idList": "list_3",
+      "name": "Boleto QR offline y alertas automáticas por WhatsApp",
+      "desc": "Enviar QR descargable, recordatorio 2h antes con ubicación del terminal y alertas de estado.",
+      "labels": ["Retención", "Automatización", "Alta"]
+    },
+    {
+      "idList": "list_3",
+      "name": "Pasajeros frecuentes (compra en <45 segundos)",
+      "desc": "Autocompletar nombre, cédula y teléfono en compras recurrentes.",
+      "labels": ["Retención", "UX", "Media"]
+    },
+    {
+      "idList": "list_3",
+      "name": "Expansión por corredores (ida y vuelta)",
+      "desc": "Activar rutas de retorno hacia Mérida desde Valencia, Maracay y Barquisimeto, luego abrir Caracas <-> Occidente.",
+      "labels": ["Negocio", "Crecimiento", "Alta"]
+    },
+    {
+      "idList": "list_3",
+      "name": "Reseñas verificadas post-viaje",
+      "desc": "Recoger calificaciones de puntualidad y comodidad por cooperativa para reforzar prueba social.",
+      "labels": ["Confianza", "Retención", "Media"]
+    }
+  ]
+}

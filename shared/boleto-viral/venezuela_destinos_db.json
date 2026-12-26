@@ -1,0 +1,1024 @@
+{
+  "version": "3.0.0",
+  "pais": "Venezuela",
+  "descripcion": "Base de datos maestra (SSOT) de activos visuales, ilustraciones flat/vector, fotografías reales, rutas Google Maps, frases congruentes y sitios turísticos para el Boleto Viral 9:16 de EnBusVE.",
+  "assets_globales": {
+    "base_mockup": "assets/base_mockup.jpg",
+    "hand_foreground_hd": "assets/hand_foreground.png",
+    "hand_foreground_resolution": "1152x2048",
+    "logo_oficial_fuente": "https://enbusve.com/ (inline SVG viewBox 240 281 938 278)",
+    "colores_marca": {
+      "navy": "#002245",
+      "ink": "#0C1730",
+      "orange": "#FF8C00",
+      "amber": "#EA8E1E",
+      "gold": "#FFC757",
+      "coral": "#FF7648",
+      "cream": "#F6F4EF"
+    }
+  },
+  "rutas_google_maps": {
+    "merida-caracas": {
+      "km": 660,
+      "mins": 675,
+      "corredor": "Troncal 1 / 5 vía Barinas–Valencia",
+      "frase": "“Dejando los Andes para abrazar el Ávila en Caracas. ¡Feliz viaje!”"
+    },
+    "caracas-merida": {
+      "km": 660,
+      "mins": 675,
+      "corredor": "ARC–Valencia–Barinas–Mérida",
+      "frase": "“Dejando el Ávila rumbo a la neblina de los Andes en Mérida. ¡Feliz viaje!”"
+    },
+    "merida-valencia": {
+      "km": 512,
+      "mins": 510,
+      "corredor": "Troncal 5 vía Barinas–Guanare",
+      "frase": "“Dejando las montañas de Mérida rumbo a la vibrante Valencia. ¡Feliz viaje!”"
+    },
+    "merida-maracay": {
+      "km": 562,
+      "mins": 555,
+      "corredor": "Troncal 5–Valencia–Maracay",
+      "frase": "“Dejando los Andes de Mérida directo a la Ciudad Jardín en Maracay. ¡Feliz viaje!”"
+    },
+    "maracay-merida": {
+      "km": 562,
+      "mins": 555,
+      "corredor": "Maracay–Valencia–Barinas–Mérida",
+      "frase": "“Dejando la Ciudad Jardín rumbo al fresco andino de Mérida. ¡Feliz viaje!”"
+    },
+    "merida-acarigua": {
+      "km": 335,
+      "mins": 345,
+      "corredor": "Troncal 5 vía Barinas–Guanare–Acarigua",
+      "frase": "“Dejando los Andes rumbo a los campos dorados de Acarigua. ¡Feliz viaje!”"
+    },
+    "merida-guanare": {
+      "km": 248,
+      "mins": 260,
+      "corredor": "Troncal 5 vía Barinas–Guanare",
+      "frase": "“Bajando de los Andes hacia la capital espiritual en Guanare. ¡Feliz viaje!”"
+    },
+    "caracas-maracay": {
+      "km": 118,
+      "mins": 120,
+      "corredor": "Autopista Regional del Centro (ARC)",
+      "frase": "“Saliendo de Caracas rumbo a la Ciudad Jardín en Maracay. ¡Feliz viaje!”"
+    },
+    "caracas-acarigua": {
+      "km": 345,
+      "mins": 315,
+      "corredor": "ARC–Valencia–San Carlos–Acarigua",
+      "frase": "“De la capital rumbo al corazón agrícola de Acarigua. ¡Feliz viaje!”"
+    },
+    "caracas-guanare": {
+      "km": 430,
+      "mins": 390,
+      "corredor": "ARC–Valencia–Acarigua–Guanare",
+      "frase": "“De Caracas rumbo al Santuario de Coromoto en Guanare. ¡Feliz viaje!”"
+    },
+    "valencia-merida": {
+      "km": 512,
+      "mins": 510,
+      "corredor": "Guanare–Barinas–Mérida",
+      "frase": "“Saliendo de Carabobo para subir al fresco andino de Mérida. ¡Feliz viaje!”"
+    },
+    "merida-barquisimeto": {
+      "km": 352,
+      "mins": 360,
+      "corredor": "Valera–Carora–Barquisimeto",
+      "frase": "“Bajando de los Andes hacia los crepúsculos de Barquisimeto. ¡Feliz viaje!”"
+    },
+    "barquisimeto-merida": {
+      "km": 352,
+      "mins": 360,
+      "corredor": "Carora–Valera–Mérida",
+      "frase": "“Dejando los crepúsculos de Lara rumbo a los Andes de Mérida. ¡Feliz viaje!”"
+    },
+    "merida-maracaibo": {
+      "km": 410,
+      "mins": 405,
+      "corredor": "El Vigía–Caja Seca–Puente sobre el Lago",
+      "frase": "“De los Andes nevados al sol y el Puente sobre el Lago en Maracaibo. ¡Feliz viaje!”"
+    },
+    "maracaibo-merida": {
+      "km": 410,
+      "mins": 405,
+      "corredor": "Puente sobre el Lago–El Vigía–Mérida",
+      "frase": "“De la Tierra del Sol Amada al clima fresco de Mérida. ¡Feliz viaje!”"
+    },
+    "merida-tucacas": {
+      "km": 558,
+      "mins": 555,
+      "corredor": "Barinas–Valencia–Morón–Tucacas",
+      "frase": "“Dejando el frío andino de Mérida rumbo al turquesa de Morrocoy. ¡Feliz viaje!”"
+    },
+    "tucacas-merida": {
+      "km": 558,
+      "mins": 555,
+      "corredor": "Morón–Valencia–Barinas–Mérida",
+      "frase": "“De las playas de Morrocoy a la frescura de los Andes en Mérida. ¡Feliz viaje!”"
+    },
+    "merida-choroni": {
+      "km": 620,
+      "mins": 630,
+      "corredor": "Valencia–Maracay–Henri Pittier",
+      "frase": "“De las montañas de Mérida a la costa, tambores y cacao de Choroní. ¡Feliz viaje!”"
+    },
+    "merida-coro": {
+      "km": 548,
+      "mins": 540,
+      "corredor": "Barquisimeto–Churuguara–Coro",
+      "frase": "“Dejando los Andes rumbo a las dunas doradas de Coro. ¡Feliz viaje!”"
+    },
+    "merida-puerto-ordaz": {
+      "km": 1160,
+      "mins": 1080,
+      "corredor": "Llanos–Oriente–Puente Orinoquia",
+      "frase": "“De los Andes al encuentro del Orinoco y el Caroní en Guayana. ¡Feliz viaje!”"
+    },
+    "caracas-valencia": {
+      "km": 165,
+      "mins": 150,
+      "corredor": "Autopista Regional del Centro (ARC)",
+      "frase": "“Saliendo del valle de Caracas rumbo a Valencia. ¡Feliz viaje!”"
+    },
+    "valencia-caracas": {
+      "km": 165,
+      "mins": 150,
+      "corredor": "Autopista Regional del Centro (ARC)",
+      "frase": "“De Carabobo directo a la capital bajo el Ávila. ¡Feliz viaje!”"
+    },
+    "caracas-barquisimeto": {
+      "km": 355,
+      "mins": 315,
+      "corredor": "ARC–Autopista Cimarrón Andresote",
+      "frase": "“Dejando el Ávila rumbo a los crepúsculos de Barquisimeto. ¡Feliz viaje!”"
+    },
+    "caracas-maracaibo": {
+      "km": 695,
+      "mins": 645,
+      "corredor": "ARC–Lara–Zulia",
+      "frase": "“De la capital rumbo a la Tierra del Sol Amada en Maracaibo. ¡Feliz viaje!”"
+    },
+    "caracas-tucacas": {
+      "km": 245,
+      "mins": 230,
+      "corredor": "ARC–Puerto Cabello–Morón–Tucacas",
+      "frase": "“Saliendo de Caracas directo al paraíso turquesa de Morrocoy. ¡Feliz viaje!”"
+    },
+    "caracas-choroni": {
+      "km": 172,
+      "mins": 210,
+      "corredor": "ARC–Maracay–Carretera Choroní",
+      "frase": "“De la ciudad al mar, cacao y tambores de Choroní. ¡Feliz viaje!”"
+    },
+    "caracas-coro": {
+      "km": 448,
+      "mins": 405,
+      "corredor": "ARC–Morón–Coro",
+      "frase": "“Saliendo de Caracas rumbo a los Médanos de Coro. ¡Feliz viaje!”"
+    },
+    "caracas-puerto-ordaz": {
+      "km": 650,
+      "mins": 630,
+      "corredor": "Troncal 9–Anaco–El Tigre–PZO",
+      "frase": "“De Caracas hacia los ríos y saltos de Puerto Ordaz. ¡Feliz viaje!”"
+    },
+    "valencia-barquisimeto": {
+      "km": 192,
+      "mins": 180,
+      "corredor": "Autopista Cimarrón Andresote"
+    },
+    "valencia-maracaibo": {
+      "km": 535,
+      "mins": 495,
+      "corredor": "Barquisimeto–Carora–Zulia"
+    },
+    "valencia-tucacas": {
+      "km": 105,
+      "mins": 105,
+      "corredor": "El Palito–Morón–Tucacas"
+    },
+    "valencia-choroni": {
+      "km": 98,
+      "mins": 135,
+      "corredor": "Maracay–Henri Pittier–Choroní"
+    },
+    "valencia-coro": {
+      "km": 290,
+      "mins": 270,
+      "corredor": "Morón–Tucacas–Coro"
+    },
+    "valencia-puerto-ordaz": {
+      "km": 755,
+      "mins": 690,
+      "corredor": "Llanos–Oriente–PZO"
+    },
+    "barquisimeto-maracaibo": {
+      "km": 348,
+      "mins": 330,
+      "corredor": "Carora–Lara–Zulia"
+    },
+    "barquisimeto-tucacas": {
+      "km": 230,
+      "mins": 225,
+      "corredor": "San Felipe–Morón–Tucacas"
+    },
+    "barquisimeto-coro": {
+      "km": 255,
+      "mins": 255,
+      "corredor": "Churuguara–Coro"
+    },
+    "maracaibo-coro": {
+      "km": 256,
+      "mins": 240,
+      "corredor": "Falcón–Zulia"
+    }
+  },
+  "destinos": [
+    {
+      "slug": "merida",
+      "localidad_clave": "merida",
+      "nombre": "Mérida",
+      "codigo": "MRD",
+      "estado": "Mérida",
+      "region": "Andes",
+      "activo_en_enbusve": true,
+      "coordenadas": {
+        "lat": 8.5897,
+        "lng": -71.1561
+      },
+      "altitud_m": 1630,
+      "temp_promedio_c": 18,
+      "clima": "Fresco",
+      "terminal_principal": "Terminal de Pasajeros José Antonio Paredes",
+      "ilustracion_vector": {
+        "archivo": "assets/illustrations/merida.jpg",
+        "existe_local": true,
+        "estilo": "flat/vector geometric travel poster",
+        "motivo": "Sierra Nevada de Mérida, picos nevados y Teleférico Mukumbarí"
+      },
+      "frases": {
+        "como_origen": "Dejando los Andes de Mérida",
+        "como_destino": "rumbo al fresco andino de Mérida"
+      },
+      "nota_diario": "A los Andes",
+      "captions": [
+        "Mérida",
+        "Mukumbarí",
+        "Mérida, llegando a los Andes"
+      ],
+      "fotos_reales_collage": {
+        "fuente": "Wikimedia Commons",
+        "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Sierra_Nevada_de_M%C3%A9rida_(Venezuela).jpg?width=900",
+        "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Sierra_Nevada_de_Merida,_Loma_Redonda.jpg?width=600",
+        "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/PicoBolivar.jpg?width=600",
+        "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Teleferico_de_Merida.jpg?width=600",
+        "pol3": "https://commons.wikimedia.org/wiki/Special:FilePath/El_Pico_Bol%C3%ADvar.jpg?width=600"
+      },
+      "sitios_para_explorar": [
+        {
+          "nombre": "Teleférico Mukumbarí",
+          "cat": "Mirador",
+          "desc": "El más alto y largo del mundo hasta Pico Espejo (4.765 msnm).",
+          "meta": "4–5h · 15 min del terminal",
+          "tip_local": "Sube en el primer turno de la mañana para ver las montañas despejadas."
+        },
+        {
+          "nombre": "Laguna de Mucubají",
+          "cat": "Naturaleza",
+          "desc": "Laguna glaciar rodeada de frailejones en la Sierra Nevada.",
+          "meta": "Medio día · Vía Apartaderos",
+          "tip_local": "Lleva abrigo térmico y prueba chocolate caliente con pastelitos andinos."
+        },
+        {
+          "nombre": "Chorros de Milla",
+          "cat": "Familia",
+          "desc": "Cascadas naturales, senderos de montaña y fauna andina.",
+          "meta": "2–3h · 20 min del terminal",
+          "tip_local": "Ideal para la tarde del primer día sin salir de la ciudad."
+        },
+        {
+          "nombre": "Mercado Principal de Mérida",
+          "cat": "Gastronomía",
+          "desc": "Pizca andina, arepas de trigo, dulces abrillantados y artesanía.",
+          "meta": "1–2h · 10 min del terminal",
+          "tip_local": "Desayuna pizca andina en el nivel superior."
+        }
+      ]
+    },
+    {
+      "slug": "caracas",
+      "localidad_clave": "caracas",
+      "nombre": "Caracas",
+      "codigo": "CCS",
+      "estado": "Distrito Capital",
+      "region": "Capital",
+      "activo_en_enbusve": false,
+      "coordenadas": {
+        "lat": 10.4806,
+        "lng": -66.9036
+      },
+      "altitud_m": 900,
+      "temp_promedio_c": 25,
+      "clima": "Templado",
+      "terminal_principal": "Terminal de La Bandera / Terminal de Oriente",
+      "ilustracion_vector": {
+        "archivo": "assets/illustrations/caracas.jpg",
+        "existe_local": true,
+        "estilo": "flat/vector geometric travel poster",
+        "motivo": "Cerro El Ávila, Teleférico Warairarepano y skyline moderno de Caracas"
+      },
+      "frases": {
+        "como_origen": "Saliendo de Caracas",
+        "como_destino": "para abrazar el Ávila en Caracas"
+      },
+      "nota_diario": "Al Ávila",
+      "captions": [
+        "Caracas",
+        "El Ávila",
+        "Caracas, llegando a la capital"
+      ],
+      "fotos_reales_collage": {
+        "fuente": "Wikimedia Commons",
+        "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Cerro_El_Avila.jpg?width=900",
+        "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Avila_peak,_Caracas_10.jpg?width=600",
+        "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Cerro_El_Avila.jpg?width=600",
+        "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Telef%C3%A9rico_de_Caracas.jpg?width=600",
+        "pol3": "https://commons.wikimedia.org/wiki/Special:FilePath/Plaza_Francia,_Altamira.JPG?width=600"
+      },
+      "sitios_para_explorar": [
+        {
+          "nombre": "Teleférico Warairarepano",
+          "cat": "Mirador",
+          "desc": "Vistas 360° de Caracas y el Mar Caribe a 2.100 msnm + Galipán.",
+          "meta": "3–4h · 25 min hasta Maripérez",
+          "tip_local": "Prueba las fresas con crema y baja hacia Galipán para almorzar."
+        },
+        {
+          "nombre": "Plaza Francia de Altamira",
+          "cat": "Cultura",
+          "desc": "Obelisco icónico, espejo de agua y cafés en Los Palos Grandes.",
+          "meta": "1–2h · Metro Línea 1",
+          "tip_local": "Punto de partida ideal para caminar por Los Palos Grandes."
+        },
+        {
+          "nombre": "Parque del Este (Francisco de Miranda)",
+          "cat": "Naturaleza",
+          "desc": "Pulmón verde urbano diseñado por Roberto Burle Marx.",
+          "meta": "2h · Metro Línea 1",
+          "tip_local": "Visita el Planetario Humboldt y los jardines xerófilos."
+        },
+        {
+          "nombre": "Hacienda La Trinidad",
+          "cat": "Arte / Café",
+          "desc": "Antigua hacienda cafetalera con galerías y gastronomía al aire libre.",
+          "meta": "2–3h · 30 min",
+          "tip_local": "Los fines de semana ofrece ferias y exposiciones culturales."
+        }
+      ]
+    },
+    {
+      "slug": "tucacas",
+      "localidad_clave": "tucacas",
+      "nombre": "Morrocoy",
+      "codigo": "TUC",
+      "estado": "Falcón",
+      "region": "Centro-Occidental",
+      "activo_en_enbusve": true,
+      "coordenadas": {
+        "lat": 10.7905,
+        "lng": -68.3256
+      },
+      "altitud_m": 5,
+      "temp_promedio_c": 30,
+      "clima": "Playa",
+      "terminal_principal": "Terminal de Tucacas",
+      "ilustracion_vector": {
+        "archivo": "assets/illustrations/morrocoy.jpg",
+        "existe_local": true,
+        "estilo": "flat/vector geometric travel poster",
+        "motivo": "Cayo Sombrero, aguas turquesas del Caribe y palmeras"
+      },
+      "frases": {
+        "como_origen": "Dejando los cayos de Morrocoy",
+        "como_destino": "hacia el azul turquesa de Morrocoy"
+      },
+      "nota_diario": "Modo playa",
+      "captions": [
+        "Morrocoy",
+        "Cayo Sombrero",
+        "Morrocoy, paraíso turquesa"
+      ],
+      "fotos_reales_collage": {
+        "fuente": "Wikimedia Commons",
+        "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Cayo_Sombrero,_Parque_Nacional_Morrocoy,_Estado_Falcon,_Venezuela..jpg?width=900",
+        "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Cocotero_en_Cayo_Sombrero.jpg?width=600",
+        "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Cayo_Sombrero,_Morrocoy_Edo_Falcon.jpg?width=600",
+        "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/CAYO_MUERTO_-_PARQUE_NACIONAL_MORROCOY.jpg?width=600",
+        "pol3": "https://commons.wikimedia.org/wiki/Special:FilePath/Cayo_Sombrero,_Morrocoy_Edo_Falcon.jpg?width=600"
+      },
+      "sitios_para_explorar": [
+        {
+          "nombre": "Cayo Sombrero",
+          "cat": "Playa / Cayo",
+          "desc": "Dos playas de arena blanca, agua turquesa y bosque de palmeras.",
+          "meta": "Día completo · 25 min en lancha",
+          "tip_local": "Acuerda la hora de regreso con tu lanchero antes de bajar."
+        },
+        {
+          "nombre": "Cayo Sal y Cayo Muerto",
+          "cat": "Snorkel",
+          "desc": "Aguas cristalinas ideales para nadar y ver peces de arrecife.",
+          "meta": "Medio día · 15 min en lancha",
+          "tip_local": "Lleva máscara de snorkel y protector biodegradable."
+        },
+        {
+          "nombre": "Playa Punta Brava",
+          "cat": "Accesible",
+          "desc": "Acceso por carretera cruzando el puente, ideal si llegas tarde.",
+          "meta": "3–4h · 10 min del terminal",
+          "tip_local": "Perfecta para el primer día sin tomar embarcación."
+        }
+      ]
+    },
+    {
+      "slug": "choroni",
+      "localidad_clave": "choroni",
+      "nombre": "Choroní",
+      "codigo": "CHR",
+      "estado": "Aragua",
+      "region": "Central",
+      "activo_en_enbusve": true,
+      "coordenadas": {
+        "lat": 10.4878,
+        "lng": -67.6119
+      },
+      "altitud_m": 12,
+      "temp_promedio_c": 28,
+      "clima": "Costa",
+      "terminal_principal": "Puerto Colombia / Choroní",
+      "ilustracion_vector": {
+        "archivo": "assets/illustrations/choroni.jpg",
+        "existe_local": true,
+        "estilo": "flat/vector geometric travel poster",
+        "motivo": "Playa Grande, montañas del Parque Henri Pittier y casas coloniales"
+      },
+      "frases": {
+        "como_origen": "Dejando la costa de Choroní",
+        "como_destino": "hacia el mar y cacao de Choroní"
+      },
+      "nota_diario": "A Choroní",
+      "captions": [
+        "Choroní",
+        "Playa Grande",
+        "Choroní, cacao y tambores"
+      ],
+      "fotos_reales_collage": {
+        "fuente": "Wikimedia Commons",
+        "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande-Choroni.jpg?width=900",
+        "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/VISTA_LATERAL_DEL_PUERTO_COLOMBIA_,_CHORONI_EDO._ARAGUA.jpg?width=600",
+        "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande_in_Choroni.jpg?width=600",
+        "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande_-_Choroni.JPG?width=600",
+        "pol3": "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande_in_Choroni.jpg?width=600"
+      },
+      "sitios_para_explorar": [
+        {
+          "nombre": "Playa Grande de Choroní",
+          "cat": "Playa",
+          "desc": "Bahía de cocoteros rodeada por las montañas del Henri Pittier.",
+          "meta": "Día completo · 5 min a pie",
+          "tip_local": "Prueba el pescado frito con tostones frente al mar."
+        },
+        {
+          "nombre": "Malecón de Puerto Colombia",
+          "cat": "Cultura",
+          "desc": "Atardeceres en el muelle y tambores tradicionales los fines de semana.",
+          "meta": "Tarde/Noche · 3 min a pie",
+          "tip_local": "Llega a las 5:30 PM para el atardecer en el muelle."
+        },
+        {
+          "nombre": "Chuao (en peñero)",
+          "cat": "Cacao",
+          "desc": "Cuna del cacao fino de aroma y sendero al Pozo de Chorrerón.",
+          "meta": "Día completo · 25 min en lancha",
+          "tip_local": "Visita el patio de secado de cacao frente a la iglesia."
+        }
+      ]
+    },
+    {
+      "slug": "valencia",
+      "localidad_clave": "valencia",
+      "nombre": "Valencia",
+      "codigo": "VLN",
+      "estado": "Carabobo",
+      "region": "Central",
+      "activo_en_enbusve": true,
+      "coordenadas": {
+        "lat": 10.162,
+        "lng": -68.0077
+      },
+      "altitud_m": 479,
+      "temp_promedio_c": 27,
+      "clima": "Cálido",
+      "terminal_principal": "Terminal Big Low Center",
+      "ilustracion_vector": {
+        "archivo": "assets/illustrations/valencia.jpg",
+        "existe_local": true,
+        "estilo": "flat/vector geometric travel poster",
+        "motivo": "Arco Triunfal de Carabobo, colinas verdes y skyline de Valencia"
+      },
+      "frases": {
+        "como_origen": "Saliendo de Valencia",
+        "como_destino": "rumbo a la vibrante Valencia"
+      },
+      "nota_diario": "A Valencia",
+      "captions": [
+        "Valencia",
+        "Carabobo",
+        "Valencia, llegando a Carabobo"
+      ],
+      "fotos_reales_collage": {
+        "fuente": "Wikimedia Commons / Unsplash",
+        "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Arco_de_Carabobo.JPG?width=900",
+        "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/ParquePenalver.jpg?width=600",
+        "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Arco_de_Carabobo.JPG?width=600",
+        "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/CatedraldeValencia.JPG?width=600",
+        "pol3": "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=600&q=80"
+      },
+      "sitios_para_explorar": [
+        {
+          "nombre": "Campo y Arco de Carabobo",
+          "cat": "Historia",
+          "desc": "Monumento nacional donde se selló la independencia de Venezuela.",
+          "meta": "2h · 35 min por autopista",
+          "tip_local": "Ve temprano para evitar el sol fuerte del mediodía."
+        },
+        {
+          "nombre": "Parque Fernando Peñalver",
+          "cat": "Naturaleza",
+          "desc": "Amplio parque urbano junto al río Cabriales ideal para caminar.",
+          "meta": "1–2h · 20 min del terminal",
+          "tip_local": "Perfecto para caminar al atardecer."
+        },
+        {
+          "nombre": "Zona Gastronómica El Viñedo",
+          "cat": "Gastronomía",
+          "desc": "Cafés de especialidad, restaurantes y vida nocturna moderna.",
+          "meta": "2h · 20 min del terminal",
+          "tip_local": "Ideal para cenar tras llegar a Valencia."
+        }
+      ]
+    },
+    {
+      "slug": "barquisimeto",
+      "localidad_clave": "barquisimeto",
+      "nombre": "Barquisimeto",
+      "codigo": "BRM",
+      "estado": "Lara",
+      "region": "Centro-Occidental",
+      "activo_en_enbusve": true,
+      "coordenadas": {
+        "lat": 10.0678,
+        "lng": -69.3474
+      },
+      "altitud_m": 566,
+      "temp_promedio_c": 26,
+      "clima": "Cálido",
+      "terminal_principal": "Terminal de Pasajeros de Barquisimeto",
+      "ilustracion_vector": {
+        "archivo": "assets/illustrations/barquisimeto.jpg",
+        "existe_local": true,
+        "estilo": "flat/vector geometric travel poster",
+        "motivo": "Obelisco de Barquisimeto bajo cielo crepuscular naranja y violeta"
+      },
+      "frases": {
+        "como_origen": "Dejando Barquisimeto",
+        "como_destino": "hacia los crepúsculos de Barquisimeto"
+      },
+      "nota_diario": "A Lara",
+      "captions": [
+        "Lara",
+        "Obelisco",
+        "Llegando a la ciudad musical"
+      ],
+      "fotos_reales_collage": {
+        "fuente": "Wikimedia Commons / Unsplash",
+        "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Obelisco_de_Barquisimeto._Estado_Lara._Venezuela..JPG?width=900",
+        "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/MonumentoMantodeMaria.jpg?width=600",
+        "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Obelisco_de_Barquisimeto._Estado_Lara._Venezuela..JPG?width=600",
+        "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Flor_de_Venezuela_(Barquisimeto).jpg?width=600",
+        "pol3": "https://images.unsplash.com/photo-1495616811223-4d98c6e9c869?auto=format&fit=crop&w=600&q=80"
+      },
+      "sitios_para_explorar": [
+        {
+          "nombre": "Obelisco de Barquisimeto",
+          "cat": "Mirador",
+          "desc": "Ícono de 75 m para contemplar los crepúsculos larenses.",
+          "meta": "1h · 15 min del terminal",
+          "tip_local": "Ve a las 5:45 PM para ver el cielo naranja y violeta."
+        },
+        {
+          "nombre": "Flor de Venezuela",
+          "cat": "Arquitectura",
+          "desc": "Obra de Fruto Vivas con 16 pétalos móviles, jardines y acuario.",
+          "meta": "1–2h · 15 min del terminal",
+          "tip_local": "Consulta el horario de apertura de los pétalos."
+        },
+        {
+          "nombre": "Manto de María Divina Pastora",
+          "cat": "Cultura",
+          "desc": "Monumento cinético con mirador 360° sobre la ciudad.",
+          "meta": "1–2h · 20 min del terminal",
+          "tip_local": "Sube a las torres para una vista panorámica."
+        }
+      ]
+    },
+    {
+      "slug": "maracaibo",
+      "localidad_clave": "maracaibo",
+      "nombre": "Maracaibo",
+      "codigo": "MCB",
+      "estado": "Zulia",
+      "region": "Zuliana",
+      "activo_en_enbusve": false,
+      "coordenadas": {
+        "lat": 10.6545,
+        "lng": -71.6406
+      },
+      "altitud_m": 6,
+      "temp_promedio_c": 32,
+      "clima": "Caluroso",
+      "terminal_principal": "Terminal de Pasajeros de Maracaibo",
+      "ilustracion_vector": {
+        "archivo": "assets/illustrations/maracaibo.jpg",
+        "existe_local": true,
+        "estilo": "flat/vector geometric travel poster",
+        "motivo": "Puente General Rafael Urdaneta sobre el Lago de Maracaibo y sol radiante"
+      },
+      "frases": {
+        "como_origen": "Saliendo de Maracaibo",
+        "como_destino": "hacia la Tierra del Sol Amada"
+      },
+      "nota_diario": "Al Zulia",
+      "captions": [
+        "Zulia",
+        "Puente Lago",
+        "Maracaibo, Tierra del Sol Amada"
+      ],
+      "fotos_reales_collage": {
+        "fuente": "Wikimedia Commons",
+        "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Puente_General_Rafael_Urdaneta.jpg?width=900",
+        "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Parque_Vereda_del_Lago.JPG?width=600",
+        "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Puente_General_Rafael_Urdaneta.jpg?width=600",
+        "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Bas%C3%ADlica_de_Nuestra_Se%C3%B1ora_de_Chiquinquir%C3%A1_en_Maracaibo.jpg?width=600",
+        "pol3": "https://commons.wikimedia.org/wiki/Special:FilePath/Calle_Carabobo,_Maracaibo.jpg?width=600"
+      },
+      "sitios_para_explorar": [
+        {
+          "nombre": "Basílica de la Chinita",
+          "cat": "Cultura",
+          "desc": "Corazón espiritual del Zulia frente al Paseo Ciencias.",
+          "meta": "1–2h · 10 min del terminal",
+          "tip_local": "Combínalo con un paseo por la colorida Calle Carabobo."
+        },
+        {
+          "nombre": "Parque Vereda del Lago",
+          "cat": "Mirador",
+          "desc": "Paseo costero con vista al Lago y al Puente Urdaneta.",
+          "meta": "2h · 15 min del terminal",
+          "tip_local": "Ideal al caer la tarde cuando baja el calor."
+        },
+        {
+          "nombre": "Calle Carabobo",
+          "cat": "Tradición",
+          "desc": "Casas coloniales de colores, música y patacones zulianos.",
+          "meta": "1–2h · 12 min del terminal",
+          "tip_local": "Prueba patacones y cepillados tradicionales."
+        }
+      ]
+    },
+    {
+      "slug": "coro",
+      "localidad_clave": "coro",
+      "nombre": "Coro",
+      "codigo": "CZE",
+      "estado": "Falcón",
+      "region": "Centro-Occidental",
+      "activo_en_enbusve": false,
+      "coordenadas": {
+        "lat": 11.4045,
+        "lng": -69.6734
+      },
+      "altitud_m": 17,
+      "temp_promedio_c": 30,
+      "clima": "Soleado",
+      "terminal_principal": "Terminal Polica Salas de Coro",
+      "ilustracion_vector": {
+        "archivo": "assets/illustrations/coro.jpg",
+        "existe_local": true,
+        "estilo": "flat/vector geometric travel poster",
+        "motivo": "Médanos de Coro, dunas doradas y cactus falconianos"
+      },
+      "frases": {
+        "como_origen": "Dejando las dunas de Coro",
+        "como_destino": "rumbo a los Médanos de Coro"
+      },
+      "nota_diario": "A los Médanos",
+      "captions": [
+        "Coro",
+        "Los Médanos",
+        "Coro, dunas y patrimonio"
+      ],
+      "fotos_reales_collage": {
+        "fuente": "Wikimedia Commons / Unsplash",
+        "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/MedanosdeCoro.jpg?width=900",
+        "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Casco_Colonial_de_Coro_-_panoramio.jpg?width=600",
+        "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/MedanosdeCoro.jpg?width=600",
+        "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Calle_en_Coro_2.JPG?width=600",
+        "pol3": "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=600&q=80"
+      },
+      "sitios_para_explorar": [
+        {
+          "nombre": "Parque Nacional Médanos de Coro",
+          "cat": "Naturaleza",
+          "desc": "Dunas doradas moldeadas por los vientos alisios; ideal al atardecer.",
+          "meta": "2h · 10 min del terminal",
+          "tip_local": "Ve después de las 4:00 PM cuando la arena no quema."
+        },
+        {
+          "nombre": "Centro Histórico de Coro",
+          "cat": "UNESCO",
+          "desc": "Calles empedradas y arquitectura de barro colonial.",
+          "meta": "2h · 10 min del terminal",
+          "tip_local": "Prueba dulce de leche de cabra artesanal."
+        },
+        {
+          "nombre": "La Vela de Coro",
+          "cat": "Costa",
+          "desc": "Puerto colorido cuna de la bandera nacional.",
+          "meta": "2h · 20 min del terminal",
+          "tip_local": "Camina por el paseo costero al atardecer."
+        }
+      ]
+    },
+    {
+      "slug": "puerto-ordaz",
+      "localidad_clave": "puerto_ordaz",
+      "nombre": "Puerto Ordaz",
+      "codigo": "PZO",
+      "estado": "Bolívar",
+      "region": "Guayana",
+      "activo_en_enbusve": false,
+      "coordenadas": {
+        "lat": 8.2971,
+        "lng": -62.7116
+      },
+      "altitud_m": 13,
+      "temp_promedio_c": 29,
+      "clima": "Tropical",
+      "terminal_principal": "Terminal de Pasajeros de Puerto Ordaz",
+      "ilustracion_vector": {
+        "archivo": "assets/illustrations/puerto_ordaz.jpg",
+        "existe_local": true,
+        "estilo": "flat/vector geometric travel poster",
+        "motivo": "Salto La Llovizna, selva tropical y río Caroní"
+      },
+      "frases": {
+        "como_origen": "Saliendo de Puerto Ordaz",
+        "como_destino": "hacia los saltos de Guayana"
+      },
+      "nota_diario": "A Guayana",
+      "captions": [
+        "Guayana",
+        "La Llovizna",
+        "Puerto Ordaz, fuerza del Caroní"
+      ],
+      "fotos_reales_collage": {
+        "fuente": "Wikimedia Commons / Unsplash",
+        "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Parque_La_Llovizna.jpg?width=900",
+        "rightStrip": "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=600&q=80",
+        "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Parque_La_Llovizna.jpg?width=600",
+        "pol2": "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=600&q=80",
+        "pol3": "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=600&q=80"
+      },
+      "sitios_para_explorar": [
+        {
+          "nombre": "Parque La Llovizna",
+          "cat": "Saltos",
+          "desc": "Islas, puentes colgantes y el imponente Salto La Llovizna.",
+          "meta": "3h · 20 min del terminal",
+          "tip_local": "Lleva calzado cómodo para recorrer los senderos."
+        },
+        {
+          "nombre": "Parque Cachamay",
+          "cat": "Naturaleza",
+          "desc": "Rápidos del bajo Caroní en pleno corazón urbano.",
+          "meta": "1–2h · 15 min del terminal",
+          "tip_local": "Impresionante en temporada de lluvias."
+        },
+        {
+          "nombre": "Confluencia Orinoco–Caroní",
+          "cat": "Mirador",
+          "desc": "Encuentro natural de las aguas de los dos grandes ríos.",
+          "meta": "1h · 25 min del terminal",
+          "tip_local": "Mejor visibilidad entre 10:00 AM y 2:00 PM."
+        }
+      ]
+    },
+    {
+      "slug": "acarigua",
+      "localidad_clave": "acarigua",
+      "nombre": "Acarigua",
+      "codigo": "AGV",
+      "estado": "Portuguesa",
+      "region": "Llanos",
+      "activo_en_enbusve": true,
+      "coordenadas": {
+        "lat": 9.5545,
+        "lng": -69.1956
+      },
+      "altitud_m": 195,
+      "temp_promedio_c": 28,
+      "clima": "Llanero",
+      "terminal_principal": "Terminal de Pasajeros Acarigua–Araure",
+      "ilustracion_vector": {
+        "archivo": "assets/illustrations/acarigua.jpg",
+        "existe_local": true,
+        "estilo": "flat/vector geometric travel poster",
+        "motivo": "Monumento La Espiga, campos de girasoles y palmas llaneras"
+      },
+      "frases": {
+        "como_origen": "Saliendo de Acarigua",
+        "como_destino": "rumbo a los campos dorados de Acarigua"
+      },
+      "nota_diario": "A Acarigua",
+      "captions": [
+        "Acarigua",
+        "La Espiga",
+        "Acarigua, granero de Venezuela"
+      ],
+      "fotos_reales_collage": {
+        "fuente": "Wikimedia Commons / Unsplash",
+        "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Monumento_La_Espiga_en_Acarigua.jpg?width=900",
+        "rightStrip": "https://images.unsplash.com/photo-1470509037663-253afd7f0f51?auto=format&fit=crop&w=600&q=80",
+        "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Monumento_La_Espiga_en_Acarigua.jpg?width=600",
+        "pol2": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=600&q=80",
+        "pol3": "https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?auto=format&fit=crop&w=600&q=80"
+      },
+      "sitios_para_explorar": [
+        {
+          "nombre": "Monumento La Espiga",
+          "cat": "Ícono",
+          "desc": "Escultura monumental símbolo agrícola de Portuguesa entre Acarigua y Araure.",
+          "meta": "45 min · 10 min del terminal",
+          "tip_local": "Mejor luz para fotos al final de la tarde."
+        },
+        {
+          "nombre": "Parque Musiú Carmelo",
+          "cat": "Naturaleza",
+          "desc": "Espacio verde familiar con laguna y caminerías sombreadas.",
+          "meta": "1–2h · 10 min del terminal",
+          "tip_local": "Ideal para caminar en la mañana."
+        },
+        {
+          "nombre": "Campos de Girasoles (temporada)",
+          "cat": "Paisaje",
+          "desc": "Extensos cultivos dorados en las afueras de Turén y Acarigua.",
+          "meta": "2h · 25 min por carretera",
+          "tip_local": "Temporada pico entre diciembre y febrero."
+        }
+      ]
+    },
+    {
+      "slug": "guanare",
+      "localidad_clave": "guanare",
+      "nombre": "Guanare",
+      "codigo": "GUQ",
+      "estado": "Portuguesa",
+      "region": "Llanos",
+      "activo_en_enbusve": true,
+      "coordenadas": {
+        "lat": 9.0418,
+        "lng": -69.7421
+      },
+      "altitud_m": 183,
+      "temp_promedio_c": 28,
+      "clima": "Llanero",
+      "terminal_principal": "Terminal de Pasajeros de Guanare",
+      "ilustracion_vector": {
+        "archivo": "assets/illustrations/guanare.jpg",
+        "existe_local": true,
+        "estilo": "flat/vector geometric travel poster",
+        "motivo": "Santuario Nacional Basílica de la Virgen de Coromoto y piedemonte llanero"
+      },
+      "frases": {
+        "como_origen": "Dejando Guanare",
+        "como_destino": "hacia la capital espiritual en Guanare"
+      },
+      "nota_diario": "A Guanare",
+      "captions": [
+        "Guanare",
+        "Coromoto",
+        "Guanare, fe y tradición llanera"
+      ],
+      "fotos_reales_collage": {
+        "fuente": "Wikimedia Commons / Unsplash",
+        "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Santuario_Nacional_Nuestra_Se%C3%B1ora_de_Coromoto_-_Guanare,_Edo_Portuguesa.jpg?width=900",
+        "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Catedral_de_Guanare.jpg?width=600",
+        "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Santuario_de_Nuestra_Se%C3%B1ora_de_Coromoto.JPG?width=600",
+        "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Santuario_de_Nuestra_Se%C3%B1ora_de_Coromoto.JPG?width=600",
+        "pol3": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=600&q=80"
+      },
+      "sitios_para_explorar": [
+        {
+          "nombre": "Santuario Nacional Virgen de Coromoto",
+          "cat": "Cultura / Fe",
+          "desc": "Majestuosa basílica modernista dedicada a la Patrona de Venezuela.",
+          "meta": "2h · 20 min del terminal",
+          "tip_local": "Sube al mirador del santuario para ver el llano."
+        },
+        {
+          "nombre": "Basílica Catedral de Guanare",
+          "cat": "Historia",
+          "desc": "Templo colonial del siglo XVIII frente a la Plaza Bolívar.",
+          "meta": "1h · 10 min del terminal",
+          "tip_local": "Recorre las calles históricas del casco central."
+        },
+        {
+          "nombre": "Parque Los Samanes",
+          "cat": "Naturaleza",
+          "desc": "Árboles centenarios y ambiente fresco para descansar.",
+          "meta": "1h · 10 min del terminal",
+          "tip_local": "Prueba carne en vara en los restaurantes típicos cercanos."
+        }
+      ]
+    },
+    {
+      "slug": "maracay",
+      "localidad_clave": "maracay",
+      "nombre": "Maracay",
+      "codigo": "MAR",
+      "estado": "Aragua",
+      "region": "Central",
+      "activo_en_enbusve": true,
+      "coordenadas": {
+        "lat": 10.2469,
+        "lng": -67.5958
+      },
+      "altitud_m": 436,
+      "temp_promedio_c": 27,
+      "clima": "Cálido",
+      "terminal_principal": "Terminal Central de Maracay",
+      "ilustracion_vector": {
+        "archivo": "assets/illustrations/maracay.jpg",
+        "existe_local": true,
+        "estilo": "flat/vector geometric travel poster",
+        "motivo": "Teatro de la Ópera, Plaza Bolívar y Parque Nacional Henri Pittier"
+      },
+      "frases": {
+        "como_origen": "Saliendo de la Ciudad Jardín",
+        "como_destino": "directo a la Ciudad Jardín en Maracay"
+      },
+      "nota_diario": "A Maracay",
+      "captions": [
+        "Maracay",
+        "Ciudad Jardín",
+        "Maracay, encanto aragüeño"
+      ],
+      "fotos_reales_collage": {
+        "fuente": "Wikimedia Commons / Unsplash",
+        "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Teatro_de_la_%C3%93pera_de_Maracay.jpg?width=900",
+        "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Plaza_Bol%C3%ADvar_(Maracay).jpg?width=600",
+        "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Teatro_de_la_%C3%93pera_de_Maracay.jpg?width=600",
+        "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Plaza_Bolivar_de_Maracay_en_2024.jpg?width=600",
+        "pol3": "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=600&q=80"
+      },
+      "sitios_para_explorar": [
+        {
+          "nombre": "Teatro de la Ópera y Plaza Bolívar",
+          "cat": "Arquitectura",
+          "desc": "Conjunto monumental ícono de la Ciudad Jardín con amplios jardines.",
+          "meta": "1–2h · 12 min del terminal",
+          "tip_local": "Recórrelo al atardecer cuando iluminan el teatro."
+        },
+        {
+          "nombre": "Parque Nacional Henri Pittier",
+          "cat": "Naturaleza",
+          "desc": "Selva nublada y observatorio de aves en el primer parque nacional del país.",
+          "meta": "Medio día · 25 min vía El Limón",
+          "tip_local": "Puerta de entrada también hacia Ocumare y Choroní."
+        },
+        {
+          "nombre": "Museo Aeronáutico de Maracay",
+          "cat": "Historia",
+          "desc": "Exhibición histórica de aeronaves clásicas en la cuna de la aviación venezolana.",
+          "meta": "1–2h · 15 min del terminal",
+          "tip_local": "Excelente plan familiar."
+        }
+      ]
+    }
+  ]
+}

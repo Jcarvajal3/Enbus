@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EnBusVE — Tarjeta de Embarque &amp; Collage 9:16 con Mano Real</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --ink: #0c1730;
+      --muted: #566278;
+      --line: #e8e4da;
+      --gold: #ffc757;
+      --coral: #ff7648;
+      --orange: #ff8c00;
+      --navy: #002245;
+      --ok: #15803d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Onest', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(60% 50% at 0% 0%, #fff4d6 0%, transparent 55%),
+        radial-gradient(50% 50% at 100% 0%, #e6eeff 0%, transparent 60%),
+        var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 20px 24px;
+    }
+
+    .layout {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 410px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 8px 28px -12px rgba(12, 23, 48, 0.12);
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    h1 {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+
+    h1 span { color: var(--coral); }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.48;
+      margin-bottom: 16px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    select, input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #d6d0c3;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+    }
+
+    select:focus, input:focus {
+      border-color: #2a62e0;
+      box-shadow: 0 0 0 3px rgba(42, 98, 224, 0.14);
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f2efe8;
+      padding: 5px;
+      border-radius: 12px;
+      margin: 14px 0;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--ink);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(12, 23, 48, 0.2);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fff4d6;
+      border: 1px solid #f5d88b;
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      color: #6b4600;
+      cursor: pointer;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+
+    .explore-box {
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #faf8f4;
+      padding: 12px;
+    }
+
+    .explore-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .explore-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .explore-badge {
+      font-size: 10px;
+      font-weight: 700;
+      background: #e6eeff;
+      color: #2a62e0;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .explore-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .explore-item {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 8px 10px;
+    }
+
+    .explore-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .explore-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .explore-cat {
+      font-size: 9.5px;
+      font-weight: 700;
+      background: #fff4d6;
+      color: #8a5a00;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .explore-desc {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.35;
+      margin-bottom: 3px;
+    }
+
+    .explore-meta {
+      font-size: 10px;
+      font-weight: 600;
+      color: #15803d;
+    }
+
+    .explore-tip {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 3px;
+      line-height: 1.3;
+    }
+
+    /* ================= 9:16 PHOTOREALISTIC STORY STAGE ================= */
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Exact 9:16 ratio (468 x 832 = 0.8125x of 576x1024) */
+    .story-stage {
+      position: relative;
+      width: 468px;
+      height: 832px;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 30px 65px -16px rgba(12, 23, 48, 0.42);
+      background: #e6dcc8;
+      user-select: none;
+    }
+
+    .story-stage.ticket-only {
+      width: 340px;
+      height: auto;
+      padding: 16px;
+      background: #f6f4ef;
+      box-shadow: none;
+      overflow: visible;
+    }
+
+    .story-stage.ticket-only .base-photo-layer,
+    .story-stage.ticket-only .dynamic-collage-layer,
+    .story-stage.ticket-only .hand-foreground-layer {
+      display: none;
+    }
+
+    .story-stage.ticket-only .ticket-card {
+      position: relative;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Layer 1: Exact uploaded reference image (hand, denim sleeve, notebook, map, stamps, lighting) */
+    .base-photo-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    /* Layer 2: Dynamic Photographic Backdrop + Polaroids mapped to exact coordinates */
+    .dynamic-collage-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Top Scenic Panorama Backdrop */
+    .dyn-top-backdrop {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 27.5%;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+    }
+
+    .dyn-top-backdrop img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Mid-Right Scenic Photo Strip */
+    .dyn-right-backdrop {
+      position: absolute;
+      top: 23.8%;
+      right: 0;
+      width: 22.5%;
+      height: 25.5%;
+      overflow: hidden;
+      box-shadow: -2px 4px 12px rgba(12, 23, 48, 0.25);
+    }
+
+    .dyn-right-backdrop img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Polaroid Frame Styling */
+    .dyn-polaroid {
+      position: absolute;
+      background: #fbfaf7;
+      padding: 6px 6px 22px;
+      border-radius: 2px;
+      box-shadow: 0 8px 20px rgba(12, 23, 48, 0.28);
+    }
+
+    .dyn-polaroid::before {
+      content: "";
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-3deg);
+      width: 38px;
+      height: 15px;
+      background: rgba(242, 231, 199, 0.82);
+      border: 1px solid rgba(165, 145, 105, 0.25);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .dyn-polaroid-img {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #cbd5e1;
+    }
+
+    .dyn-polaroid-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .dyn-polaroid-cap {
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      bottom: 3px;
+      font-family: 'Caveat', cursive;
+      font-size: 13px;
+      font-weight: 700;
+      color: #2c2a26;
+      text-align: center;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Polaroid 1: Top-Left (Origin Photo) — caption left-aligned so it's never tucked behind card */
+    .pol-origin {
+      left: 0.6%;
+      top: 25.0%;
+      width: 24.8%;
+      height: 16.4%;
+      transform: rotate(-6.8deg);
+    }
+
+    .pol-origin .dyn-polaroid-cap {
+      text-align: left;
+      padding-left: 8px;
+      font-size: 13.5px;
+    }
+
+    /* Polaroid 2: Mid-Right (Destination Iconic Photo) — caption right-aligned clear of fingers */
+    .pol-dest-mid {
+      right: -0.5%;
+      top: 49.4%;
+      width: 24.5%;
+      height: 16.8%;
+      transform: rotate(3.8deg);
+    }
+
+    .pol-dest-mid .dyn-polaroid-cap {
+      text-align: right;
+      padding-right: 10px;
+      font-size: 13px;
+    }
+
+    /* Polaroid 3: Bottom-Right (Destination Arrival Landmark) */
+    .pol-dest-bot {
+      right: 2.0%;
+      top: 78.6%;
+      width: 31.2%;
+      height: 19.6%;
+      transform: rotate(4.2deg);
+      padding: 6px 6px 26px;
+    }
+
+    .pol-dest-bot .dyn-polaroid-cap {
+      font-size: 12.2px;
+      line-height: 1.04;
+      white-space: normal;
+      bottom: 3px;
+    }
+
+    /* Handwritten Journal Note (right-aligned so zero letters tuck behind pinky finger) */
+    .dyn-journal-note {
+      position: absolute;
+      right: 0;
+      top: 67.6%;
+      width: 21.5%;
+      height: 10.6%;
+      background: linear-gradient(135deg, #e7dbc4 0%, #ded0b5 100%);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 4px 10px 4px 24px;
+      font-family: 'Caveat', cursive;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #2f2a22;
+      text-align: right;
+      line-height: 1.05;
+    }
+
+    /* Layer 3: Boarding Pass Card positioned EXACTLY over the card in base_mockup.jpg */
+    .ticket-card {
+      position: absolute;
+      left: 18.8%;
+      top: 19.0%;
+      width: 62.4%;
+      height: 66.8%;
+      z-index: 3;
+      background: #ffffff;
+      border-radius: 17px;
+      box-shadow: 0 16px 34px -8px rgba(12, 23, 48, 0.34);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      color: var(--ink);
+    }
+
+    .ticket-header {
+      padding: 11px 14px 7px;
+      background: #ffffff;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .wordmark {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+
+    .wordmark .en { color: var(--navy); }
+    .wordmark .bus { color: var(--orange); }
+
+    .ticket-title {
+      font-size: 10.6px;
+      font-weight: 800;
+      letter-spacing: 0.015em;
+      color: var(--ink);
+    }
+
+    .ticket-sub {
+      font-size: 8.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    /* Split Diagonal Flat/Vector Travel Poster Illustration */
+    .art-wrap {
+      position: relative;
+      width: 100%;
+      height: 178px;
+      background: #0c1730;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .art-split-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .art-split-left {
+      left: 0;
+      width: 58%;
+      clip-path: polygon(0 0, 96.5% 0, 76% 100%, 0 100%);
+      -webkit-clip-path: polygon(0 0, 96.5% 0, 76% 100%, 0 100%);
+      object-position: center center;
+    }
+
+    .art-split-right {
+      left: auto;
+      right: 0;
+      width: 58%;
+      clip-path: polygon(24% 0, 100% 0, 100% 100%, 3.5% 100%);
+      -webkit-clip-path: polygon(24% 0, 100% 0, 100% 100%, 3.5% 100%);
+      object-position: center center;
+    }
+
+    .art-top-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(12, 23, 48, 0.48) 0%, rgba(12, 23, 48, 0.08) 38%, rgba(12, 23, 48, 0.05) 72%, rgba(12, 23, 48, 0.88) 100%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .art-overlay-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .art-label {
+      position: absolute;
+      top: 8px;
+      z-index: 4;
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(12, 23, 48, 0.72);
+    }
+
+    .art-label.left { left: 11px; text-align: left; }
+    .art-label.right { right: 11px; text-align: right; }
+
+    .art-city {
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.05;
+      text-transform: uppercase;
+    }
+
+    .art-code {
+      font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0.94;
+    }
+
+    .route-strip {
+      background: #0c1730;
+      color: #f6f4ef;
+      text-align: center;
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.045em;
+      padding: 5px 8px;
+      flex-shrink: 0;
+    }
+
+    .ticket-body {
+      padding: 10px 14px 6px 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .lbl-xs {
+      font-size: 7.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .pax-name {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      margin: 1px 0 7px;
+      text-transform: uppercase;
+    }
+
+    .meta-4 {
+      display: grid;
+      grid-template-columns: 1.05fr 1.25fr 0.85fr 0.72fr;
+      gap: 4px;
+      padding: 6px 0;
+      border-top: 1px solid #ece8df;
+      border-bottom: 1px solid #ece8df;
+      margin-bottom: 7px;
+    }
+
+    .meta-cell {
+      border-right: 1px solid #ece8df;
+      padding-right: 4px;
+    }
+
+    .meta-cell:last-child { border-right: none; padding-right: 0; }
+
+    .meta-val {
+      font-size: 11px;
+      font-weight: 800;
+      margin-top: 1px;
+      white-space: nowrap;
+    }
+
+    .stats-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-bottom: 7px;
+    }
+
+    .stat-pill {
+      background: #f6f4ef;
+      border: 1px solid #eae5da;
+      border-radius: 6px;
+      padding: 4px 2px;
+      text-align: center;
+    }
+
+    .stat-v {
+      font-size: 7.8px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .stat-k {
+      font-size: 6.4px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    .tagline {
+      text-align: center;
+      font-size: 9.5px;
+      font-style: italic;
+      font-weight: 600;
+      color: #2b3a55;
+      line-height: 1.2;
+    }
+
+    .tear-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin: 5px 0 4px;
+    }
+
+    .tear-row::before,
+    .tear-row::after {
+      content: "";
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #e5dac3;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .tear-row::before { left: -6px; }
+    .tear-row::after { right: -6px; }
+
+    .tear-line {
+      width: 100%;
+      border-top: 1.2px dashed #cfc8b8;
+      margin: 0 10px;
+    }
+
+    .stub-caption {
+      text-align: center;
+      font-size: 6.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #7c879b;
+      margin-bottom: 5px;
+    }
+
+    .stub-grid {
+      padding: 0 14px 8px;
+      display: grid;
+      grid-template-columns: 1fr 0.72fr 1.15fr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .barcode {
+      height: 40px;
+      background: repeating-linear-gradient(
+        90deg,
+        #0c1730 0px, #0c1730 1.8px,
+        #fff 1.8px, #fff 3.4px,
+        #0c1730 3.4px, #0c1730 4.4px,
+        #fff 4.4px, #fff 6.8px,
+        #0c1730 6.8px, #0c1730 9.4px,
+        #fff 9.4px, #fff 11px
+      );
+    }
+
+    .qr-box {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto;
+      border: 1px solid #e2ddd2;
+      border-radius: 4px;
+      padding: 2px;
+      background: #fff;
+    }
+
+    .code-col { position: relative; }
+
+    .code-val {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-top: 1px;
+    }
+
+    .holo-seal {
+      position: absolute;
+      right: -2px;
+      bottom: -12px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: conic-gradient(from 40deg, #93c5fd, #fbcfe8, #fde68a, #a7f3d0, #c4b5fd, #93c5fd);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #fff;
+      box-shadow: 0 2px 5px rgba(12, 23, 48, 0.2);
+    }
+
+    .privacy-banner {
+      display: none;
+      margin: 0 14px 8px;
+      background: linear-gradient(135deg, #0c1730 0%, #1d3566 100%);
+      color: #f6f4ef;
+      border-radius: 10px;
+      padding: 8px 10px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .privacy-banner .p-title {
+      font-size: 9px;
+      font-weight: 800;
+      color: #ffc757;
+    }
+
+    .privacy-banner .p-sub {
+      font-size: 8px;
+      color: #cbd5e1;
+      margin-top: 1px;
+    }
+
+    .privacy-pill {
+      background: #ffc757;
+      color: #0c1730;
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 4px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .ticket-card.privacy-on .stub-grid { display: none; }
+    .ticket-card.privacy-on .privacy-banner { display: flex; }
+
+    .ticket-footer {
+      border-top: 1px solid #ece8df;
+      padding: 6px 10px 7px;
+      text-align: center;
+      font-size: 8px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Layer 4: True Alpha-Transparent Foreground Hand PNG (zero halo, zero clip-path artifacts) */
+    .hand-foreground-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hand-foreground-layer img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: drop-shadow(0 2px 3px rgba(12, 23, 48, 0.16));
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- CONTROLS PANEL -->
+    <div class="panel">
+      <div class="badge-pill">
+        <span class="badge-dot"></span>
+        Collage Polaroid + Mano Real · Venezuela DB
+      </div>
+      <h1>Boleto Viral <span>EnBusVE</span></h1>
+      <p class="subtitle">
+        Cambia <strong>Origen</strong> o <strong>Destino</strong> para sustituir automáticamente las <strong>fotos reales tipo Polaroid</strong> del fondo, el panorama superior, la ilustración dividida, los datos geográficos y la frase del viaje.
+      </p>
+
+      <div class="field-grid">
+        <div class="field">
+          <label for="originSelect">Origen</label>
+          <select id="originSelect"></select>
+        </div>
+        <div class="field">
+          <label for="destSelect">Destino</label>
+          <select id="destSelect"></select>
+        </div>
+
+        <div class="field full">
+          <label for="paxInput">Pasajero</label>
+          <input id="paxInput" type="text" value="Alejandra Mendoza" />
+        </div>
+
+        <div class="field">
+          <label for="dateInput">Fecha</label>
+          <input id="dateInput" type="text" value="15 DIC" />
+        </div>
+        <div class="field">
+          <label for="timeInput">Hora</label>
+          <input id="timeInput" type="text" value="08:30 PM" />
+        </div>
+
+        <div class="field">
+          <label for="seatInput">Asiento</label>
+          <input id="seatInput" type="text" value="12A" />
+        </div>
+        <div class="field">
+          <label for="gateInput">Andén</label>
+          <input id="gateInput" type="text" value="04" />
+        </div>
+      </div>
+
+      <div class="mode-switch">
+        <button id="btnStory" class="mode-btn active" type="button">Historia IG (Mano + Collage)</button>
+        <button id="btnTicket" class="mode-btn" type="button">Solo Boleto Operativo</button>
+      </div>
+
+      <label class="toggle-row" for="privacyToggle">
+        <span><strong>Modo Privacidad al Compartir:</strong> oculta el QR y código de abordaje para redes sociales.</span>
+        <input id="privacyToggle" type="checkbox" />
+      </label>
+
+      <div class="explore-box">
+        <div class="explore-head">
+          <div id="exploreTitle" class="explore-title">Sitios para explorar en Caracas</div>
+          <span class="explore-badge">Guía Venezuela DB</span>
+        </div>
+        <div id="exploreList" class="explore-list"></div>
+      </div>
+    </div>
+
+    <!-- LIVE 9:16 PHOTOREALISTIC STAGE -->
+    <div class="stage-wrap">
+      <div id="storyStage" class="story-stage">
+        <!-- LAYER 1: Base Photographic Mockup (Hand, Denim Sleeve, Notebook, Vintage Map, Lighting) -->
+        <img class="base-photo-layer" src="assets/base_mockup.jpg" alt="Fondo base con mano sosteniendo boleto" />
+
+        <!-- LAYER 2: Dynamic Real Photos for Backdrop + 3 Polaroids + Stamp -->
+        <div class="dynamic-collage-layer">
+          <div class="dyn-top-backdrop">
+            <img id="imgTopBackdrop" src="" alt="Paisaje panorámico del destino" />
+          </div>
+
+          <div class="dyn-right-backdrop">
+            <img id="imgRightBackdrop" src="" alt="Vista del destino" />
+          </div>
+
+          <!-- Polaroid 1: Origin -->
+          <div class="dyn-polaroid pol-origin">
+            <div class="dyn-polaroid-img">
+              <img id="imgPolOrigin" src="" alt="Foto Polaroid del origen" />
+            </div>
+            <div id="capPolOrigin" class="dyn-polaroid-cap">Mérida · 2026</div>
+          </div>
+
+          <!-- Polaroid 2: Destination Mid-Right -->
+          <div class="dyn-polaroid pol-dest-mid">
+            <div class="dyn-polaroid-img">
+              <img id="imgPolDestMid" src="" alt="Foto Polaroid del destino" />
+            </div>
+            <div id="capPolDestMid" class="dyn-polaroid-cap">El Ávila</div>
+          </div>
+
+          <div id="journalNote" class="dyn-journal-note">Rumbo al Ávila</div>
+
+          <!-- Polaroid 3: Destination Bottom-Right -->
+          <div class="dyn-polaroid pol-dest-bot">
+            <div class="dyn-polaroid-img">
+              <img id="imgPolDestBot" src="" alt="Foto Polaroid de llegada" />
+            </div>
+            <div id="capPolDestBot" class="dyn-polaroid-cap">Caracas, llegando a la capital</div>
+          </div>
+        </div>
+
+        <!-- LAYER 3: Dynamic EnBus Boarding Pass Card -->
+        <div id="ticketCard" class="ticket-card">
+          <div class="ticket-header">
+            <div class="brand-row">
+              <!-- Official EnBus SVG Logo verbatim from https://enbusve.com/ -->
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="240 281 938 278" height="27" width="91" aria-label="EnBus">
+                <path d="M358.788 283.496C364.392 282.988 370.036 283.808 375.266 285.888C380.171 287.871 388.726 293.209 393.516 296.002L422.23 312.599L449.794 328.522L460.154 334.471C462.509 335.829 465.221 337.319 467.421 338.865C474.931 344.166 480.06 352.201 481.706 361.244C482.257 364.408 482.226 368.011 482.234 371.243L482.194 383.238L482.185 418.63L482.183 456.702L482.166 467.695C482.158 470.946 482.221 474.077 481.808 477.314C481.087 482.66 479.088 487.755 475.979 492.165C474.62 494.064 472.899 495.675 470.914 496.906C465.93 500.014 459.575 502.936 454.408 505.717C451.861 507.088 449.258 508.804 446.702 510.259L428.335 520.66L410.095 531.279C406.178 533.535 402.334 535.628 398.43 537.943C393.916 540.638 389.384 543.301 384.831 545.929C378.402 549.718 373.52 553.024 365.913 554.275C365.632 554.318 365.351 554.359 365.07 554.397C355.582 555.669 349.179 551.973 341.266 547.372C335.851 544.224 330.538 540.905 325.139 537.742L273.491 507.562C267.914 504.32 262.055 501.393 256.602 497.852C254.936 496.769 251.236 495.565 249.952 494.395C246.978 491.686 244.548 486.307 243.275 482.499C241.698 477.321 241.872 471.563 241.868 466.24L241.866 453.245L241.834 410.547L241.846 379.126C241.851 374.705 241.764 370.166 241.891 365.735C242.08 359.11 244.967 350.861 249.249 345.749C251.194 343.427 253.966 340.621 256.456 339.031C262.75 335.01 269.395 331.325 275.877 327.642L301.118 312.975C311.43 306.877 321.811 300.897 332.26 295.037C341.254 289.884 348.052 284.466 358.788 283.496Z" fill="#002245"/>
+                <path d="M271.126 489.881C266.99 488.527 265.252 487.926 262.594 484.243C259.805 480.378 258.337 477.633 258.168 472.794C257.966 467.046 258.027 461.323 258.019 455.577L258.003 424.314L258.015 390.736L258.038 377.081C258.055 369.36 257.117 362.543 262.271 356.112C266.402 350.957 270.91 349.341 276.419 346.12L303.522 330.559L335.257 312.138C341.12 308.719 346.728 305.221 352.769 302.09C364.354 296.085 372.85 303.099 382.493 308.596L417.111 328.627L445.605 345.066C448.805 346.946 452.142 348.447 455.275 350.494C461.417 354.506 465.632 359.631 465.879 367.222C466.067 372.943 465.968 378.686 465.963 384.425L465.965 415.701L465.971 452.302C465.973 458.588 466.037 464.9 465.915 471.188C465.822 475.897 463.559 481.24 460.156 484.528C457.457 487.097 453.651 488.79 450.4 490.587L438.939 497.013C436.026 498.64 433.537 500.536 430.415 501.9C427.19 503.374 423.976 504.677 420.846 506.362C417.271 508.289 414.027 510.751 410.562 512.823C401.619 518.118 392.542 523.25 383.317 528.024C378.252 530.645 372.174 535.82 366.827 537.305C358.082 539.737 349.731 533.395 342.69 529.251C339.045 527.106 334.889 525.36 331.158 523.263L305.058 508.325C303.063 507.172 300.971 505.726 298.985 504.648C295.056 502.518 291.021 500.448 287.131 498.23C285.516 497.309 281.344 495.56 280.078 494.488C278.915 493.807 277.855 492.942 276.618 492.242C274.804 491.217 273.065 490.61 271.126 489.881Z" fill="#002245"/>
+                <path d="M275.394 475.244C272.672 471.935 272.573 469.226 272.346 465.054C271.933 457.464 271.855 449.87 271.588 442.276C271.273 433.293 271.813 424.37 271.836 415.367L272.114 387.287C272.144 382.16 271.64 377.453 272.164 372.28C272.922 364.8 276.08 362.953 282.136 359.31C285.46 357.31 288.88 355.383 292.286 353.456L310.546 342.889C319.057 338.056 327.531 333.158 335.968 328.196C342.359 324.409 348.845 320.824 355.177 316.951C356.128 316.369 357.552 315.99 358.642 316.091C359.402 316.127 361.285 317.012 361.479 317.679C362.336 320.625 362.021 328.015 362.021 330.779L362.02 349.109L362.006 399.661C361.994 408.737 361.829 418.402 361.994 427.442C363.82 427.848 370.275 431.62 372.506 432.801L400.079 447.48L426.618 461.697C432.059 464.566 437.532 467.422 442.97 470.302C443.925 470.809 444.996 471.492 445.587 472.425C446.205 473.405 446.363 474.71 446.137 475.821C445.87 477.123 443.271 478.57 442.102 479.145C436.232 482.036 430.426 485.209 424.676 488.344C421.99 489.807 419.169 491.84 416.401 493.386L397.421 504.05C393.891 506 390.078 507.905 386.623 509.89C381.992 512.55 377.428 515.307 372.754 517.928C370.54 519.169 369.025 521.049 366.204 522.021C363.618 522.914 361.795 522.911 359.147 522.086C356.078 521.13 353.57 518.971 350.835 517.458C348.017 515.902 345.107 514.566 342.287 512.998C338.854 511.09 335 508.421 331.467 506.828C331.14 506.922 331.155 506.95 330.834 506.752C325.254 503.302 319.545 500.095 313.865 496.815C311.965 495.718 309.429 493.992 307.429 493.164C306.018 492.567 304.498 492.271 302.967 492.293C304.273 493.26 304.935 493.17 306.032 493.88C308.919 495.743 311.896 497.55 314.87 499.269L324.032 504.571C325.204 505.245 328.61 506.863 329.341 507.781L329.254 507.885C326.024 505.995 322.835 503.97 319.693 502.138L299.314 490.481L286.393 483.101C282.846 481.1 277.408 478.809 275.394 475.244Z" fill="#EA8E1E"/>
+                <path d="M380.388 324.921C383.645 324.844 386.345 327.306 389.092 328.887L400.818 335.694L432.85 353.993C437.608 356.729 442.4 359.347 447.105 362.206C450.262 364.125 451.302 367.212 451.611 370.753C451.831 373.277 451.781 375.986 451.804 378.531L451.84 392.624V407.578C451.853 410.925 452.128 415.47 451.477 418.776C451.26 419.872 450.013 420.67 449.03 421.159C445.906 421.589 440.951 417.843 438.079 416.297C429.373 411.613 420.863 406.539 412.28 401.646C403.348 396.622 400.248 394.9 391.372 389.778C389.281 388.576 387.171 387.409 385.043 386.277C383.59 385.5 382.117 384.76 380.715 383.892C378.799 382.705 377.806 380.781 377.699 378.552C377.554 375.52 377.57 372.475 377.567 369.438L377.562 355.153L377.551 338.74C377.548 335.731 377.513 332.715 377.59 329.707C377.651 327.326 377.846 325.704 380.388 324.921Z" fill="#FFFFFF"/>
+                <path d="M595.301 382.727C607.711 381.1 627.988 382.64 640.16 387.201C662.892 395.835 665.816 424.173 661.552 444.667C660.599 449.25 637.507 447.892 632.973 447.885L591.406 447.87C586.659 447.863 578.05 447.398 573.924 448.364L573.191 450.013C575.245 475.707 616.962 469.352 635.94 469.294C640.598 469.221 647.406 468.611 651.829 469.25C659.826 470.601 659.034 492.374 650.499 491.633C625.498 489.447 584.129 497.363 563.275 481.88C542.148 466.186 541.151 417.833 557.591 398.334C567.79 386.242 580.598 384.208 595.301 382.727ZM594.923 405.915C604.722 404.957 625.623 403.599 633.004 410.832C638.003 415.734 637.446 422.386 637.393 428.85L617.74 428.814C603.512 428.69 589.078 429.278 574.908 428.501C570.594 428.262 575.868 415.444 577.172 413.621C581.359 407.782 588.439 406.903 594.923 405.915Z" fill="#002245" fill-rule="evenodd"/>
+                <path d="M729.083 382.727C733.447 382.204 738.609 382.393 742.721 382.487C800.819 383.881 796.503 426.01 795.655 469.904C795.568 474.399 796.526 486.723 793.836 490.086C789.054 492.337 778.25 491.589 772.872 490.979C760.512 482.076 788.815 412.103 748.199 407.063L747.267 406.954C691.575 402.923 707.077 435.321 704.717 476.28C704.465 480.667 705.426 485.728 703.636 489.781C700.856 492.526 683.86 492.148 680.556 490.195C679.824 489.214 679.264 488.437 679.335 487.145C681.893 440.266 664.155 387.687 729.083 382.727Z" fill="#002245"/>
+                <path d="M821.838 345.028C828.592 344.846 832.388 344.963 839.087 345.624C840.452 355.587 839.69 378.704 839.908 390.272C877.855 372.741 929.047 382.509 928.387 432.51C928.14 451.545 928.815 465.234 914.879 479.962C912.162 482.344 909.156 484.392 905.939 486.048C888.654 494.836 862.307 494.269 843.867 489.309C804.286 478.655 816.64 420.593 814.711 391.26C813.978 380.098 814.707 349.502 815.785 346.437C818.058 344.803 818.527 345.319 821.838 345.028ZM866.453 405.959C893.092 404.884 903.484 411.936 903.099 439.773C902.831 459.119 897.304 466.738 877.637 469.468C862.764 470.049 841.389 469.962 840.234 449.787C838.851 425.64 836.932 408.254 866.453 405.959Z" fill="#FF8C00" fill-rule="evenodd"/>
+                <path d="M946.317 384.07C950.798 383.867 964.234 382.204 967.356 385.748C971.017 389.917 968.831 432.743 969.056 441.24C969.266 449.119 970.392 457.507 976.587 463.063C983.457 469.214 993.77 469.679 1002.54 469.294C1009.5 468.989 1017.84 467.645 1022.73 462.199C1035.38 448.088 1023.06 392.444 1030.19 384.731C1034.16 383.286 1039.03 383.686 1043.23 383.417C1057.58 382.516 1054.04 399.343 1053.93 409.757C1053.97 429.351 1056.52 455.612 1046.77 472.954C1041.69 482.01 1028.79 489.331 1018.58 491.146C989.594 496.208 952.57 493.1 946.092 457.689C942.744 439.373 945.301 420.418 944.153 401.841C943.863 397.048 943.732 388.036 946.317 384.07Z" fill="#FF8C00"/>
+                <path d="M1103.01 384.143C1112.04 383.591 1162.66 382.799 1167.85 384.927C1169.62 388.805 1170.18 399.234 1168.81 403.061C1167.11 404.913 1165.25 405.494 1162.82 405.901C1158.05 406.714 1152.84 406.293 1148 406.25C1134.39 406.112 1117.66 404.543 1104.41 406.649C1101.45 407.121 1098.88 407.971 1097.09 410.542C1095.36 413.033 1095.03 417.158 1095.69 420.055C1098.79 433.672 1143.58 420.208 1163.29 433.948C1169.37 438.182 1172.66 444.45 1173.69 451.697C1175.01 460.986 1173.87 472.838 1167.79 480.289C1160.46 489.265 1147.58 490.95 1136.79 491.902L1099.33 492.054C1090.38 492.076 1078.7 492.512 1070.1 490.892C1069.17 482.925 1068.89 478.343 1070.29 470.42C1092.41 468.154 1116.5 471.073 1138.75 469.446C1141.28 469.069 1145.65 467.384 1146.85 464.871C1157.22 443.106 1124.18 447.384 1114.55 447.333C1096.86 447.776 1072.23 446.483 1070.31 423.476C1068.16 397.789 1078.43 387.2 1103.01 384.143Z" fill="#FF8C00"/>
+              </svg>
+            </div>
+            <div class="ticket-title">TARJETA DE EMBARQUE · BOARDING PASS</div>
+            <div class="ticket-sub">SERVICIO INTERURBANO · GRAN TURISMO</div>
+          </div>
+
+          <div class="art-wrap">
+            <div class="art-label left">
+              <div id="lblOriginName" class="art-city">MÉRIDA</div>
+              <div id="lblOriginCode" class="art-code">(MRD)</div>
+            </div>
+            <div class="art-label right">
+              <div id="lblDestName" class="art-city">CARACAS</div>
+              <div id="lblDestCode" class="art-code">(CCS)</div>
+            </div>
+            <img id="imgArtOrigin" class="art-split-img art-split-left" src="assets/illustrations/merida.jpg" alt="Ilustración Mérida" />
+            <img id="imgArtDest" class="art-split-img art-split-right" src="assets/illustrations/caracas.jpg" alt="Ilustración Caracas" />
+            <div class="art-top-scrim"></div>
+            <svg class="art-overlay-svg" viewBox="0 0 360 192" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="201.6" y1="0" x2="158.4" y2="192" stroke="#ffffff" stroke-width="2.6" opacity="0.95" />
+              <path d="M22,175 Q180,168 338,175" fill="none" stroke="#ffc757" stroke-width="2" stroke-dasharray="5 5" opacity="0.92" />
+              <circle cx="22" cy="175" r="4" fill="#ffc757" />
+              <circle cx="338" cy="175" r="4" fill="#ff7648" />
+              <g transform="translate(138, 144)">
+                <ellipse cx="42" cy="28" rx="38" ry="3.5" fill="#000000" opacity="0.38" />
+                <rect x="0" y="0" width="84" height="27" rx="7" fill="#ffffff" stroke="#0c1730" stroke-width="1.4"/>
+                <path d="M4,5 L58,5 L58,14 L4,14 Z" fill="#18315c"/>
+                <path d="M61,5 L78,5 Q82,5 82,9 L82,14 L61,14 Z" fill="#38bdf8"/>
+                <path d="M62,6 L74,6 L68,13 L62,13 Z" fill="#bae6fd" opacity="0.55"/>
+                <rect x="0" y="16" width="84" height="4.5" fill="#ff8c00"/>
+                <rect x="78" y="21" width="5" height="2.5" rx="1" fill="#fde047"/>
+                <circle cx="18" cy="27" r="4.8" fill="#0c1730" stroke="#ffffff" stroke-width="1.5"/>
+                <circle cx="66" cy="27" r="4.8" fill="#0c1730" stroke="#ffffff" stroke-width="1.5"/>
+              </g>
+            </svg>
+          </div>
+
+          <div id="routeStrip" class="route-strip">660 KM · RUTA MÉRIDA (MRD) → CARACAS (CCS)</div>
+
+          <div class="ticket-body">
+            <div>
+              <div class="lbl-xs">Pasajero:</div>
+              <div id="outPax" class="pax-name">ALEJANDRA MENDOZA</div>
+            </div>
+
+            <div class="meta-4">
+              <div class="meta-cell">
+                <div class="lbl-xs">Fecha:</div>
+                <div id="outDate" class="meta-val">15 DIC</div>
+              </div>
+              <div class="meta-cell">
+                <div class="lbl-xs">Hora:</div>
+                <div id="outTime" class="meta-val">08:30 PM</div>
+              </div>
+              <div class="meta-cell">
+                <div class="lbl-xs">Asiento:</div>
+                <div id="outSeat" class="meta-val">12A</div>
+              </div>
+              <div class="meta-cell">
+                <div class="lbl-xs">Andén:</div>
+                <div id="outGate" class="meta-val">04</div>
+              </div>
+            </div>
+
+            <div class="stats-4">
+              <div class="stat-pill">
+                <div id="statKm" class="stat-v">660 KM</div>
+                <div class="stat-k">Ruta</div>
+              </div>
+              <div class="stat-pill">
+                <div id="statAlt" class="stat-v">1.630m → 900m</div>
+                <div class="stat-k">Desnivel</div>
+              </div>
+              <div class="stat-pill">
+                <div id="statTemp" class="stat-v">18°C → 25°C</div>
+                <div id="statClimate" class="stat-k">Templado</div>
+              </div>
+              <div class="stat-pill">
+                <div id="statDur" class="stat-v">11H 15M</div>
+                <div class="stat-k">Tiempo Est.</div>
+              </div>
+            </div>
+
+            <div id="outTagline" class="tagline">“Dejando los Andes para abrazar el Ávila. ¡Feliz viaje!”</div>
+          </div>
+
+          <div class="tear-row"><div class="tear-line"></div></div>
+          <div class="stub-caption">TALÓN DE EMBARQUE · BOARDING STUB / CORTE AQUÍ · TEAR HERE</div>
+
+          <div class="stub-grid">
+            <div class="barcode"></div>
+            <div class="qr-box">
+              <svg viewBox="0 0 25 25" width="100%" height="100%" shape-rendering="crispEdges">
+                <rect width="25" height="25" fill="#fff"/>
+                <path fill="#0c1730" d="M1,1h7v7h-7z M2,2v5h5v-5z M3,3h3v3h-3z M17,1h7v7h-7z M18,2v5h5v-5z M19,3h3v3h-3z M1,17h7v7h-7z M2,18v5h5v-5z M3,19h3v3h-3z M10,1h2v2h-2z M13,2h2v3h-2z M10,5h3v2h-3z M1,10h3v2h-3z M5,10h2v4h-2z M9,9h3v3h-3z M13,9h2v2h-2z M16,10h3v2h-3z M21,10h3v3h-3z M10,14h2v3h-2z M14,13h3v3h-3z M18,14h2v2h-2z M22,15h2v3h-2z M10,19h4v2h-4z M16,18h3v3h-3z M21,20h3v4h-3z M12,22h3v2h-3z"/>
+                <rect x="10.5" y="10.5" width="4" height="4" fill="#EA8E1E" rx="0.8"/>
+              </svg>
+            </div>
+            <div class="code-col">
+              <div class="lbl-xs">Código de Abordaje:</div>
+              <div class="code-val">EB-1512-402</div>
+              <div class="holo-seal">
+                <svg width="13" height="13" viewBox="0 0 100 100">
+                  <polygon points="50,8 88,30 88,70 50,92 12,70 12,30" fill="#002245" opacity="0.85"/>
+                  <polygon points="24,48 50,64 50,80 24,64" fill="#ffc757"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="privacy-banner">
+            <div>
+              <div class="p-title">QR protegido para redes sociales</div>
+              <div class="p-sub" id="privacyDestText">¡Nos vemos en Caracas! Compra en Bs a tasa BCV</div>
+            </div>
+            <div class="privacy-pill">enbusve.com</div>
+          </div>
+
+          <div class="ticket-footer">enbusve.com · @enbus.ve</div>
+        </div>
+
+        <!-- LAYER 4: True Alpha-Transparent Foreground Hand PNG (Thumb + Denim Cuff + 4 Fingertips) -->
+        <div class="hand-foreground-layer">
+          <img src="assets/hand_foreground.png" alt="" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Fuente sincronizada con shared/boleto-viral/venezuela_destinos_db.json (v3.0.0)
+    const RUTAS_GOOGLE_MAPS = {
+      "merida-caracas": {
+        "km": 660,
+        "mins": 675,
+        "frase": "“Dejando los Andes para abrazar el Ávila en Caracas. ¡Feliz viaje!”"
+      },
+      "caracas-merida": {
+        "km": 660,
+        "mins": 675,
+        "frase": "“Dejando el Ávila rumbo a la neblina de los Andes en Mérida. ¡Feliz viaje!”"
+      },
+      "merida-valencia": {
+        "km": 512,
+        "mins": 510,
+        "frase": "“Dejando las montañas de Mérida rumbo a la vibrante Valencia. ¡Feliz viaje!”"
+      },
+      "merida-maracay": {
+        "km": 562,
+        "mins": 555,
+        "frase": "“Dejando los Andes de Mérida directo a la Ciudad Jardín en Maracay. ¡Feliz viaje!”"
+      },
+      "maracay-merida": {
+        "km": 562,
+        "mins": 555,
+        "frase": "“Dejando la Ciudad Jardín rumbo al fresco andino de Mérida. ¡Feliz viaje!”"
+      },
+      "merida-acarigua": {
+        "km": 335,
+        "mins": 345,
+        "frase": "“Dejando los Andes rumbo a los campos dorados de Acarigua. ¡Feliz viaje!”"
+      },
+      "merida-guanare": {
+        "km": 248,
+        "mins": 260,
+        "frase": "“Bajando de los Andes hacia la capital espiritual en Guanare. ¡Feliz viaje!”"
+      },
+      "caracas-maracay": {
+        "km": 118,
+        "mins": 120,
+        "frase": "“Saliendo de Caracas rumbo a la Ciudad Jardín en Maracay. ¡Feliz viaje!”"
+      },
+      "caracas-acarigua": {
+        "km": 345,
+        "mins": 315,
+        "frase": "“De la capital rumbo al corazón agrícola de Acarigua. ¡Feliz viaje!”"
+      },
+      "caracas-guanare": {
+        "km": 430,
+        "mins": 390,
+        "frase": "“De Caracas rumbo al Santuario de Coromoto en Guanare. ¡Feliz viaje!”"
+      },
+      "valencia-merida": {
+        "km": 512,
+        "mins": 510,
+        "frase": "“Saliendo de Carabobo para subir al fresco andino de Mérida. ¡Feliz viaje!”"
+      },
+      "merida-barquisimeto": {
+        "km": 352,
+        "mins": 360,
+        "frase": "“Bajando de los Andes hacia los crepúsculos de Barquisimeto. ¡Feliz viaje!”"
+      },
+      "barquisimeto-merida": {
+        "km": 352,
+        "mins": 360,
+        "frase": "“Dejando los crepúsculos de Lara rumbo a los Andes de Mérida. ¡Feliz viaje!”"
+      },
+      "merida-maracaibo": {
+        "km": 410,
+        "mins": 405,
+        "frase": "“De los Andes nevados al sol y el Puente sobre el Lago en Maracaibo. ¡Feliz viaje!”"
+      },
+      "maracaibo-merida": {
+        "km": 410,
+        "mins": 405,
+        "frase": "“De la Tierra del Sol Amada al clima fresco de Mérida. ¡Feliz viaje!”"
+      },
+      "merida-tucacas": {
+        "km": 558,
+        "mins": 555,
+        "frase": "“Dejando el frío andino de Mérida rumbo al turquesa de Morrocoy. ¡Feliz viaje!”"
+      },
+      "tucacas-merida": {
+        "km": 558,
+        "mins": 555,
+        "frase": "“De las playas de Morrocoy a la frescura de los Andes en Mérida. ¡Feliz viaje!”"
+      },
+      "merida-choroni": {
+        "km": 620,
+        "mins": 630,
+        "frase": "“De las montañas de Mérida a la costa, tambores y cacao de Choroní. ¡Feliz viaje!”"
+      },
+      "merida-coro": {
+        "km": 548,
+        "mins": 540,
+        "frase": "“Dejando los Andes rumbo a las dunas doradas de Coro. ¡Feliz viaje!”"
+      },
+      "merida-puerto-ordaz": {
+        "km": 1160,
+        "mins": 1080,
+        "frase": "“De los Andes al encuentro del Orinoco y el Caroní en Guayana. ¡Feliz viaje!”"
+      },
+      "caracas-valencia": {
+        "km": 165,
+        "mins": 150,
+        "frase": "“Saliendo del valle de Caracas rumbo a Valencia. ¡Feliz viaje!”"
+      },
+      "valencia-caracas": {
+        "km": 165,
+        "mins": 150,
+        "frase": "“De Carabobo directo a la capital bajo el Ávila. ¡Feliz viaje!”"
+      },
+      "caracas-barquisimeto": {
+        "km": 355,
+        "mins": 315,
+        "frase": "“Dejando el Ávila rumbo a los crepúsculos de Barquisimeto. ¡Feliz viaje!”"
+      },
+      "caracas-maracaibo": {
+        "km": 695,
+        "mins": 645,
+        "frase": "“De la capital rumbo a la Tierra del Sol Amada en Maracaibo. ¡Feliz viaje!”"
+      },
+      "caracas-tucacas": {
+        "km": 245,
+        "mins": 230,
+        "frase": "“Saliendo de Caracas directo al paraíso turquesa de Morrocoy. ¡Feliz viaje!”"
+      },
+      "caracas-choroni": {
+        "km": 172,
+        "mins": 210,
+        "frase": "“De la ciudad al mar, cacao y tambores de Choroní. ¡Feliz viaje!”"
+      },
+      "caracas-coro": {
+        "km": 448,
+        "mins": 405,
+        "frase": "“Saliendo de Caracas rumbo a los Médanos de Coro. ¡Feliz viaje!”"
+      },
+      "caracas-puerto-ordaz": {
+        "km": 650,
+        "mins": 630,
+        "frase": "“De Caracas hacia los ríos y saltos de Puerto Ordaz. ¡Feliz viaje!”"
+      },
+      "valencia-barquisimeto": {
+        "km": 192,
+        "mins": 180
+      },
+      "valencia-maracaibo": {
+        "km": 535,
+        "mins": 495
+      },
+      "valencia-tucacas": {
+        "km": 105,
+        "mins": 105
+      },
+      "valencia-choroni": {
+        "km": 98,
+        "mins": 135
+      },
+      "valencia-coro": {
+        "km": 290,
+        "mins": 270
+      },
+      "valencia-puerto-ordaz": {
+        "km": 755,
+        "mins": 690
+      },
+      "barquisimeto-maracaibo": {
+        "km": 348,
+        "mins": 330
+      },
+      "barquisimeto-tucacas": {
+        "km": 230,
+        "mins": 225
+      },
+      "barquisimeto-coro": {
+        "km": 255,
+        "mins": 255
+      },
+      "maracaibo-coro": {
+        "km": 256,
+        "mins": 240
+      }
+    };
+
+    const DESTINOS = [
+      {
+        "slug": "merida",
+        "localidad_clave": "merida",
+        "nombre": "Mérida",
+        "codigo": "MRD",
+        "estado": "Mérida",
+        "region": "Andes",
+        "activo_en_enbusve": true,
+        "lat": 8.5897,
+        "lng": -71.1561,
+        "altitud_m": 1630,
+        "temp_prom": 18,
+        "clima": "Fresco",
+        "ilustracion": "assets/illustrations/merida.jpg",
+        "origenFrase": "Dejando los Andes de Mérida",
+        "destinoFrase": "rumbo al fresco andino de Mérida",
+        "nota": "A los Andes",
+        "fotos": {
+          "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Sierra_Nevada_de_M%C3%A9rida_(Venezuela).jpg?width=900",
+          "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Sierra_Nevada_de_Merida,_Loma_Redonda.jpg?width=600",
+          "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/PicoBolivar.jpg?width=600",
+          "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Teleferico_de_Merida.jpg?width=600",
+          "pol3": "https://commons.wikimedia.org/wiki/Special:FilePath/El_Pico_Bol%C3%ADvar.jpg?width=600"
+        },
+        "captions": [
+          "Mérida",
+          "Mukumbarí",
+          "Mérida, llegando a los Andes"
+        ],
+        "sitios": [
+          {
+            "nombre": "Teleférico Mukumbarí",
+            "cat": "Mirador",
+            "desc": "El más alto y largo del mundo hasta Pico Espejo (4.765 msnm).",
+            "meta": "4–5h · 15 min del terminal",
+            "tip_local": "Sube en el primer turno de la mañana para ver las montañas despejadas."
+          },
+          {
+            "nombre": "Laguna de Mucubají",
+            "cat": "Naturaleza",
+            "desc": "Laguna glaciar rodeada de frailejones en la Sierra Nevada.",
+            "meta": "Medio día · Vía Apartaderos",
+            "tip_local": "Lleva abrigo térmico y prueba chocolate caliente con pastelitos andinos."
+          },
+          {
+            "nombre": "Chorros de Milla",
+            "cat": "Familia",
+            "desc": "Cascadas naturales, senderos de montaña y fauna andina.",
+            "meta": "2–3h · 20 min del terminal",
+            "tip_local": "Ideal para la tarde del primer día sin salir de la ciudad."
+          },
+          {
+            "nombre": "Mercado Principal de Mérida",
+            "cat": "Gastronomía",
+            "desc": "Pizca andina, arepas de trigo, dulces abrillantados y artesanía.",
+            "meta": "1–2h · 10 min del terminal",
+            "tip_local": "Desayuna pizca andina en el nivel superior."
+          }
+        ]
+      },
+      {
+        "slug": "caracas",
+        "localidad_clave": "caracas",
+        "nombre": "Caracas",
+        "codigo": "CCS",
+        "estado": "Distrito Capital",
+        "region": "Capital",
+        "activo_en_enbusve": false,
+        "lat": 10.4806,
+        "lng": -66.9036,
+        "altitud_m": 900,
+        "temp_prom": 25,
+        "clima": "Templado",
+        "ilustracion": "assets/illustrations/caracas.jpg",
+        "origenFrase": "Saliendo de Caracas",
+        "destinoFrase": "para abrazar el Ávila en Caracas",
+        "nota": "Al Ávila",
+        "fotos": {
+          "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Cerro_El_Avila.jpg?width=900",
+          "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Avila_peak,_Caracas_10.jpg?width=600",
+          "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Cerro_El_Avila.jpg?width=600",
+          "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Telef%C3%A9rico_de_Caracas.jpg?width=600",
+          "pol3": "https://commons.wikimedia.org/wiki/Special:FilePath/Plaza_Francia,_Altamira.JPG?width=600"
+        },
+        "captions": [
+          "Caracas",
+          "El Ávila",
+          "Caracas, llegando a la capital"
+        ],
+        "sitios": [
+          {
+            "nombre": "Teleférico Warairarepano",
+            "cat": "Mirador",
+            "desc": "Vistas 360° de Caracas y el Mar Caribe a 2.100 msnm + Galipán.",
+            "meta": "3–4h · 25 min hasta Maripérez",
+            "tip_local": "Prueba las fresas con crema y baja hacia Galipán para almorzar."
+          },
+          {
+            "nombre": "Plaza Francia de Altamira",
+            "cat": "Cultura",
+            "desc": "Obelisco icónico, espejo de agua y cafés en Los Palos Grandes.",
+            "meta": "1–2h · Metro Línea 1",
+            "tip_local": "Punto de partida ideal para caminar por Los Palos Grandes."
+          },
+          {
+            "nombre": "Parque del Este (Francisco de Miranda)",
+            "cat": "Naturaleza",
+            "desc": "Pulmón verde urbano diseñado por Roberto Burle Marx.",
+            "meta": "2h · Metro Línea 1",
+            "tip_local": "Visita el Planetario Humboldt y los jardines xerófilos."
+          },
+          {
+            "nombre": "Hacienda La Trinidad",
+            "cat": "Arte / Café",
+            "desc": "Antigua hacienda cafetalera con galerías y gastronomía al aire libre.",
+            "meta": "2–3h · 30 min",
+            "tip_local": "Los fines de semana ofrece ferias y exposiciones culturales."
+          }
+        ]
+      },
+      {
+        "slug": "tucacas",
+        "localidad_clave": "tucacas",
+        "nombre": "Morrocoy",
+        "codigo": "TUC",
+        "estado": "Falcón",
+        "region": "Centro-Occidental",
+        "activo_en_enbusve": true,
+        "lat": 10.7905,
+        "lng": -68.3256,
+        "altitud_m": 5,
+        "temp_prom": 30,
+        "clima": "Playa",
+        "ilustracion": "assets/illustrations/morrocoy.jpg",
+        "origenFrase": "Dejando los cayos de Morrocoy",
+        "destinoFrase": "hacia el azul turquesa de Morrocoy",
+        "nota": "Modo playa",
+        "fotos": {
+          "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Cayo_Sombrero,_Parque_Nacional_Morrocoy,_Estado_Falcon,_Venezuela..jpg?width=900",
+          "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Cocotero_en_Cayo_Sombrero.jpg?width=600",
+          "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Cayo_Sombrero,_Morrocoy_Edo_Falcon.jpg?width=600",
+          "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/CAYO_MUERTO_-_PARQUE_NACIONAL_MORROCOY.jpg?width=600",
+          "pol3": "https://commons.wikimedia.org/wiki/Special:FilePath/Cayo_Sombrero,_Morrocoy_Edo_Falcon.jpg?width=600"
+        },
+        "captions": [
+          "Morrocoy",
+          "Cayo Sombrero",
+          "Morrocoy, paraíso turquesa"
+        ],
+        "sitios": [
+          {
+            "nombre": "Cayo Sombrero",
+            "cat": "Playa / Cayo",
+            "desc": "Dos playas de arena blanca, agua turquesa y bosque de palmeras.",
+            "meta": "Día completo · 25 min en lancha",
+            "tip_local": "Acuerda la hora de regreso con tu lanchero antes de bajar."
+          },
+          {
+            "nombre": "Cayo Sal y Cayo Muerto",
+            "cat": "Snorkel",
+            "desc": "Aguas cristalinas ideales para nadar y ver peces de arrecife.",
+            "meta": "Medio día · 15 min en lancha",
+            "tip_local": "Lleva máscara de snorkel y protector biodegradable."
+          },
+          {
+            "nombre": "Playa Punta Brava",
+            "cat": "Accesible",
+            "desc": "Acceso por carretera cruzando el puente, ideal si llegas tarde.",
+            "meta": "3–4h · 10 min del terminal",
+            "tip_local": "Perfecta para el primer día sin tomar embarcación."
+          }
+        ]
+      },
+      {
+        "slug": "choroni",
+        "localidad_clave": "choroni",
+        "nombre": "Choroní",
+        "codigo": "CHR",
+        "estado": "Aragua",
+        "region": "Central",
+        "activo_en_enbusve": true,
+        "lat": 10.4878,
+        "lng": -67.6119,
+        "altitud_m": 12,
+        "temp_prom": 28,
+        "clima": "Costa",
+        "ilustracion": "assets/illustrations/choroni.jpg",
+        "origenFrase": "Dejando la costa de Choroní",
+        "destinoFrase": "hacia el mar y cacao de Choroní",
+        "nota": "A Choroní",
+        "fotos": {
+          "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande-Choroni.jpg?width=900",
+          "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/VISTA_LATERAL_DEL_PUERTO_COLOMBIA_,_CHORONI_EDO._ARAGUA.jpg?width=600",
+          "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande_in_Choroni.jpg?width=600",
+          "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande_-_Choroni.JPG?width=600",
+          "pol3": "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande_in_Choroni.jpg?width=600"
+        },
+        "captions": [
+          "Choroní",
+          "Playa Grande",
+          "Choroní, cacao y tambores"
+        ],
+        "sitios": [
+          {
+            "nombre": "Playa Grande de Choroní",
+            "cat": "Playa",
+            "desc": "Bahía de cocoteros rodeada por las montañas del Henri Pittier.",
+            "meta": "Día completo · 5 min a pie",
+            "tip_local": "Prueba el pescado frito con tostones frente al mar."
+          },
+          {
+            "nombre": "Malecón de Puerto Colombia",
+            "cat": "Cultura",
+            "desc": "Atardeceres en el muelle y tambores tradicionales los fines de semana.",
+            "meta": "Tarde/Noche · 3 min a pie",
+            "tip_local": "Llega a las 5:30 PM para el atardecer en el muelle."
+          },
+          {
+            "nombre": "Chuao (en peñero)",
+            "cat": "Cacao",
+            "desc": "Cuna del cacao fino de aroma y sendero al Pozo de Chorrerón.",
+            "meta": "Día completo · 25 min en lancha",
+            "tip_local": "Visita el patio de secado de cacao frente a la iglesia."
+          }
+        ]
+      },
+      {
+        "slug": "valencia",
+        "localidad_clave": "valencia",
+        "nombre": "Valencia",
+        "codigo": "VLN",
+        "estado": "Carabobo",
+        "region": "Central",
+        "activo_en_enbusve": true,
+        "lat": 10.162,
+        "lng": -68.0077,
+        "altitud_m": 479,
+        "temp_prom": 27,
+        "clima": "Cálido",
+        "ilustracion": "assets/illustrations/valencia.jpg",
+        "origenFrase": "Saliendo de Valencia",
+        "destinoFrase": "rumbo a la vibrante Valencia",
+        "nota": "A Valencia",
+        "fotos": {
+          "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Arco_de_Carabobo.JPG?width=900",
+          "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/ParquePenalver.jpg?width=600",
+          "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Arco_de_Carabobo.JPG?width=600",
+          "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/CatedraldeValencia.JPG?width=600",
+          "pol3": "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=600&q=80"
+        },
+        "captions": [
+          "Valencia",
+          "Carabobo",
+          "Valencia, llegando a Carabobo"
+        ],
+        "sitios": [
+          {
+            "nombre": "Campo y Arco de Carabobo",
+            "cat": "Historia",
+            "desc": "Monumento nacional donde se selló la independencia de Venezuela.",
+            "meta": "2h · 35 min por autopista",
+            "tip_local": "Ve temprano para evitar el sol fuerte del mediodía."
+          },
+          {
+            "nombre": "Parque Fernando Peñalver",
+            "cat": "Naturaleza",
+            "desc": "Amplio parque urbano junto al río Cabriales ideal para caminar.",
+            "meta": "1–2h · 20 min del terminal",
+            "tip_local": "Perfecto para caminar al atardecer."
+          },
+          {
+            "nombre": "Zona Gastronómica El Viñedo",
+            "cat": "Gastronomía",
+            "desc": "Cafés de especialidad, restaurantes y vida nocturna moderna.",
+            "meta": "2h · 20 min del terminal",
+            "tip_local": "Ideal para cenar tras llegar a Valencia."
+          }
+        ]
+      },
+      {
+        "slug": "barquisimeto",
+        "localidad_clave": "barquisimeto",
+        "nombre": "Barquisimeto",
+        "codigo": "BRM",
+        "estado": "Lara",
+        "region": "Centro-Occidental",
+        "activo_en_enbusve": true,
+        "lat": 10.0678,
+        "lng": -69.3474,
+        "altitud_m": 566,
+        "temp_prom": 26,
+        "clima": "Cálido",
+        "ilustracion": "assets/illustrations/barquisimeto.jpg",
+        "origenFrase": "Dejando Barquisimeto",
+        "destinoFrase": "hacia los crepúsculos de Barquisimeto",
+        "nota": "A Lara",
+        "fotos": {
+          "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Obelisco_de_Barquisimeto._Estado_Lara._Venezuela..JPG?width=900",
+          "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/MonumentoMantodeMaria.jpg?width=600",
+          "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Obelisco_de_Barquisimeto._Estado_Lara._Venezuela..JPG?width=600",
+          "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Flor_de_Venezuela_(Barquisimeto).jpg?width=600",
+          "pol3": "https://images.unsplash.com/photo-1495616811223-4d98c6e9c869?auto=format&fit=crop&w=600&q=80"
+        },
+        "captions": [
+          "Lara",
+          "Obelisco",
+          "Llegando a la ciudad musical"
+        ],
+        "sitios": [
+          {
+            "nombre": "Obelisco de Barquisimeto",
+            "cat": "Mirador",
+            "desc": "Ícono de 75 m para contemplar los crepúsculos larenses.",
+            "meta": "1h · 15 min del terminal",
+            "tip_local": "Ve a las 5:45 PM para ver el cielo naranja y violeta."
+          },
+          {
+            "nombre": "Flor de Venezuela",
+            "cat": "Arquitectura",
+            "desc": "Obra de Fruto Vivas con 16 pétalos móviles, jardines y acuario.",
+            "meta": "1–2h · 15 min del terminal",
+            "tip_local": "Consulta el horario de apertura de los pétalos."
+          },
+          {
+            "nombre": "Manto de María Divina Pastora",
+            "cat": "Cultura",
+            "desc": "Monumento cinético con mirador 360° sobre la ciudad.",
+            "meta": "1–2h · 20 min del terminal",
+            "tip_local": "Sube a las torres para una vista panorámica."
+          }
+        ]
+      },
+      {
+        "slug": "maracaibo",
+        "localidad_clave": "maracaibo",
+        "nombre": "Maracaibo",
+        "codigo": "MCB",
+        "estado": "Zulia",
+        "region": "Zuliana",
+        "activo_en_enbusve": false,
+        "lat": 10.6545,
+        "lng": -71.6406,
+        "altitud_m": 6,
+        "temp_prom": 32,
+        "clima": "Caluroso",
+        "ilustracion": "assets/illustrations/maracaibo.jpg",
+        "origenFrase": "Saliendo de Maracaibo",
+        "destinoFrase": "hacia la Tierra del Sol Amada",
+        "nota": "Al Zulia",
+        "fotos": {
+          "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Puente_General_Rafael_Urdaneta.jpg?width=900",
+          "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Parque_Vereda_del_Lago.JPG?width=600",
+          "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Puente_General_Rafael_Urdaneta.jpg?width=600",
+          "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Bas%C3%ADlica_de_Nuestra_Se%C3%B1ora_de_Chiquinquir%C3%A1_en_Maracaibo.jpg?width=600",
+          "pol3": "https://commons.wikimedia.org/wiki/Special:FilePath/Calle_Carabobo,_Maracaibo.jpg?width=600"
+        },
+        "captions": [
+          "Zulia",
+          "Puente Lago",
+          "Maracaibo, Tierra del Sol Amada"
+        ],
+        "sitios": [
+          {
+            "nombre": "Basílica de la Chinita",
+            "cat": "Cultura",
+            "desc": "Corazón espiritual del Zulia frente al Paseo Ciencias.",
+            "meta": "1–2h · 10 min del terminal",
+            "tip_local": "Combínalo con un paseo por la colorida Calle Carabobo."
+          },
+          {
+            "nombre": "Parque Vereda del Lago",
+            "cat": "Mirador",
+            "desc": "Paseo costero con vista al Lago y al Puente Urdaneta.",
+            "meta": "2h · 15 min del terminal",
+            "tip_local": "Ideal al caer la tarde cuando baja el calor."
+          },
+          {
+            "nombre": "Calle Carabobo",
+            "cat": "Tradición",
+            "desc": "Casas coloniales de colores, música y patacones zulianos.",
+            "meta": "1–2h · 12 min del terminal",
+            "tip_local": "Prueba patacones y cepillados tradicionales."
+          }
+        ]
+      },
+      {
+        "slug": "coro",
+        "localidad_clave": "coro",
+        "nombre": "Coro",
+        "codigo": "CZE",
+        "estado": "Falcón",
+        "region": "Centro-Occidental",
+        "activo_en_enbusve": false,
+        "lat": 11.4045,
+        "lng": -69.6734,
+        "altitud_m": 17,
+        "temp_prom": 30,
+        "clima": "Soleado",
+        "ilustracion": "assets/illustrations/coro.jpg",
+        "origenFrase": "Dejando las dunas de Coro",
+        "destinoFrase": "rumbo a los Médanos de Coro",
+        "nota": "A los Médanos",
+        "fotos": {
+          "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/MedanosdeCoro.jpg?width=900",
+          "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Casco_Colonial_de_Coro_-_panoramio.jpg?width=600",
+          "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/MedanosdeCoro.jpg?width=600",
+          "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Calle_en_Coro_2.JPG?width=600",
+          "pol3": "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=600&q=80"
+        },
+        "captions": [
+          "Coro",
+          "Los Médanos",
+          "Coro, dunas y patrimonio"
+        ],
+        "sitios": [
+          {
+            "nombre": "Parque Nacional Médanos de Coro",
+            "cat": "Naturaleza",
+            "desc": "Dunas doradas moldeadas por los vientos alisios; ideal al atardecer.",
+            "meta": "2h · 10 min del terminal",
+            "tip_local": "Ve después de las 4:00 PM cuando la arena no quema."
+          },
+          {
+            "nombre": "Centro Histórico de Coro",
+            "cat": "UNESCO",
+            "desc": "Calles empedradas y arquitectura de barro colonial.",
+            "meta": "2h · 10 min del terminal",
+            "tip_local": "Prueba dulce de leche de cabra artesanal."
+          },
+          {
+            "nombre": "La Vela de Coro",
+            "cat": "Costa",
+            "desc": "Puerto colorido cuna de la bandera nacional.",
+            "meta": "2h · 20 min del terminal",
+            "tip_local": "Camina por el paseo costero al atardecer."
+          }
+        ]
+      },
+      {
+        "slug": "puerto-ordaz",
+        "localidad_clave": "puerto_ordaz",
+        "nombre": "Puerto Ordaz",
+        "codigo": "PZO",
+        "estado": "Bolívar",
+        "region": "Guayana",
+        "activo_en_enbusve": false,
+        "lat": 8.2971,
+        "lng": -62.7116,
+        "altitud_m": 13,
+        "temp_prom": 29,
+        "clima": "Tropical",
+        "ilustracion": "assets/illustrations/puerto_ordaz.jpg",
+        "origenFrase": "Saliendo de Puerto Ordaz",
+        "destinoFrase": "hacia los saltos de Guayana",
+        "nota": "A Guayana",
+        "fotos": {
+          "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Parque_La_Llovizna.jpg?width=900",
+          "rightStrip": "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=600&q=80",
+          "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Parque_La_Llovizna.jpg?width=600",
+          "pol2": "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=600&q=80",
+          "pol3": "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=600&q=80"
+        },
+        "captions": [
+          "Guayana",
+          "La Llovizna",
+          "Puerto Ordaz, fuerza del Caroní"
+        ],
+        "sitios": [
+          {
+            "nombre": "Parque La Llovizna",
+            "cat": "Saltos",
+            "desc": "Islas, puentes colgantes y el imponente Salto La Llovizna.",
+            "meta": "3h · 20 min del terminal",
+            "tip_local": "Lleva calzado cómodo para recorrer los senderos."
+          },
+          {
+            "nombre": "Parque Cachamay",
+            "cat": "Naturaleza",
+            "desc": "Rápidos del bajo Caroní en pleno corazón urbano.",
+            "meta": "1–2h · 15 min del terminal",
+            "tip_local": "Impresionante en temporada de lluvias."
+          },
+          {
+            "nombre": "Confluencia Orinoco–Caroní",
+            "cat": "Mirador",
+            "desc": "Encuentro natural de las aguas de los dos grandes ríos.",
+            "meta": "1h · 25 min del terminal",
+            "tip_local": "Mejor visibilidad entre 10:00 AM y 2:00 PM."
+          }
+        ]
+      },
+      {
+        "slug": "acarigua",
+        "localidad_clave": "acarigua",
+        "nombre": "Acarigua",
+        "codigo": "AGV",
+        "estado": "Portuguesa",
+        "region": "Llanos",
+        "activo_en_enbusve": true,
+        "lat": 9.5545,
+        "lng": -69.1956,
+        "altitud_m": 195,
+        "temp_prom": 28,
+        "clima": "Llanero",
+        "ilustracion": "assets/illustrations/acarigua.jpg",
+        "origenFrase": "Saliendo de Acarigua",
+        "destinoFrase": "rumbo a los campos dorados de Acarigua",
+        "nota": "A Acarigua",
+        "fotos": {
+          "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Monumento_La_Espiga_en_Acarigua.jpg?width=900",
+          "rightStrip": "https://images.unsplash.com/photo-1470509037663-253afd7f0f51?auto=format&fit=crop&w=600&q=80",
+          "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Monumento_La_Espiga_en_Acarigua.jpg?width=600",
+          "pol2": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=600&q=80",
+          "pol3": "https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?auto=format&fit=crop&w=600&q=80"
+        },
+        "captions": [
+          "Acarigua",
+          "La Espiga",
+          "Acarigua, granero de Venezuela"
+        ],
+        "sitios": [
+          {
+            "nombre": "Monumento La Espiga",
+            "cat": "Ícono",
+            "desc": "Escultura monumental símbolo agrícola de Portuguesa entre Acarigua y Araure.",
+            "meta": "45 min · 10 min del terminal",
+            "tip_local": "Mejor luz para fotos al final de la tarde."
+          },
+          {
+            "nombre": "Parque Musiú Carmelo",
+            "cat": "Naturaleza",
+            "desc": "Espacio verde familiar con laguna y caminerías sombreadas.",
+            "meta": "1–2h · 10 min del terminal",
+            "tip_local": "Ideal para caminar en la mañana."
+          },
+          {
+            "nombre": "Campos de Girasoles (temporada)",
+            "cat": "Paisaje",
+            "desc": "Extensos cultivos dorados en las afueras de Turén y Acarigua.",
+            "meta": "2h · 25 min por carretera",
+            "tip_local": "Temporada pico entre diciembre y febrero."
+          }
+        ]
+      },
+      {
+        "slug": "guanare",
+        "localidad_clave": "guanare",
+        "nombre": "Guanare",
+        "codigo": "GUQ",
+        "estado": "Portuguesa",
+        "region": "Llanos",
+        "activo_en_enbusve": true,
+        "lat": 9.0418,
+        "lng": -69.7421,
+        "altitud_m": 183,
+        "temp_prom": 28,
+        "clima": "Llanero",
+        "ilustracion": "assets/illustrations/guanare.jpg",
+        "origenFrase": "Dejando Guanare",
+        "destinoFrase": "hacia la capital espiritual en Guanare",
+        "nota": "A Guanare",
+        "fotos": {
+          "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Santuario_Nacional_Nuestra_Se%C3%B1ora_de_Coromoto_-_Guanare,_Edo_Portuguesa.jpg?width=900",
+          "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Catedral_de_Guanare.jpg?width=600",
+          "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Santuario_de_Nuestra_Se%C3%B1ora_de_Coromoto.JPG?width=600",
+          "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Santuario_de_Nuestra_Se%C3%B1ora_de_Coromoto.JPG?width=600",
+          "pol3": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=600&q=80"
+        },
+        "captions": [
+          "Guanare",
+          "Coromoto",
+          "Guanare, fe y tradición llanera"
+        ],
+        "sitios": [
+          {
+            "nombre": "Santuario Nacional Virgen de Coromoto",
+            "cat": "Cultura / Fe",
+            "desc": "Majestuosa basílica modernista dedicada a la Patrona de Venezuela.",
+            "meta": "2h · 20 min del terminal",
+            "tip_local": "Sube al mirador del santuario para ver el llano."
+          },
+          {
+            "nombre": "Basílica Catedral de Guanare",
+            "cat": "Historia",
+            "desc": "Templo colonial del siglo XVIII frente a la Plaza Bolívar.",
+            "meta": "1h · 10 min del terminal",
+            "tip_local": "Recorre las calles históricas del casco central."
+          },
+          {
+            "nombre": "Parque Los Samanes",
+            "cat": "Naturaleza",
+            "desc": "Árboles centenarios y ambiente fresco para descansar.",
+            "meta": "1h · 10 min del terminal",
+            "tip_local": "Prueba carne en vara en los restaurantes típicos cercanos."
+          }
+        ]
+      },
+      {
+        "slug": "maracay",
+        "localidad_clave": "maracay",
+        "nombre": "Maracay",
+        "codigo": "MAR",
+        "estado": "Aragua",
+        "region": "Central",
+        "activo_en_enbusve": true,
+        "lat": 10.2469,
+        "lng": -67.5958,
+        "altitud_m": 436,
+        "temp_prom": 27,
+        "clima": "Cálido",
+        "ilustracion": "assets/illustrations/maracay.jpg",
+        "origenFrase": "Saliendo de la Ciudad Jardín",
+        "destinoFrase": "directo a la Ciudad Jardín en Maracay",
+        "nota": "A Maracay",
+        "fotos": {
+          "backdrop": "https://commons.wikimedia.org/wiki/Special:FilePath/Teatro_de_la_%C3%93pera_de_Maracay.jpg?width=900",
+          "rightStrip": "https://commons.wikimedia.org/wiki/Special:FilePath/Plaza_Bol%C3%ADvar_(Maracay).jpg?width=600",
+          "pol1": "https://commons.wikimedia.org/wiki/Special:FilePath/Teatro_de_la_%C3%93pera_de_Maracay.jpg?width=600",
+          "pol2": "https://commons.wikimedia.org/wiki/Special:FilePath/Plaza_Bolivar_de_Maracay_en_2024.jpg?width=600",
+          "pol3": "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=600&q=80"
+        },
+        "captions": [
+          "Maracay",
+          "Ciudad Jardín",
+          "Maracay, encanto aragüeño"
+        ],
+        "sitios": [
+          {
+            "nombre": "Teatro de la Ópera y Plaza Bolívar",
+            "cat": "Arquitectura",
+            "desc": "Conjunto monumental ícono de la Ciudad Jardín con amplios jardines.",
+            "meta": "1–2h · 12 min del terminal",
+            "tip_local": "Recórrelo al atardecer cuando iluminan el teatro."
+          },
+          {
+            "nombre": "Parque Nacional Henri Pittier",
+            "cat": "Naturaleza",
+            "desc": "Selva nublada y observatorio de aves en el primer parque nacional del país.",
+            "meta": "Medio día · 25 min vía El Limón",
+            "tip_local": "Puerta de entrada también hacia Ocumare y Choroní."
+          },
+          {
+            "nombre": "Museo Aeronáutico de Maracay",
+            "cat": "Historia",
+            "desc": "Exhibición histórica de aeronaves clásicas en la cuna de la aviación venezolana.",
+            "meta": "1–2h · 15 min del terminal",
+            "tip_local": "Excelente plan familiar."
+          }
+        ]
+      }
+    ];
+
+    function getGoogleMapsRoute(a, b) {
+      const key = `${a.slug}-${b.slug}`;
+      const rev = `${b.slug}-${a.slug}`;
+      if (RUTAS_GOOGLE_MAPS[key]) return RUTAS_GOOGLE_MAPS[key];
+      if (RUTAS_GOOGLE_MAPS[rev]) {
+        return { km: RUTAS_GOOGLE_MAPS[rev].km, mins: RUTAS_GOOGLE_MAPS[rev].mins };
+      }
+      const R = 6371;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(b.lat - a.lat);
+      const dLng = toRad(b.lng - a.lng);
+      const x =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+      const km = Math.round(2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)) * 1.34);
+      const mins = Math.round((km / 60) * 60);
+      return { km, mins };
+    }
+
+    function formatAlt(m) {
+      return m.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "m";
+    }
+
+    function renderExploreList(sitios) {
+      const container = document.getElementById("exploreList");
+      container.replaceChildren();
+      for (const s of sitios || []) {
+        const item = document.createElement("div");
+        item.className = "explore-item";
+
+        const top = document.createElement("div");
+        top.className = "explore-item-top";
+
+        const name = document.createElement("span");
+        name.className = "explore-name";
+        name.textContent = s.nombre;
+
+        const cat = document.createElement("span");
+        cat.className = "explore-cat";
+        cat.textContent = s.cat;
+
+        top.append(name, cat);
+
+        const desc = document.createElement("div");
+        desc.className = "explore-desc";
+        desc.textContent = s.desc;
+
+        const meta = document.createElement("div");
+        meta.className = "explore-meta";
+        meta.textContent = s.meta;
+
+        item.append(top, desc, meta);
+
+        if (s.tip_local) {
+          const tip = document.createElement("div");
+          tip.className = "explore-tip";
+          tip.textContent = `Tip: ${s.tip_local}`;
+          item.append(tip);
+        }
+
+        container.append(item);
+      }
+    }
+
+    const originSel = document.getElementById("originSelect");
+    const destSel = document.getElementById("destSelect");
+
+    DESTINOS.forEach((d) => {
+      originSel.add(new Option(`${d.nombre} (${d.codigo}) — ${d.estado}`, d.slug));
+      destSel.add(new Option(`${d.nombre} (${d.codigo}) — ${d.estado}`, d.slug));
+    });
+    originSel.value = "merida";
+    destSel.value = "caracas";
+
+    function updatePassengerFields() {
+      document.getElementById("outPax").textContent = document.getElementById("paxInput").value || "PASAJERO";
+      document.getElementById("outDate").textContent = document.getElementById("dateInput").value || "15 DIC";
+      document.getElementById("outTime").textContent = document.getElementById("timeInput").value || "08:30 PM";
+      document.getElementById("outSeat").textContent = document.getElementById("seatInput").value || "12A";
+      document.getElementById("outGate").textContent = document.getElementById("gateInput").value || "04";
+    }
+
+    function updateRoute(changedField) {
+      if (originSel.value === destSel.value) {
+        const alt = DESTINOS.find((d) => d.slug !== originSel.value);
+        if (changedField === "origin") destSel.value = alt.slug;
+        else originSel.value = alt.slug;
+      }
+      const origin = DESTINOS.find((d) => d.slug === originSel.value);
+      const dest = DESTINOS.find((d) => d.slug === destSel.value);
+      const route = getGoogleMapsRoute(origin, dest);
+      const km = route.km;
+      const hrs = Math.floor(route.mins / 60);
+      const mins = route.mins % 60;
+      const durText = `${hrs}H ${mins.toString().padStart(2, "0")}M`;
+
+      // Ticket Text & Split Illustration
+      document.getElementById("lblOriginName").textContent = origin.nombre;
+      document.getElementById("lblOriginCode").textContent = `(${origin.codigo})`;
+      document.getElementById("lblDestName").textContent = dest.nombre;
+      document.getElementById("lblDestCode").textContent = `(${dest.codigo})`;
+
+      const imgArtOrigin = document.getElementById("imgArtOrigin");
+      imgArtOrigin.src = origin.ilustracion;
+      imgArtOrigin.alt = `Ilustración ${origin.nombre}`;
+
+      const imgArtDest = document.getElementById("imgArtDest");
+      imgArtDest.src = dest.ilustracion;
+      imgArtDest.alt = `Ilustración ${dest.nombre}`;
+
+      document.getElementById("routeStrip").textContent =
+        `${km.toLocaleString("es-VE")} KM · RUTA ${origin.nombre.toUpperCase()} (${origin.codigo}) → ${dest.nombre.toUpperCase()} (${dest.codigo})`;
+
+      document.getElementById("statKm").textContent = `${km.toLocaleString("es-VE")} KM`;
+      document.getElementById("statAlt").textContent = `${formatAlt(origin.altitud_m)} → ${formatAlt(dest.altitud_m)}`;
+      document.getElementById("statTemp").textContent = `${origin.temp_prom}°C → ${dest.temp_prom}°C`;
+      document.getElementById("statClimate").textContent = dest.clima;
+      document.getElementById("statDur").textContent = durText;
+
+      const tagline = route.frase || `“${origin.origenFrase} ${dest.destinoFrase}. ¡Feliz viaje!”`;
+      document.getElementById("outTagline").textContent = tagline;
+      document.getElementById("privacyDestText").textContent = `¡Nos vemos en ${dest.nombre}! Compra en Bs a tasa BCV`;
+
+      // Swap REAL Photographic Polaroids + Top Backdrop based on Origin & Destination
+      document.getElementById("imgTopBackdrop").src = dest.fotos.backdrop;
+      document.getElementById("imgRightBackdrop").src = dest.fotos.rightStrip;
+      document.getElementById("imgPolOrigin").src = origin.fotos.pol1;
+      document.getElementById("capPolOrigin").textContent = origin.captions[0];
+      document.getElementById("imgPolDestMid").src = dest.fotos.pol2;
+      document.getElementById("capPolDestMid").textContent = dest.captions[1];
+      document.getElementById("imgPolDestBot").src = dest.fotos.pol3;
+      document.getElementById("capPolDestBot").textContent = dest.captions[2];
+      document.getElementById("journalNote").textContent = dest.nota;
+
+      document.getElementById("exploreTitle").textContent = `Sitios para explorar en ${dest.nombre}`;
+      renderExploreList(dest.sitios);
+    }
+
+    originSel.addEventListener("change", () => updateRoute("origin"));
+    destSel.addEventListener("change", () => updateRoute("dest"));
+    ["paxInput", "dateInput", "timeInput", "seatInput", "gateInput"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updatePassengerFields);
+      document.getElementById(id).addEventListener("change", updatePassengerFields);
+    });
+
+    const storyStage = document.getElementById("storyStage");
+    const ticketCard = document.getElementById("ticketCard");
+    const btnStory = document.getElementById("btnStory");
+    const btnTicket = document.getElementById("btnTicket");
+    const privacyToggle = document.getElementById("privacyToggle");
+
+    btnStory.addEventListener("click", () => {
+      btnStory.classList.add("active");
+      btnTicket.classList.remove("active");
+      storyStage.classList.remove("ticket-only");
+    });
+
+    btnTicket.addEventListener("click", () => {
+      btnTicket.classList.add("active");
+      btnStory.classList.remove("active");
+      storyStage.classList.add("ticket-only");
+    });
+
+    privacyToggle.addEventListener("change", () => {
+      ticketCard.classList.toggle("privacy-on", privacyToggle.checked);
+    });
+
+    updatePassengerFields();
+    updateRoute();
+  </script>
+</body>
+</html>
