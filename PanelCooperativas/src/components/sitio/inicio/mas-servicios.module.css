@@ -619,8 +619,19 @@
   backdrop-filter: blur(4px);
 }
 
+.overlayFondo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+}
+
 .modal {
   position: relative;
+  z-index: 1;
   width: min(100%, 440px);
   border-radius: var(--r-xl);
   background: var(--s-paper);

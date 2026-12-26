@@ -614,10 +614,14 @@ export function MasServicios({
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-servicio-titulo"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSeleccionado(null);
-          }}
         >
+          <button
+            type="button"
+            className={s.overlayFondo}
+            aria-label="Cerrar vista previa"
+            tabIndex={-1}
+            onClick={() => setSeleccionado(null)}
+          />
           <div className={s.modal}>
             <button
               type="button"
