@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { CompraBoleto } from "@/components/pasajero/compra-boleto/compra-boleto";
 import { SalidaNoDisponible } from "@/components/pasajero/compra-boleto/salida-no-disponible";
 import { leerMetodosPago, leerTasaVigente } from "@/lib/pasajero/pagos";
-import { urlComprarBoleto } from "@/lib/pasajero/rutas";
-import { exigirPasajero } from "@/lib/pasajero/sesion";
-import { viajePublico } from "@/lib/pasajero/viajes";
+import { MOTIVO_CUENTA_PANEL, obtenerPasajero } from "@/lib/pasajero/sesion";
+import { asientosOcupadosPublicos, viajePublico } from "@/lib/pasajero/viajes";
 import { fechaVE } from "@/lib/ve.generated";
 
 export const metadata: Metadata = {
@@ -21,8 +20,12 @@ export default async function ComprarBoletoPage({ params }: { params: Promise<{ 
   const { viajeId } = await params;
   if (!UUID.test(viajeId)) notFound();
 
-  // Sin sesión → /ingresar?next=… (el proxy ya lo hace; esto cubre el acceso directo). Cuenta del panel → aviso.
-  const pasajero = await exigirPasajero(urlComprarBoleto(viajeId));
+  // Sin sesión se puede elegir asiento e indicar quién viaja; la cuenta se pide justo antes de pagar.
+  // Una cuenta del panel (taquillero/admin) sí ve el aviso de inmediato para no hacerle perder tiempo.
+  const pasajero = await obtenerPasajero();
+  if (pasajero && !pasajero.esPasajero) {
+    redirect(`/ingresar?motivo=${MOTIVO_CUENTA_PANEL}`);
+  }
 
   const viaje = await viajePublico(viajeId);
   if (!viaje) notFound();
@@ -30,19 +33,28 @@ export default async function ComprarBoletoPage({ params }: { params: Promise<{ 
     return <SalidaNoDisponible origen={viaje.origen} destino={viaje.destino} fecha={fechaVE(viaje.salida)} />;
   }
 
-  const [metodos, tasa] = await Promise.all([leerMetodosPago(viaje.cooperativa.id), leerTasaVigente()]);
+  const [metodos, tasa, ocupadosIniciales] = await Promise.all([
+    pasajero ? leerMetodosPago(viaje.cooperativa.id) : Promise.resolve([]),
+    leerTasaVigente(),
+    asientosOcupadosPublicos(viajeId),
+  ]);
 
   return (
     <CompraBoleto
       viaje={viaje}
       metodos={metodos}
       tasa={tasa}
-      comprador={{
-        nombre: pasajero.nombre,
-        cedula: pasajero.cedula,
-        telefono: pasajero.telefono,
-        perfilCompleto: pasajero.perfilCompleto,
-      }}
+      ocupadosIniciales={ocupadosIniciales}
+      comprador={
+        pasajero
+          ? {
+              nombre: pasajero.nombre,
+              cedula: pasajero.cedula,
+              telefono: pasajero.telefono,
+              perfilCompleto: pasajero.perfilCompleto,
+            }
+          : null
+      }
     />
   );
 }

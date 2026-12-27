@@ -13,12 +13,16 @@ export interface CompraGuardada {
   compraId: string;
   /** Clave de idempotencia del intento de pago actual. */
   clave: string;
-  /** Asientos que se apartaron (vacío si todavía no se reservó). */
+  /** Asientos que se apartaron en el servidor (vacío si todavía no se reservó). */
   asientos: string[];
+  /** Asientos elegidos en el mapa antes de apartar (borrador sin sesión). */
+  seleccion: string[];
   /** Datos escritos por asiento. */
   pasajeros: Record<string, DatosPasajero>;
   /** `fn_asignar_pasajeros` ya se guardó para estos asientos. */
   pasajerosGuardados: boolean;
+  /** Quien compraba sin sesión llegó al paso de cuenta y salió a autenticarse (p. ej. Google): completar al volver. */
+  pendienteReservar: boolean;
 }
 
 const esTexto = (v: unknown): v is string => typeof v === "string";
@@ -54,6 +58,7 @@ export function leerCompra(viajeId: string): CompraGuardada | null {
   const o = v as Record<string, unknown>;
   if (!esTexto(o.compraId) || !esTexto(o.clave)) return null;
   const asientos = Array.isArray(o.asientos) ? o.asientos.filter(esTexto) : [];
+  const seleccion = Array.isArray(o.seleccion) ? o.seleccion.filter(esTexto) : asientos;
   const pasajeros: Record<string, DatosPasajero> = {};
   if (o.pasajeros && typeof o.pasajeros === "object") {
     for (const [asiento, d] of Object.entries(o.pasajeros as Record<string, unknown>)) {
@@ -66,7 +71,15 @@ export function leerCompra(viajeId: string): CompraGuardada | null {
       };
     }
   }
-  return { compraId: o.compraId, clave: o.clave, asientos, pasajeros, pasajerosGuardados: o.pasajerosGuardados === true };
+  return {
+    compraId: o.compraId,
+    clave: o.clave,
+    asientos,
+    seleccion,
+    pasajeros,
+    pasajerosGuardados: o.pasajerosGuardados === true,
+    pendienteReservar: o.pendienteReservar === true,
+  };
 }
 
 export function guardarCompra(viajeId: string, compra: CompraGuardada) {

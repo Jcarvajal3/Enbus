@@ -7,8 +7,15 @@
 // y asientos las decide el servidor de base de datos; aquí solo se transporta.
 
 import { cedulaValida } from "@/lib/ve";
+import type { TasaRef } from "@/lib/dinero";
 import { codigoEB, humanizeError, MSG, parseDetalleEB } from "@/lib/errores";
 import { mensajeErrorCompra } from "@/lib/pasajero/errores-compra";
+import { leerMetodosPago, leerTasaVigente } from "@/lib/pasajero/pagos";
+import type { MetodoPagoPasajero } from "@/lib/pasajero/pagos-comun";
+import { obtenerPasajero } from "@/lib/pasajero/sesion";
+import { asientosOcupadosPublicos, viajePublico } from "@/lib/pasajero/viajes";
+import { supabaseSitio } from "@/lib/sitio/consultas";
+import { consumirLimitePorIp } from "@/lib/sitio/limites";
 import { createClient } from "@/lib/supabase/server";
 import { normalizarPago } from "@/components/pasajero/cuenta/servidor";
 import {
@@ -110,15 +117,81 @@ const SIN_SESION = { success: false, error: MSG.sesionVencida, codigo: "EB_NO_AU
 
 // ─── Asientos ────────────────────────────────────────────────────────────────
 
-/** Asientos ocupados del viaje (reservados, pagados o usados), tal como los guarda la base. */
+/**
+ * Asientos ocupados del viaje (reservados, pagados o usados), tal como los guarda la base.
+ * Con sesión usa `fn_asientos_ocupados`; sin sesión lee solo los números de asiento de viajes
+ * públicos (con límite por IP) para que quien compra pueda elegir asiento antes de registrarse.
+ */
 export async function leerAsientosOcupados(viajeId: string): Promise<ResultadoAccion<string[]>> {
   if (!UUID.test(viajeId)) return invalido();
   const { supabase, uid } = await haySesion();
-  if (!uid) return SIN_SESION;
-  const { data, error } = await supabase.rpc("fn_asientos_ocupados", { p_viaje_id: viajeId });
-  if (error) return fallo(error, "cargar los asientos");
-  const lista = Array.isArray(data) ? data.filter((a): a is string => typeof a === "string") : [];
+  if (uid) {
+    const { data, error } = await supabase.rpc("fn_asientos_ocupados", { p_viaje_id: viajeId });
+    if (error) return fallo(error, "cargar los asientos");
+    const lista = Array.isArray(data) ? data.filter((a): a is string => typeof a === "string") : [];
+    return { success: true, data: lista };
+  }
+
+  const viaje = await viajePublico(viajeId);
+  if (!viaje) return invalido("Esta salida no está disponible.");
+  const admin = supabaseSitio();
+  if (!admin) return invalido("No pudimos cargar los asientos. Intenta de nuevo.");
+  const limite = await consumirLimitePorIp(admin, "asientos-ocupados", 120, 60);
+  if (!limite.permitido) {
+    return {
+      success: false,
+      error: "Hiciste muchas consultas seguidas. Intenta de nuevo en unos segundos.",
+      codigo: "EB_DEMASIADOS_INTENTOS",
+    };
+  }
+  const lista = await asientosOcupadosPublicos(viajeId);
+  if (!lista) return invalido("No pudimos cargar los asientos. Intenta de nuevo.");
   return { success: true, data: lista };
+}
+
+export type ContextoCompraAutenticada =
+  | { estado: "cuenta_panel"; correo: string | null }
+  | {
+      estado: "pasajero";
+      comprador: { nombre: string; cedula: string | null; telefono: string | null; perfilCompleto: boolean };
+      metodos: MetodoPagoPasajero[];
+      tasa: TasaRef | null;
+    };
+
+/**
+ * Tras registrarse o iniciar sesión dentro del flujo de compra: verifica el perfil de quien entró
+ * y carga las cuentas de pago de la cooperativa (protegidas por RLS) y la tasa BCV vigente.
+ */
+export async function prepararCompraAutenticada(viajeId: string): Promise<ResultadoAccion<ContextoCompraAutenticada>> {
+  if (!UUID.test(viajeId)) return invalido();
+  const pasajero = await obtenerPasajero();
+  if (!pasajero) return SIN_SESION;
+  if (!pasajero.esPasajero) {
+    return { success: true, data: { estado: "cuenta_panel", correo: pasajero.email } };
+  }
+  const viaje = await viajePublico(viajeId);
+  if (!viaje || !viaje.vendible) {
+    return {
+      success: false,
+      error: "Esta salida ya no está disponible para la venta. Elige otra.",
+      codigo: "EB_VIAJE_NO_DISPONIBLE",
+    };
+  }
+  const [metodos, tasa] = await Promise.all([leerMetodosPago(viaje.cooperativa.id), leerTasaVigente()]);
+  return {
+    success: true,
+    data: {
+      estado: "pasajero",
+      comprador: {
+        nombre: pasajero.nombre,
+        cedula: pasajero.cedula,
+        telefono: pasajero.telefono,
+        perfilCompleto: pasajero.perfilCompleto,
+      },
+      metodos,
+      tasa,
+    },
+  };
 }
 
 /** Aparta los asientos 30 minutos (`fn_reservar_asientos`). Repetir con la misma compra es seguro. */

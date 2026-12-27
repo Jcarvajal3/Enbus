@@ -12,11 +12,14 @@ import { leerAsientosOcupados } from "@/app/(sitio)/comprar/boleto/acciones";
 
 const CADA_MS = 10_000;
 
-export function useAsientosOcupados(viajeId: string, activo: boolean) {
-  const [datos, setDatos] = useState<{ viajeId: string; ocupados: ReadonlySet<string> } | null>(null);
+export function useAsientosOcupados(viajeId: string, activo: boolean, inicial?: string[] | null) {
+  const [datos, setDatos] = useState<{ viajeId: string; ocupados: ReadonlySet<string> } | null>(() =>
+    inicial ? { viajeId, ocupados: new Set(inicial.map(asientoNumerico)) } : null
+  );
   const [error, setError] = useState<string | null>(null);
   // Última lectura: una respuesta vieja no pisa la nueva.
   const lecturaRef = useRef(0);
+  const tieneInicialRef = useRef(Boolean(inicial));
 
   const leer = useCallback(async () => {
     const lectura = ++lecturaRef.current;
@@ -40,13 +43,15 @@ export function useAsientosOcupados(viajeId: string, activo: boolean) {
     const alVolver = () => {
       if (document.visibilityState === "visible") void leer();
     };
-    // Primera lectura al entrar al paso (fuera del cuerpo del efecto: no es un setState síncrono).
-    const arranque = window.setTimeout(() => void leer(), 0);
+    // Si el servidor ya trajo los ocupados, evitamos una consulta duplicada en el primer montaje
+    // y seguimos refrescando cada 10 s y al volver a la pestaña.
+    const arranque = tieneInicialRef.current ? null : window.setTimeout(() => void leer(), 0);
+    tieneInicialRef.current = false;
     const id = window.setInterval(alVolver, CADA_MS);
     document.addEventListener("visibilitychange", alVolver);
     window.addEventListener("focus", alVolver);
     return () => {
-      window.clearTimeout(arranque);
+      if (arranque !== null) window.clearTimeout(arranque);
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", alVolver);
       window.removeEventListener("focus", alVolver);

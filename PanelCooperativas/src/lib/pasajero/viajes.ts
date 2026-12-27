@@ -430,6 +430,37 @@ export async function viajePublico(id: string): Promise<ViajePublico | null> {
   }
 }
 
+/**
+ * Números de asientos ocupados (reservados, pagados o usados) de un viaje público, sin caché.
+ * Solo devuelve números de asiento (sin datos de pasajeros) para mostrar el mapa antes del registro.
+ * Llamar después de verificar que el viaje existe con `viajePublico(id)`.
+ */
+export async function asientosOcupadosPublicos(viajeId: string): Promise<string[] | null> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(viajeId)) return null;
+  const supabase = supabaseSitio();
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from("boletos")
+      .select("asiento")
+      .eq("viaje_id", viajeId)
+      .in("estado", ["RESERVADO", "PAGADO", "USADO"]);
+    if (error) {
+      console.error("No se pudieron leer los asientos ocupados:", error.message);
+      return null;
+    }
+    const vistos = new Set<string>();
+    for (const fila of (data ?? []) as Fila[]) {
+      const a = txt(fila.asiento);
+      if (a) vistos.add(a);
+    }
+    return [...vistos].sort((a, b) => a.length - b.length || a.localeCompare(b));
+  } catch (err) {
+    console.error("No se pudieron leer los asientos ocupados:", err);
+    return null;
+  }
+}
+
 /** Tasa BCV vigente con caché corta (para mostrar Bs en las listas); null si no hay. */
 export async function tasaVigente(): Promise<TasaRef | null> {
   try {
