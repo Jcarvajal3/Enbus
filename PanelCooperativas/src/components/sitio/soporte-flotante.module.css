@@ -1,0 +1,74 @@
+.boton {
+  position: fixed;
+  right: calc(20px + env(safe-area-inset-right, 0px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 14px;
+  border-radius: var(--r-full);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: var(--s-ink);
+  color: var(--s-on-night);
+  box-shadow: var(--sh-2);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur) ease,
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) ease;
+}
+
+.boton svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--s-sol);
+}
+
+.boton:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover {
+    background: var(--s-ink-2);
+    transform: translateY(-2px);
+    box-shadow: var(--sh-3);
+  }
+}
+
+/* En móvil, los flujos de compra y envío tienen su propia barra inferior y enlaces de ayuda internos. */
+@media (max-width: 639.98px) {
+  .boton {
+    right: calc(14px + env(safe-area-inset-right, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    padding: 0 14px 0 12px;
+  }
+
+  .boton[data-flujo="true"] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton {
+    transition: none;
+  }
+
+  .boton:hover,
+  .boton:active {
+    transform: none;
+  }
+}
+
+@media print {
+  .boton {
+    display: none;
+  }
+}

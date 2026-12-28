@@ -3,7 +3,7 @@
 // ─── Enviar encomienda (web del pasajero) ────────────────────────────────────
 // Paralelo al registro de encomienda de la taquilla (`NuevaEncomiendaFlujo` del panel), en voz
 // del pasajero. Pasos en `?paso=`:
-//   1. destino (público)   ¿A dónde la envías?            ruta y cooperativa (con "Desde Bs X (1 kg)")
+//   1. destino (público)   ¿A dónde la envías?            ruta y cooperativa (con "Desde USD X,XX (1 kg)")
 //   2. sucursal            ¿Dónde entregas el paquete?    taquilla de origen (y datos de la cuenta)
 //   3. detalles            Detalles de la encomienda      quien recibe, contenido y peso, quién paga
 //   4. revisar             Revisa y registra              resumen por bloques con "Editar"
@@ -312,7 +312,9 @@ export function FlujoEnviar({ rutas, inicial, cotizacionInicial, pasajero }: Pro
         ? estimadoCalculado.vista
         : { estado: "calculando" };
   const estimadoTexto =
-    estimado.estado === "listo" ? formatMoney({ usd: estimado.usd, bs: estimado.bs, tasa: estimado.tasa }).principal : null;
+    estimado.estado === "listo"
+      ? formatMoney({ usd: estimado.usd, bs: estimado.bs, tasa: estimado.tasa, moneda: "USD" }).principal
+      : null;
 
   // ── Paso 1 ────────────────────────────────────────────────────────────────
   const cotizar = (deOrigen: string, aDestino: string) => {
@@ -549,7 +551,7 @@ export function FlujoEnviar({ rutas, inicial, cotizacionInicial, pasajero }: Pro
     : !destino
       ? "Elige el destino"
       : cotizacion?.tipo === "sin_opciones"
-        ? "Ninguna cooperativa lleva esta ruta"
+        ? "Sin cobertura en esta ruta"
         : !opcion || cotizacion?.tipo !== "ok"
           ? "Elige la cooperativa"
           : `${trayecto} · ${opcion.cooperativa}`;
@@ -557,7 +559,11 @@ export function FlujoEnviar({ rutas, inicial, cotizacionInicial, pasajero }: Pro
     opcion && cotizacion?.tipo === "ok"
       ? (() => {
           const m = montoOpcion(opcion, cotizacion.tasa, cotizacion.tasaFecha);
-          return { valor: m.principal, secundario: "desde, 1 kg", accesible: `Desde ${m.accesible}` };
+          return {
+            valor: m.principal,
+            secundario: m.secundario ? `desde 1 kg · ${m.secundario}` : "desde, 1 kg",
+            accesible: `Desde ${m.accesible}`,
+          };
         })()
       : undefined;
   const totalEstimado = estimadoTexto ? { valor: estimadoTexto, secundario: "estimado" } : undefined;

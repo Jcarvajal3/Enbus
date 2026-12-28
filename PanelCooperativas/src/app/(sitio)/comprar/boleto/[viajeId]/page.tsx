@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
 import { CompraBoleto } from "@/components/pasajero/compra-boleto/compra-boleto";
 import { SalidaNoDisponible } from "@/components/pasajero/compra-boleto/salida-no-disponible";
+import { leerCuentaActual } from "@/lib/auth/cuenta";
+import { destinoAlIngresar } from "@/lib/auth/destino";
 import { leerMetodosPago, leerTasaVigente } from "@/lib/pasajero/pagos";
-import { MOTIVO_CUENTA_PANEL, obtenerPasajero } from "@/lib/pasajero/sesion";
+import { obtenerPasajero } from "@/lib/pasajero/sesion";
 import { asientosOcupadosPublicos, viajePublico } from "@/lib/pasajero/viajes";
 import { fechaVE } from "@/lib/ve.generated";
 
@@ -21,10 +23,22 @@ export default async function ComprarBoletoPage({ params }: { params: Promise<{ 
   if (!UUID.test(viajeId)) notFound();
 
   // Sin sesión se puede elegir asiento e indicar quién viaja; la cuenta se pide justo antes de pagar.
-  // Una cuenta del panel (taquillero/admin) sí ve el aviso de inmediato para no hacerle perder tiempo.
+  // Una cuenta del panel (taquillero/admin) entra en modo vista previa: ve el mapa y el flujo sin reservar.
   const pasajero = await obtenerPasajero();
-  if (pasajero && !pasajero.esPasajero) {
-    redirect(`/ingresar?motivo=${MOTIVO_CUENTA_PANEL}`);
+  const esStaff = Boolean(pasajero && !pasajero.esPasajero);
+  const esPasajero = Boolean(pasajero && pasajero.esPasajero);
+
+  let modoVistaPrevia: { correo: string | null; destinoPanel: string } | null = null;
+  if (esStaff && pasajero) {
+    const cuenta = await leerCuentaActual();
+    const destinoPanel =
+      cuenta.estado === "ok"
+        ? (destinoAlIngresar(cuenta) ?? "/ingresar")
+        : (destinoAlIngresar({ rol: pasajero.rol, cooperativaId: null }) ?? "/ingresar");
+    modoVistaPrevia = {
+      correo: pasajero.email,
+      destinoPanel,
+    };
   }
 
   const viaje = await viajePublico(viajeId);
@@ -34,7 +48,7 @@ export default async function ComprarBoletoPage({ params }: { params: Promise<{ 
   }
 
   const [metodos, tasa, ocupadosIniciales] = await Promise.all([
-    pasajero ? leerMetodosPago(viaje.cooperativa.id) : Promise.resolve([]),
+    esPasajero ? leerMetodosPago(viaje.cooperativa.id) : Promise.resolve([]),
     leerTasaVigente(),
     asientosOcupadosPublicos(viajeId),
   ]);
@@ -45,8 +59,9 @@ export default async function ComprarBoletoPage({ params }: { params: Promise<{ 
       metodos={metodos}
       tasa={tasa}
       ocupadosIniciales={ocupadosIniciales}
+      modoVistaPrevia={modoVistaPrevia}
       comprador={
-        pasajero
+        esPasajero && pasajero
           ? {
               nombre: pasajero.nombre,
               cedula: pasajero.cedula,

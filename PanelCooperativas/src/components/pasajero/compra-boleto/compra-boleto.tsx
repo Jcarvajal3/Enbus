@@ -18,7 +18,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { EyeIcon } from "@phosphor-icons/react";
 import {
   PASAJERO_VACIO,
   etiquetaAsientos,
@@ -28,9 +30,13 @@ import {
   type DatosPasajero,
 } from "@/components/boletos/venta/tipos";
 import { BarraFlujo, FlujoPagina, usePasoEnUrl, useSalidaProtegida, type AccionBarraFlujo } from "@/components/flujo";
+import { IconTile } from "@/components/icon-tile";
 import { ArmazonFlujoSitio } from "@/components/pasajero/flujo-sitio";
 import { PopupOpinion } from "@/components/pasajero/opinion/popup-opinion";
 import { ID_FORM_PAGO_PASAJERO, type EstadoBarraPago } from "@/components/pasajero/pago";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import { formatCiudad } from "@/lib/ciudades";
 import { humanizeError } from "@/lib/errores";
 import { telefonoValido } from "@/lib/ve";
@@ -161,12 +167,19 @@ function limpiarAsientosDeUrl() {
   }
 }
 
+/** Datos de una cuenta del panel que inspecciona el flujo del pasajero en modo vista previa. */
+export interface ModoVistaPrevia {
+  correo: string | null;
+  destinoPanel: string;
+}
+
 export function CompraBoleto({
   viaje,
   metodos,
   tasa,
   comprador,
   ocupadosIniciales = null,
+  modoVistaPrevia = null,
 }: {
   viaje: ViajePublico;
   metodos: MetodoPagoPasajero[];
@@ -174,8 +187,10 @@ export function CompraBoleto({
   /** null si aún no ha iniciado sesión: se pide cuenta en el paso previo al pago. */
   comprador: Comprador | null;
   ocupadosIniciales?: string[] | null;
+  modoVistaPrevia?: ModoVistaPrevia | null;
 }) {
   const router = useRouter();
+  const [cambiandoCuenta, setCambiandoCuenta] = useState(false);
 
   // ── Estado de la compra ────────────────────────────────────────────────────
   const [fase, setFase] = useState<"iniciando" | "lista">("iniciando");
@@ -241,10 +256,10 @@ export function CompraBoleto({
         if (reserva !== null && pasajerosGuardados) return false;
         return seleccion.length > 0 && seleccion.every((a) => pasajeroValido(pasajeros[a]));
       }
-      if (p === "pago") return compradorActual !== null && reserva !== null && pasajerosGuardados;
+      if (p === "pago") return !modoVistaPrevia && compradorActual !== null && reserva !== null && pasajerosGuardados;
       return false;
     },
-    [fase, resultado, reserva, seleccion, pasajeros, pasajerosGuardados, compradorActual]
+    [fase, resultado, reserva, seleccion, pasajeros, pasajerosGuardados, compradorActual, modoVistaPrevia]
   );
   const url = usePasoEnUrl(PASOS_COMPRA, { esAccesible });
   const paso = url.paso;
@@ -255,7 +270,7 @@ export function CompraBoleto({
     [pasajeros]
   );
   const salida = useSalidaProtegida({
-    activo: (reserva !== null || hayDatosPasajeros) && resultado === null,
+    activo: !modoVistaPrevia && (reserva !== null || hayDatosPasajeros) && resultado === null,
     bloqueado: enCurso,
   });
 
@@ -732,7 +747,7 @@ export function CompraBoleto({
 
   const reservar = (asientos: string[], compradorParaAutollenar: Comprador | null = compradorActual) =>
     ejecutar(async () => {
-      if (!compraId) return;
+      if (!compraId || modoVistaPrevia) return;
       setAviso(null);
       try {
         const r = await reservarAsientos({ compraId, viajeId: viaje.id, asientos });
@@ -887,7 +902,7 @@ export function CompraBoleto({
    */
   const continuarTrasAutenticar = () =>
     ejecutar(async () => {
-      if (!compraId) return;
+      if (!compraId || modoVistaPrevia) return;
       setErrorCuenta(null);
       try {
         const ctx = await prepararCompraAutenticada(viaje.id);
@@ -935,6 +950,17 @@ export function CompraBoleto({
       setPerfilOk(false);
       setMetodosActuales([]);
       setErrorCuenta(null);
+    }
+  };
+
+  const cambiarACuentaPasajero = async () => {
+    if (cambiandoCuenta) return;
+    setCambiandoCuenta(true);
+    salida.permitirSalida();
+    try {
+      await createClient().auth.signOut({ scope: "local" });
+    } finally {
+      window.location.reload();
     }
   };
 
@@ -1134,16 +1160,26 @@ export function CompraBoleto({
       cargando: enCurso,
     };
   } else if (paso === "cuenta") {
-    principal = {
-      etiqueta: barraCuenta.etiqueta,
-      etiquetaCargando: barraCuenta.etiquetaCargando,
-      flecha: barraCuenta.flecha,
-      type: barraCuenta.modo === "submit" ? "submit" : "button",
-      form: barraCuenta.modo === "submit" ? barraCuenta.idForm : undefined,
-      onClick: barraCuenta.modo === "accion" ? barraCuenta.onClick : undefined,
-      cargando: barraCuenta.cargando || enCurso,
-      deshabilitado: barraCuenta.deshabilitado || enCurso,
-    };
+    if (modoVistaPrevia) {
+      principal = {
+        etiqueta: "Cambiar a cuenta de pasajero",
+        etiquetaCargando: "Cerrando sesión…",
+        onClick: () => void cambiarACuentaPasajero(),
+        cargando: cambiandoCuenta,
+        deshabilitado: cambiandoCuenta,
+      };
+    } else {
+      principal = {
+        etiqueta: barraCuenta.etiqueta,
+        etiquetaCargando: barraCuenta.etiquetaCargando,
+        flecha: barraCuenta.flecha,
+        type: barraCuenta.modo === "submit" ? "submit" : "button",
+        form: barraCuenta.modo === "submit" ? barraCuenta.idForm : undefined,
+        onClick: barraCuenta.modo === "accion" ? barraCuenta.onClick : undefined,
+        cargando: barraCuenta.cargando || enCurso,
+        deshabilitado: barraCuenta.deshabilitado || enCurso,
+      };
+    }
   } else if (barraPago.modo === "taquilla") {
     principal = {
       etiqueta: barraPago.etiqueta,
@@ -1164,13 +1200,15 @@ export function CompraBoleto({
     principal = { etiqueta: barraPago.etiqueta, deshabilitado: true };
   }
 
-  const tituloCuenta = cuentaPanel
-    ? "Usa una cuenta de pasajero"
-    : compradorActual && !perfilOk
-      ? "Completa tus datos"
-      : modoCuenta === "ingresar"
-        ? "Ingresa a tu cuenta"
-        : TITULOS_PASO.cuenta;
+  const tituloCuenta = modoVistaPrevia
+    ? "Modo vista previa"
+    : cuentaPanel
+      ? "Usa una cuenta de pasajero"
+      : compradorActual && !perfilOk
+        ? "Completa tus datos"
+        : modoCuenta === "ingresar"
+          ? "Ingresa a tu cuenta"
+          : TITULOS_PASO.cuenta;
 
   const titulo =
     paso === "listo"
@@ -1217,6 +1255,44 @@ export function CompraBoleto({
         tituloOculto={paso === "listo"}
         barra={<BarraFlujo resumen={resumenBarra} total={totalBarra} principal={principal} secundaria={secundaria} />}
       >
+        {modoVistaPrevia && (
+          <div
+            role="status"
+            className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-2.5">
+              <EyeIcon aria-hidden weight="bold" className="mt-0.5 size-5 shrink-0 text-accent-strong" />
+              <div className="min-w-0">
+                <p className="text-[14px] leading-snug font-semibold text-foreground">
+                  Modo vista previa · Estás viendo la experiencia del pasajero con tu cuenta de panel
+                </p>
+                {modoVistaPrevia.correo && (
+                  <p className="truncate text-[13px] text-muted-foreground">{modoVistaPrevia.correo}</p>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={modoVistaPrevia.destinoPanel}
+                onClick={salida.permitirSalida}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                Volver al panel
+              </Link>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={cambiandoCuenta}
+                onClick={() => void cambiarACuentaPasajero()}
+              >
+                {cambiandoCuenta && <Spinner size="sm" aria-hidden />}
+                Cambiar a cuenta de pasajero
+              </Button>
+            </div>
+          </div>
+        )}
+
         {expiraAt && paso !== "listo" && (
           <CuentaRegresiva expiraAt={expiraAt} offsetMs={offsetMs} onVence={alVencer} />
         )}
@@ -1255,7 +1331,48 @@ export function CompraBoleto({
           />
         )}
 
-        {paso === "cuenta" && asientosResumen.length > 0 && (
+        {paso === "cuenta" && asientosResumen.length > 0 && modoVistaPrevia && (
+          <Card className="items-center gap-4 p-6 text-center">
+            <IconTile icon={EyeIcon} tone="warning" size="lg" />
+            <div className="flex flex-col gap-1.5">
+              <h2 className="text-[20px] font-semibold tracking-tight text-foreground">
+                No puedes apartar asientos en modo vista previa
+              </h2>
+              <p className="max-w-md text-[15px] text-muted-foreground">
+                {modoVistaPrevia.correo ? (
+                  <>
+                    Estás viendo el flujo del pasajero con{" "}
+                    <strong className="font-semibold text-foreground">{modoVistaPrevia.correo}</strong>. Para
+                    continuar con la reserva, cambia a una cuenta de pasajero o vuelve a tu panel.
+                  </>
+                ) : (
+                  "Estás viendo el flujo del pasajero con una cuenta del panel. Para continuar con la reserva, cambia a una cuenta de pasajero o vuelve a tu panel."
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Link
+                href={modoVistaPrevia.destinoPanel}
+                onClick={salida.permitirSalida}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                Volver al panel
+              </Link>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                disabled={cambiandoCuenta}
+                onClick={() => void cambiarACuentaPasajero()}
+              >
+                {cambiandoCuenta && <Spinner size="sm" aria-hidden />}
+                Cambiar a cuenta de pasajero
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        {paso === "cuenta" && asientosResumen.length > 0 && !modoVistaPrevia && (
           <PasoCuenta
             viajeId={viaje.id}
             asientos={asientosResumen}
@@ -1303,6 +1420,7 @@ export function CompraBoleto({
             resultado={resultado}
             offsetMs={resultado.offsetMs ?? offsetMs}
             pasajeros={pasajeros}
+            compraIdFallback={compraId}
             onSalir={() => borrarListo(viaje.id)}
           />
         )}

@@ -1,5 +1,17 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
-import { Package, Ticket, CurrencyDollar, Buildings, Warning, ClipboardText } from "@phosphor-icons/react/dist/ssr";
+import {
+  ArrowRight,
+  Buildings,
+  ClipboardText,
+  CurrencyDollar,
+  Package,
+  Ticket,
+  TrendUp,
+  Warning,
+} from "@phosphor-icons/react/dist/ssr";
+import { Card } from "@/components/ui/card";
+import { IconTile } from "@/components/icon-tile";
 import {
   fetchDashboardKPIs,
   fetchActivityLast30Days,
@@ -116,15 +128,40 @@ export default async function AdminDashboardPage() {
             />
           )}
           <KpiCard
-            title="Cooperativas activas"
+            title="Aliados activos"
             value={kpis.error_cooperativas ? "—" : formatNumeroVE(kpis.cooperativas_activas, 0)}
             icon={Buildings}
-            description="Pueden vender y recibir encomiendas"
+            description="Cooperativas y agencias operando en EnBus"
             href="/admin/cooperativas?estado=ACTIVA"
             accion="Ver"
           />
         </div>
       </section>
+
+      {/* Acceso rápido al tablero de demanda, cobertura, SLA y monitoreo 404. */}
+      <Link
+        href="/admin/demanda"
+        className="group/demanda block rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-accent-strong/30"
+      >
+        <Card size="sm" className="px-4 py-4 motion-safe:transition-shadow group-hover/demanda:shadow-raised md:px-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <IconTile icon={TrendUp} tone="sky" size="md" />
+              <div className="min-w-0">
+                <p className="font-heading text-[16px] leading-snug font-semibold text-foreground">
+                  Demanda, cobertura y SLA
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Rutas sin cobertura, lista de espera, tiempos de verificación, monitoreo 404 y soporte web.
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-foreground underline-offset-4 group-hover/demanda:underline">
+              Abrir tablero <ArrowRight className="size-4" aria-hidden />
+            </span>
+          </div>
+        </Card>
+      </Link>
 
       {/* En móvil las gráficas van al final: primero lo que pide acción. */}
       <div className="max-md:order-last">

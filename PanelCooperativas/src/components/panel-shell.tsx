@@ -187,7 +187,7 @@ export function PanelShell({
               <BarraSuperior seccion={seccionDe(pathname, grupos)} extra={headerExtra} />
             )}
             {/* SidebarInset ya es el <main>: el destino de "Saltar al contenido" es este bloque. */}
-            <div id="contenido" tabIndex={-1} className="flex min-w-0 flex-1 flex-col p-5 outline-none lg:p-8 max-md:has-[[data-slot=principal-pagina]]:pb-[calc(7rem+env(safe-area-inset-bottom))]">
+            <div id="contenido" tabIndex={-1} className="flex min-w-0 flex-1 flex-col p-5 outline-none lg:p-8">
               {children}
             </div>
           </SidebarInset>

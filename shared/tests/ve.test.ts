@@ -113,16 +113,23 @@ test("RIF: dígito verificador (módulo 11 del SENIAT)", () => {
 
 test("ciudades: normalizar_localidad y nombres legibles", () => {
   assert.equal(normalizarCiudad("Puerto La Cruz"), "puerto_la_cruz");
+  assert.equal(normalizarCiudad("puerto-la-cruz"), "puerto_la_cruz");
   assert.equal(normalizarCiudad("  MÉRIDA "), "merida");
   assert.equal(normalizarCiudad("San Juan de los Morros"), "san_juan");
   assert.equal(normalizarCiudad("san_fernando_de_apure"), "san_fernando");
   assert.equal(normalizarCiudad(""), "");
   assert.equal(formatCiudad("merida"), "Mérida");
   assert.equal(formatCiudad("puerto_la_cruz"), "Puerto La Cruz");
+  assert.equal(formatCiudad("puerto-la-cruz"), "Puerto La Cruz");
+  assert.equal(formatCiudad("san-cristobal"), "San Cristóbal");
+  assert.equal(formatCiudad("ciudad-bolivar"), "Ciudad Bolívar");
+  assert.equal(formatCiudad("choroni"), "Choroní");
+  assert.equal(formatCiudad("pueblo-de-prueba"), "Pueblo de Prueba");
   assert.equal(formatCiudad("san_juan"), "San Juan de los Morros");
   assert.equal(formatCiudad("VALENCIA"), "Valencia");
   assert.equal(formatRuta("puerto_la_cruz → valencia"), "Puerto La Cruz → Valencia");
   assert.equal(mismaCiudad("Mérida", "merida"), true);
+  assert.equal(mismaCiudad("san-cristobal", "San Cristóbal"), true);
   assert.equal(mismaCiudad("", ""), false);
 });
 

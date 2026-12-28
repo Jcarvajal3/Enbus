@@ -8,6 +8,9 @@ import { normalizarTracking, TRACKING_RE } from "@/lib/artefactos.generated";
 import { normalizarCiudad } from "@/lib/ve.generated";
 import { rastrear, supabaseSitio, type ResultadoRastreo } from "@/lib/sitio/consultas";
 import { consumirLimitePorIp, minutosTexto, textoEntrada } from "@/lib/sitio/limites";
+import { registrarEventoServidor } from "@/lib/sitio/telemetria-servidor";
+import type { CorredorEnvio } from "@/components/pasajero/encomienda/tipos";
+import { rutasConEnvio } from "./enviar/cotizacion";
 
 // 30 consultas cada 10 minutos por IP (frena a quien prueba códigos al azar).
 const LIMITE_RASTREO = { prefijo: "rastreo", maximo: 30, ventanaSegundos: 10 * 60 } as const;
@@ -65,7 +68,13 @@ export interface OpcionEnvio {
 export type EstadoCotizacion =
   | { tipo: "ok"; opciones: OpcionEnvio[]; tasa: number | null; tasaFecha: string | null; pesoKg: number }
   /** Ninguna cooperativa cubre la ruta. */
-  | { tipo: "sin_opciones" }
+  | {
+      tipo: "sin_opciones";
+      /** Otros destinos con encomiendas activas desde el mismo origen. */
+      destinosDesdeOrigen?: string[];
+      /** Principales corredores con encomiendas activas a nivel nacional. */
+      corredoresActivos?: CorredorEnvio[];
+    }
   /** Datos inválidos (ciudades o peso); `mensaje` ya está en español. */
   | { tipo: "invalido"; campo: "origen" | "destino" | "peso"; mensaje: string }
   | { tipo: "no_disponible" }
@@ -136,7 +145,24 @@ export async function cotizarEnvio(origen: unknown, destino: unknown, peso: unkn
         costoBs: numeroONull(x.costo_bs),
       }))
       .filter((x) => x.cooperativaId && Number.isFinite(x.costoUsd) && x.costoUsd > 0);
-    if (opciones.length === 0) return { tipo: "sin_opciones" };
+    if (opciones.length === 0) {
+      void registrarEventoServidor({
+        evento: "busqueda_vacia",
+        rutaPath: "/enviar",
+        origen: o,
+        destino: d,
+        meta: { vertical: "encomienda" },
+      });
+      const rutas = await rutasConEnvio();
+      const destinosDesdeOrigen = (rutas.destinosPorOrigen[o] ?? [])
+        .map((c) => c.ciudad)
+        .filter((c) => c !== d)
+        .slice(0, 6);
+      const corredoresActivos = (rutas.corredoresActivos ?? [])
+        .filter((c) => !(c.origen === o && c.destino === d))
+        .slice(0, 6);
+      return { tipo: "sin_opciones", destinosDesdeOrigen, corredoresActivos };
+    }
     return {
       tipo: "ok",
       opciones,

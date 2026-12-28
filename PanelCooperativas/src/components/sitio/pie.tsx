@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
-import { ArrowUp, EnvelopeSimple, WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
+import { ArrowUp, EnvelopeSimple, Lifebuoy, WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
 
 import { correoSoporte, RUTAS_LEGALES, RUTAS_PANEL, RUTAS_SITIO, soporteWhatsApp } from "@/lib/sitio/urls";
 import { CREDITOS_FOTOS } from "./fotos";
@@ -13,9 +13,8 @@ const COLUMNAS = [
     titulo: "Viajar",
     enlaces: [
       { href: "/viajes", texto: "Buscar pasajes" },
-      { href: "/#salidas", texto: "Próximas salidas" },
-      { href: "/#rutas", texto: "Rutas" },
-      { href: "/#preguntas", texto: "Preguntas" },
+      { href: "/paquetes", texto: "Paquetes turísticos" },
+      { href: "/#preguntas", texto: "Preguntas frecuentes" },
       { href: "/#descargar", texto: "Descargar la app" },
     ],
   },
@@ -23,14 +22,16 @@ const COLUMNAS = [
     id: "pie-enviar",
     titulo: "Enviar",
     enlaces: [
-      { href: "/#encomiendas", texto: "Encomiendas" },
+      { href: "/enviar", texto: "Enviar encomienda" },
       { href: "/#rastrear", texto: "Rastrear envío" },
+      { href: "/#encomiendas", texto: "Cómo funciona" },
     ],
   },
   {
-    id: "pie-cooperativas",
-    titulo: "Cooperativas",
+    id: "pie-soporte-aliados",
+    titulo: "Soporte y aliados",
     enlaces: [
+      { href: RUTAS_SITIO.ayuda, texto: "Centro de ayuda" },
       { href: RUTAS_SITIO.cooperativas, texto: "EnBus para cooperativas" },
       { href: RUTAS_PANEL.registro, texto: "Registrar mi cooperativa" },
       { href: RUTAS_PANEL.login, texto: "Entrar al panel" },
@@ -46,6 +47,8 @@ const COLUMNAS = [
     ],
   },
 ] as const;
+
+const CREDITOS_VISIBLES = CREDITOS_FOTOS.filter((c) => /m[eé]rida/i.test(c.titulo));
 
 /** Pie del sitio: versión completa en el sitio público y reducida en el panel del usuario (`/cuenta`). */
 export function Pie() {
@@ -80,26 +83,30 @@ export function Pie() {
             </Link>
             <p>Pasajes de bus y encomiendas con cooperativas verificadas de Venezuela.</p>
           </div>
-          {(whatsapp || correo) && (
-            <ul className={estilos.contacto} aria-label="Contacto">
-              {whatsapp && (
-                <li>
-                  <a href={whatsapp} target="_blank" rel="noopener noreferrer">
-                    <WhatsappLogo weight="regular" aria-hidden />
-                    Escríbenos por WhatsApp
-                  </a>
-                </li>
-              )}
-              {correo && (
-                <li>
-                  <a href={`mailto:${correo}`}>
-                    <EnvelopeSimple weight="regular" aria-hidden />
-                    {correo}
-                  </a>
-                </li>
-              )}
-            </ul>
-          )}
+          <ul className={estilos.contacto} aria-label="Contacto">
+            <li>
+              <Link href={RUTAS_SITIO.ayuda}>
+                <Lifebuoy weight="regular" aria-hidden />
+                Centro de ayuda
+              </Link>
+            </li>
+            {whatsapp && (
+              <li>
+                <a href={whatsapp} target="_blank" rel="noopener noreferrer">
+                  <WhatsappLogo weight="regular" aria-hidden />
+                  Escríbenos por WhatsApp
+                </a>
+              </li>
+            )}
+            {correo && (
+              <li>
+                <a href={`mailto:${correo}`}>
+                  <EnvelopeSimple weight="regular" aria-hidden />
+                  {correo}
+                </a>
+              </li>
+            )}
+          </ul>
         </div>
 
         <div className={estilos.columnas}>
@@ -126,21 +133,23 @@ export function Pie() {
           </a>
         </div>
 
-        <p className={estilos.creditos}>
-          Fotos de Wikimedia Commons:{" "}
-          {CREDITOS_FOTOS.map((c, i) => (
-            <span key={c.pagina}>
-              <a href={c.pagina} target="_blank" rel="noopener noreferrer">
-                «{c.titulo}»
-              </a>{" "}
-              de {c.autor} (
-              <a href={c.licenciaUrl} target="_blank" rel="noopener noreferrer">
-                {c.licencia}
-              </a>
-              ){i < CREDITOS_FOTOS.length - 1 ? "; " : "."}
-            </span>
-          ))}
-        </p>
+        {CREDITOS_VISIBLES.length > 0 && (
+          <p className={estilos.creditos}>
+            {CREDITOS_VISIBLES.length === 1 ? "Foto de Wikimedia Commons: " : "Fotos de Wikimedia Commons: "}
+            {CREDITOS_VISIBLES.map((c, i) => (
+              <span key={c.pagina}>
+                <a href={c.pagina} target="_blank" rel="noopener noreferrer">
+                  «{c.titulo}»
+                </a>{" "}
+                de {c.autor} (
+                <a href={c.licenciaUrl} target="_blank" rel="noopener noreferrer">
+                  {c.licencia}
+                </a>
+                ){i < CREDITOS_VISIBLES.length - 1 ? "; " : "."}
+              </span>
+            ))}
+          </p>
+        )}
       </div>
     </footer>
   );

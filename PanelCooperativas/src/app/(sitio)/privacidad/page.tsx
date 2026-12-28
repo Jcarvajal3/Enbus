@@ -1,14 +1,16 @@
-import type { Metadata } from "next"
+import type { Metadata } from "next";
+import Link from "next/link";
 
-import { ContactoSoporte, ListaLegal, PaginaLegal, SeccionLegal } from "@/components/sitio/legal"
-import { RUTAS_LEGALES, sitioUrl } from "@/lib/sitio/urls"
+import { ContactoSoporte, ListaLegal, PaginaLegal, SeccionLegal } from "@/components/sitio/legal";
+import { RUTAS_PASAJERO } from "@/lib/pasajero/rutas";
+import { RUTAS_LEGALES, sitioUrl } from "@/lib/sitio/urls";
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
   description:
     "Qué datos guarda EnBus, para qué los usa, con quién los comparte, cuánto tiempo los conserva y cómo puedes corregirlos o eliminar tu cuenta.",
   ...(sitioUrl() ? { alternates: { canonical: RUTAS_LEGALES.privacidad } } : {}),
-}
+};
 
 export default function PrivacidadPage() {
   return (
@@ -32,7 +34,7 @@ export default function PrivacidadPage() {
               y el valor declarado del paquete.
             </>,
             <>
-              <strong>Fotos del paquete</strong> que tomas tú o la taquilla al recibirlo, y la foto de la entrega.
+              <strong>Fotos del paquete</strong> que subes tú o toma la taquilla al recibirlo, y la foto de la entrega.
             </>,
             <>
               <strong>Datos de tus pagos:</strong> monto, banco, número de referencia y fecha de la operación. No
@@ -43,8 +45,8 @@ export default function PrivacidadPage() {
               que dejes a un viaje.
             </>,
             <>
-              <strong>El identificador de notificaciones</strong> de tu teléfono, para enviarte avisos, y tus
-              preferencias de notificación.
+              <strong>Preferencias de notificación</strong> y, si activas avisos en tu dispositivo o navegador, el
+              identificador técnico necesario para enviártelos.
             </>,
           ]}
         />
@@ -80,8 +82,8 @@ export default function PrivacidadPage() {
 
       <SeccionLegal id="cuanto-tiempo" titulo="Cuánto tiempo los guardamos">
         <p>
-          Mientras tengas la cuenta. Si la eliminas, borramos tu nombre, cédula, teléfono, notificaciones y el
-          identificador de notificaciones. Los boletos y envíos que hiciste se conservan{" "}
+          Mientras tengas la cuenta. Si la eliminas, borramos tu nombre, cédula, teléfono, notificaciones y tus
+          preferencias de aviso. Los boletos y envíos que hiciste se conservan{" "}
           <strong>sin tus datos personales</strong>, porque son registros contables de las cooperativas.
         </p>
       </SeccionLegal>
@@ -90,16 +92,35 @@ export default function PrivacidadPage() {
         <ListaLegal
           items={[
             <>
-              <strong>Ver y corregir tus datos</strong> en la app, en <strong>Perfil</strong>.
+              <strong>Ver y corregir tus datos</strong> en enbusve.com, desde{" "}
+              <Link href={RUTAS_PASAJERO.configuracion} className="s-enlace">
+                Configuración de tu cuenta
+              </Link>
+              .
             </>,
             <>
-              <strong>Elegir qué notificaciones recibes</strong> en Perfil.
+              <strong>Elegir qué notificaciones recibes</strong> en{" "}
+              <Link href={RUTAS_PASAJERO.configuracion} className="s-enlace">
+                Configuración de tu cuenta
+              </Link>
+              .
             </>,
             <>
-              <strong>Eliminar tu cuenta</strong> desde la app o pidiéndolo por escrito. Te explicamos cómo en{" "}
-              <a href={RUTAS_LEGALES.eliminarCuenta} className="s-enlace">
+              <strong>Consultar tus boletos, reembolsos y envíos</strong> en{" "}
+              <Link href={RUTAS_PASAJERO.misBoletos} className="s-enlace">
+                Mis boletos
+              </Link>{" "}
+              y{" "}
+              <Link href={RUTAS_PASAJERO.misEncomiendas} className="s-enlace">
+                Mis encomiendas
+              </Link>
+              .
+            </>,
+            <>
+              <strong>Eliminar tu cuenta</strong> directamente desde la web o mediante solicitud con confirmación en{" "}
+              <Link href={RUTAS_LEGALES.eliminarCuenta} className="s-enlace">
                 Eliminar tu cuenta
-              </a>
+              </Link>
               .
             </>,
           ]}
@@ -115,11 +136,12 @@ export default function PrivacidadPage() {
       </SeccionLegal>
 
       <SeccionLegal id="contacto" titulo="Contacto">
-        <ContactoSoporte
-          mensaje="Hola, tengo una pregunta sobre mis datos en EnBus."
-          sinCanales={<p>Escríbenos desde la sección Ayuda de la app.</p>}
-        />
+        <p>
+          Si tienes preguntas sobre tus datos personales o quieres ejercer tus derechos, contáctanos por cualquiera de
+          nuestros canales:
+        </p>
+        <ContactoSoporte mensaje="Hola, tengo una pregunta sobre mis datos en EnBus." contexto="privacidad" />
       </SeccionLegal>
     </PaginaLegal>
-  )
+  );
 }

@@ -164,7 +164,7 @@ export function PaquetesLista({
   const hayFiltrosActivos = tabActivo !== TAB_TODOS || queryUrl.trim().length > 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-5 py-6 sm:px-8">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <PageHeader
         title="Paquetes"
         description="Catálogo de paquetes turísticos, fotos, itinerario y fechas de salida"

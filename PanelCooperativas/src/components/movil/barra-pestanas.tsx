@@ -13,8 +13,9 @@ import { HojaGrupo } from "@/components/movil/hoja-grupo";
 // Misma idea que la de la app (EnBusApp/DESIGN.md §3): noche flotando, pastilla blanca
 // activa que se desliza (transform, duración base, sin rebote). Las pestañas de enlace
 // directo navegan; las de grupo abren una hoja inferior con sus secciones. Un grupo con
-// un solo ítem para el rol navega directo a él. Mientras está montada marca
-// `<html data-pestanas>`, que activa `--alto-pestanas` (globals.css).
+// un solo ítem para el rol navega directo a él. `--alto-pestanas` ya se fija por CSS en
+// `@media (max-width: 767px)` desde el primer pintado SSR (sin salto de hidratación), y
+// `<html data-pestanas>` refleja que la barra está montada.
 
 const TONO_GRUPO: Record<string, IconTileTone> = {
   boletos: "sky",
@@ -55,7 +56,7 @@ export function BarraPestanas({
     <>
       <nav
         aria-label="Principal"
-        className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 mx-auto max-w-md rounded-3xl bg-night p-1.5 shadow-overlay ring-1 ring-night-raised md:hidden"
+        className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] z-40 mx-auto max-w-md rounded-3xl bg-night p-1.5 shadow-overlay ring-1 ring-night-raised md:hidden"
       >
         <div className="relative">
           <span

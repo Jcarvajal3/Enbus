@@ -3,15 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, IdentificationCard, MapPin, Receipt } from "@phosphor-icons/react/dist/ssr";
 import { AccionesBoleto } from "@/components/pasajero/cuenta/acciones-boleto";
+import { CalificarViaje, type CalificacionInicial } from "@/components/pasajero/cuenta/calificar-viaje";
 import { CodigoQr } from "@/components/pasajero/cuenta/codigo-qr";
 import { CopiarTexto } from "@/components/pasajero/cuenta/copiar-texto";
 import { EstilosImpresion } from "@/components/pasajero/cuenta/estilos-impresion";
+import type { DatosPaseOffline } from "@/components/pasajero/cuenta/exportar-pase";
 import {
   describirUbicacionAsiento,
   MapaAsientoBoleto,
   resolverTotalAsientos,
 } from "@/components/pasajero/cuenta/mapa-asiento-boleto";
 import { Aviso, ErrorCarga, EstadoChip } from "@/components/pasajero/cuenta/piezas";
+import { RefrescoVerificacionVivo } from "@/components/pasajero/cuenta/refresco-verificacion";
 import { ReservaContador } from "@/components/pasajero/cuenta/reserva-contador";
 import {
   ahoraMs,
@@ -114,9 +117,18 @@ export default async function DetalleBoletoPage({ params }: { params: Promise<{ 
   const puedePagar =
     reservaActiva && !vencida && !salioYa && !!boleto.compra_id && !!boleto.cooperativa_id && reservados.length > 0 && sinDatos.length === 0;
 
-  const [tasa, metodos] = await Promise.all([
+  const [tasa, metodos, calificacionExistente] = await Promise.all([
     leerTasaVigente(),
     puedePagar && boleto.cooperativa_id ? leerMetodosPago(boleto.cooperativa_id) : Promise.resolve([]),
+    estadoUi === "USADO"
+      ? supabase
+          .from("calificaciones")
+          .select("estrellas, comentario")
+          .eq("boleto_id", boleto.id)
+          .eq("usuario_id", pasajero.id)
+          .maybeSingle<CalificacionInicial>()
+          .then((r) => (r.error ? null : r.data))
+      : Promise.resolve(null),
   ]);
 
   // ─── Punto de salida ───────────────────────────────────────────────────────
@@ -166,7 +178,24 @@ export default async function DetalleBoletoPage({ params }: { params: Promise<{ 
         ).principal
       : null;
 
+  const paseOffline: DatosPaseOffline = {
+    tipo: "boleto",
+    codigo,
+    titulo: textoRuta(ruta),
+    subtitulo: ruta?.duracion_estimada_min
+      ? `Duración estimada: ${formatDuracion(ruta.duracion_estimada_min)}`
+      : "Pase de abordaje EnBus",
+    cooperativa,
+    fechaHora: salida ? formatDiaHoraVE(salida) : "Salida por confirmar",
+    puntoSalida: punto.conocido ? punto.completo : `Sale de ${punto.nombre}`,
+    pasajero: cedula && cedula !== "—" ? `${nombrePasajero} · ${cedula}` : nombrePasajero,
+    detalleExtra: asientoLimpio
+      ? `Asiento ${asientoLimpio}${ubicacion ? ` · ${ubicacion.corto}` : ""}`
+      : null,
+  };
+
   const hayAlertas =
+    enVerificacion ||
     (reservaActiva && !!expira) ||
     (rechazado && !!pago?.motivo_rechazo) ||
     estadoUi === "EXPIRADO" ||
@@ -193,6 +222,7 @@ export default async function DetalleBoletoPage({ params }: { params: Promise<{ 
 
         <AccionesBoleto
           boletoId={boleto.id}
+          codigo={codigo}
           asientosTexto={etiquetaAsientos}
           pagado={pagado}
           puedePagar={puedePagar && metodos.length > 0}
@@ -205,12 +235,16 @@ export default async function DetalleBoletoPage({ params }: { params: Promise<{ 
           precioUsd={Number(boleto.precio) || 0}
           tasa={tasa}
           pago={puedePagar && metodos.length > 0 ? { metodos, totalUsd: totalReserva } : null}
+          paseOffline={pagado ? paseOffline : null}
           className={vista.accionesCabecera}
         />
       </header>
 
       {hayAlertas && (
         <div className={vista.alertas} data-no-imprimir>
+          {enVerificacion && (
+            <RefrescoVerificacionVivo usuarioId={pasajero.id} codigo={codigo} tipo="boleto" />
+          )}
           {reservaActiva && expira && (
             <ReservaContador
               expiraAt={expira}
@@ -315,6 +349,14 @@ export default async function DetalleBoletoPage({ params }: { params: Promise<{ 
               </p>
             )}
           </article>
+
+          {estadoUi === "USADO" && (
+            <CalificarViaje
+              boletoId={boleto.id}
+              cooperativa={cooperativa}
+              inicial={calificacionExistente}
+            />
+          )}
 
           {vigente && (
             <section className={vista.bloque} aria-labelledby="salida-titulo" data-no-imprimir>

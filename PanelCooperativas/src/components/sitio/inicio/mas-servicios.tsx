@@ -2,7 +2,7 @@
 
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   CalendarBlank,
@@ -10,10 +10,12 @@ import {
   CheckCircle,
   Compass,
   MapPin,
-  Star,
   X,
 } from "@phosphor-icons/react";
 
+import type { VerticalDemanda } from "@/app/(sitio)/demanda/acciones";
+import { formatDestinoPaquete } from "@/components/paquetes/helpers";
+import { FormularioDemanda } from "@/components/sitio/formulario-demanda";
 import meridaFoto from "@/components/sitio/fotos/merida.jpg";
 import choroniFoto from "@/components/sitio/fotos/servicios/choroni.jpg";
 import coloniaTovarFoto from "@/components/sitio/fotos/servicios/colonia-tovar.jpg";
@@ -26,7 +28,6 @@ import posadaBrisasFoto from "@/components/sitio/fotos/servicios/posada-brisas.j
 import posadaCasonaFoto from "@/components/sitio/fotos/servicios/posada-casona.jpg";
 import posadaFrailesFoto from "@/components/sitio/fotos/servicios/posada-frailes.jpg";
 import posadaPlayaAzulFoto from "@/components/sitio/fotos/servicios/posada-playa-azul.jpg";
-import { formatDestinoPaquete } from "@/components/paquetes/helpers";
 import { formatNumeroVE, usdABs, type TasaRef } from "@/lib/dinero.generated";
 import { formatFechaCalendario } from "@/lib/fechas";
 import type { PaquetePublicoCard } from "@/lib/pasajero/paquetes";
@@ -35,14 +36,12 @@ import { textoDuracionPaquete, urlFotoPaquete } from "@/lib/types/paquetes";
 import s from "./mas-servicios.module.css";
 
 interface ServicioPreview {
+  vertical: VerticalDemanda;
   categoria: string;
   titulo: string;
   subtitulo: string;
-  precioTexto: string;
-  precioUsd: number | null;
   foto?: StaticImageData;
   incluye: readonly string[];
-  detallePie?: string;
 }
 
 const EXPLORA = [
@@ -50,44 +49,41 @@ const EXPLORA = [
     href: "#traslados",
     titulo: "Traslados Ejecutivos",
     desc: "Aeropuertos y viajes puerta a puerta en vans privadas.",
-    badge: "Aeropuerto",
-    tono: "ink" as const,
+    badge: "Próximamente",
+    tono: "sol" as const,
     foto: exploraTrasladosFoto,
   },
   {
     href: RUTAS_PASAJERO.paquetes,
     titulo: "Paquetes Turísticos",
     desc: "Full days y escapadas todo incluido con agencias aliadas.",
-    badge: "Todo incluido",
-    tono: "coral" as const,
+    badge: "Disponible",
+    tono: "ok" as const,
     foto: exploraPaquetesFoto,
   },
   {
     href: "#posadas",
     titulo: "Posadas y Estadías",
     desc: "Alojamientos verificados en los Andes y la costa.",
-    badge: "Verificadas",
-    tono: "ok" as const,
+    badge: "Próximamente",
+    tono: "sol" as const,
     foto: exploraPosadasFoto,
   },
   {
     href: "#traslados",
     titulo: "Alquiler de Buses",
     desc: "Unidades privadas para grupos, eventos y corporativos.",
-    badge: "Grupos",
-    tono: "cielo" as const,
+    badge: "Próximamente",
+    tono: "sol" as const,
     foto: exploraBusesFoto,
   },
 ] as const;
 
-const PAQUETES = [
+const PAQUETES_PREVIEW = [
   {
     id: "morrocoy",
     titulo: "Full Day Morrocoy",
     subtitulo: "Bus ejecutivo + lancha + almuerzo",
-    precioUsd: 35,
-    agencia: "Aventure Travels",
-    colorAgencia: "sol" as const,
     foto: morrocoyFoto,
     incluye: [
       "Traslado ida y vuelta en bus ejecutivo con aire acondicionado",
@@ -99,9 +95,6 @@ const PAQUETES = [
     id: "merida",
     titulo: "Fin de Semana en Mérida",
     subtitulo: "3 días · Bus cama + posada + teleférico",
-    precioUsd: 120,
-    agencia: "Global Tours",
-    colorAgencia: "cielo" as const,
     foto: meridaFoto,
     incluye: [
       "Pasaje ida y vuelta en unidad ejecutiva bus cama",
@@ -113,9 +106,6 @@ const PAQUETES = [
     id: "choroni",
     titulo: "Escapada a Choroní",
     subtitulo: "2 días · Traslado + posada frente al mar",
-    precioUsd: 68,
-    agencia: "Caribe Express",
-    colorAgencia: "coral" as const,
     foto: choroniFoto,
     incluye: [
       "Traslado terrestre ida y vuelta con parada panorámica",
@@ -127,9 +117,6 @@ const PAQUETES = [
     id: "colonia-tovar",
     titulo: "Full Day Colonia Tovar",
     subtitulo: "Bus ejecutivo + recorrido + almuerzo típico",
-    precioUsd: 42,
-    agencia: "Andes & Costa",
-    colorAgencia: "ok" as const,
     foto: coloniaTovarFoto,
     incluye: [
       "Salida desde Caracas y Valencia en unidad ejecutiva",
@@ -145,8 +132,6 @@ const POSADAS = [
     titulo: "Posada Los Frailes",
     subtitulo: "Chimenea · Desayuno andino incluido",
     ubicacion: "Mucuchíes",
-    rating: "4.9",
-    precioUsd: 55,
     foto: posadaFrailesFoto,
     incluye: [
       "Cabañas de madera con chimenea y agua caliente 24h",
@@ -159,8 +144,6 @@ const POSADAS = [
     titulo: "Posada Playa Azul",
     subtitulo: "Piscina · A 5 min del embarcadero",
     ubicacion: "Tucacas",
-    rating: "4.8",
-    precioUsd: 48,
     foto: posadaPlayaAzulFoto,
     incluye: [
       "Habitaciones con aire acondicionado y salida a la playa",
@@ -173,8 +156,6 @@ const POSADAS = [
     titulo: "Posada La Casona",
     subtitulo: "Vista a la sierra · Wi-Fi y traslado",
     ubicacion: "Mérida",
-    rating: "4.9",
-    precioUsd: 42,
     foto: posadaCasonaFoto,
     incluye: [
       "Arquitectura colonial con patio central y jardín andino",
@@ -187,8 +168,6 @@ const POSADAS = [
     titulo: "Posada Brisas del Mar",
     subtitulo: "Jardín tropical · Desayuno criollo",
     ubicacion: "Choroní",
-    rating: "4.7",
-    precioUsd: 60,
     foto: posadaBrisasFoto,
     incluye: [
       "Piscina rodeada de palmeras y zona de hamacas",
@@ -204,8 +183,6 @@ const TRASLADOS = [
     etiqueta: "Aeropuerto",
     titulo: "Maiquetía ↔ Caracas",
     subtitulo: "Sedán o van privada · Seguimiento de vuelo 24/7",
-    precioTexto: "Desde $30",
-    precioUsd: 30,
     incluye: [
       "Conductor verificado esperándote en llegadas con cartel",
       "Tarifa cerrada en Bs a tasa BCV sin recargos sorpresa",
@@ -217,8 +194,6 @@ const TRASLADOS = [
     etiqueta: "Interurbano",
     titulo: "Caracas ↔ Valencia / Maracay",
     subtitulo: "Recogida puerta a puerta · Horario flexible",
-    precioTexto: "Desde $45",
-    precioUsd: 45,
     incluye: [
       "Recogida en tu dirección y llegada directa a tu destino",
       "Vehículos ejecutivos sedán o camioneta para hasta 4 pasajeros",
@@ -230,8 +205,6 @@ const TRASLADOS = [
     etiqueta: "Viajes privados",
     titulo: "Vans y buses para grupos",
     subtitulo: "Excursiones, bodas y traslados corporativos de 12 a 48 puestos",
-    precioTexto: "A medida",
-    precioUsd: null,
     incluye: [
       "Flota verificada con permiso turístico y seguro vigente",
       "Choferes profesionales y rutas personalizadas en todo el país",
@@ -252,7 +225,7 @@ function formatPrecioUsdCorto(usd: number): string {
 
 /**
  * Nuevas verticales en la portada: accesos rápidos a servicios, paquetes turísticos en bus
- * (reales cuando hay publicados; vista previa si aún no hay), posadas verificadas y traslados.
+ * (reales cuando hay publicados; lista de espera si aún no hay), posadas y traslados próximamente.
  */
 export function MasServicios({
   tasa,
@@ -262,16 +235,40 @@ export function MasServicios({
   paquetes?: PaquetePublicoCard[];
 }) {
   const [seleccionado, setSeleccionado] = useState<ServicioPreview | null>(null);
+  const cerrarBtnRef = useRef<HTMLButtonElement | null>(null);
+  const ultimoFocoRef = useRef<HTMLElement | null>(null);
   const hayPaquetesReales = paquetes.length > 0;
+
+  const abrirModal = useCallback((servicio: ServicioPreview) => {
+    ultimoFocoRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setSeleccionado(servicio);
+  }, []);
+
+  const cerrarModal = useCallback(() => {
+    setSeleccionado(null);
+    const destino = ultimoFocoRef.current;
+    ultimoFocoRef.current = null;
+    if (destino && destino.isConnected) {
+      requestAnimationFrame(() => destino.focus());
+    }
+  }, []);
 
   useEffect(() => {
     if (!seleccionado) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    cerrarBtnRef.current?.focus();
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSeleccionado(null);
+      if (e.key === "Escape") cerrarModal();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [seleccionado]);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [seleccionado, cerrarModal]);
 
   return (
     <div className={s.banda}>
@@ -286,7 +283,7 @@ export function MasServicios({
               Soluciones adicionales integradas en una sola plataforma.
             </p>
           </div>
-          <span className={s.exploraDesliza} aria-hidden>
+          <span className={s.exploraDesliza} aria-hidden="true">
             Desliza →
           </span>
         </div>
@@ -338,13 +335,13 @@ export function MasServicios({
               <h2 id="titulo-paquetes" className={s.titulo}>
                 Paquetes Turísticos en Bus
               </h2>
-              {!hayPaquetesReales && <span className={s.badgeNuevo}>Nuevo</span>}
+              {!hayPaquetesReales && <span className="s-chip s-chip--sol">Próximamente</span>}
             </div>
             <p className={s.bajada}>Viajes organizados con agencias autorizadas</p>
           </div>
           <Link href={RUTAS_PASAJERO.paquetes} className={s.accion}>
             Ver todos
-            <ArrowRight weight="bold" aria-hidden />
+            <ArrowRight weight="bold" aria-hidden="true" />
           </Link>
         </div>
 
@@ -369,7 +366,7 @@ export function MasServicios({
                           className={s.fotoImg}
                         />
                       ) : (
-                        <span className={s.fotoFallback} aria-hidden>
+                        <span className={s.fotoFallback} aria-hidden="true">
                           <Compass weight="regular" />
                         </span>
                       )}
@@ -381,11 +378,11 @@ export function MasServicios({
                     <span className={s.cardCuerpo}>
                       <span className={s.cardTitulo}>{p.titulo}</span>
                       <span className={s.cardMetaLinea}>
-                        <MapPin weight="bold" aria-hidden />
+                        <MapPin weight="bold" aria-hidden="true" />
                         <span>{destinoTexto}</span>
                       </span>
                       <span className={s.cardMetaLinea}>
-                        <CalendarBlank weight="bold" aria-hidden />
+                        <CalendarBlank weight="bold" aria-hidden="true" />
                         <span className="s-num">
                           {salida ? (
                             <>
@@ -401,7 +398,7 @@ export function MasServicios({
                       </span>
                       <span className={s.cardPie}>
                         <span className={s.agencia}>
-                          <span className={s.punto} data-color="ok" aria-hidden />
+                          <span className={s.punto} data-color="ok" aria-hidden="true" />
                           <span className={s.agenciaNombre}>{p.agencia.nombre}</span>
                         </span>
                         {bs && <span className={`${s.bs} s-num`}>{bs}</span>}
@@ -415,52 +412,44 @@ export function MasServicios({
         ) : (
           <>
             <ul className={s.carrusel}>
-              {PAQUETES.map((p) => {
-                const bs = formatBsAprox(p.precioUsd, tasa);
-                return (
-                  <li key={p.id} className={s.carruselItem}>
-                    <button
-                      type="button"
-                      className={s.card}
-                      onClick={() =>
-                        setSeleccionado({
-                          categoria: "Paquete Turístico",
-                          titulo: p.titulo,
-                          subtitulo: p.subtitulo,
-                          precioTexto: `Desde $${p.precioUsd}`,
-                          precioUsd: p.precioUsd,
-                          foto: p.foto,
-                          incluye: p.incluye,
-                          detallePie: `Operado por ${p.agencia}`,
-                        })
-                      }
-                    >
-                      <span className={s.fotoWrap}>
-                        <Image
-                          src={p.foto}
-                          alt={p.titulo}
-                          fill
-                          placeholder="blur"
-                          sizes="(min-width: 1060px) 280px, (min-width: 640px) 45vw, 78vw"
-                          className={s.foto}
-                        />
-                        <span className={`${s.pillPrecio} s-num`}>Desde ${p.precioUsd}</span>
+              {PAQUETES_PREVIEW.map((p) => (
+                <li key={p.id} className={s.carruselItem}>
+                  <button
+                    type="button"
+                    className={s.card}
+                    onClick={() =>
+                      abrirModal({
+                        vertical: "paquete",
+                        categoria: "Paquete Turístico",
+                        titulo: p.titulo,
+                        subtitulo: p.subtitulo,
+                        foto: p.foto,
+                        incluye: p.incluye,
+                      })
+                    }
+                  >
+                    <span className={s.fotoWrap}>
+                      <Image
+                        src={p.foto}
+                        alt={p.titulo}
+                        fill
+                        placeholder="blur"
+                        sizes="(min-width: 1060px) 280px, (min-width: 640px) 45vw, 78vw"
+                        className={s.foto}
+                      />
+                      <span className={s.pillProximamente}>Próximamente</span>
+                    </span>
+                    <span className={s.cardCuerpo}>
+                      <span className={s.cardTitulo}>{p.titulo}</span>
+                      <span className={s.cardSub}>{p.subtitulo}</span>
+                      <span className={s.cardPie}>
+                        <span className="s-chip s-chip--sol">Próximamente</span>
+                        <span className={s.cardPista}>Quiero enterarme →</span>
                       </span>
-                      <span className={s.cardCuerpo}>
-                        <span className={s.cardTitulo}>{p.titulo}</span>
-                        <span className={s.cardSub}>{p.subtitulo}</span>
-                        <span className={s.cardPie}>
-                          <span className={s.agencia}>
-                            <span className={s.punto} data-color={p.colorAgencia} aria-hidden />
-                            {p.agencia}
-                          </span>
-                          {bs && <span className={`${s.bs} s-num`}>{bs}</span>}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
+                    </span>
+                  </button>
+                </li>
+              ))}
             </ul>
             <p className={s.notaAgencia}>
               Explora el{" "}
@@ -477,90 +466,86 @@ export function MasServicios({
         )}
       </section>
 
-      {/* 3. Posadas y Estadías verificadas */}
+      {/* 3. Posadas y Estadías */}
       <section id="posadas" className="s-marco" aria-labelledby="titulo-posadas" data-revelar>
         <div className={s.cabecera}>
           <div className={s.cabeceraTexto}>
-            <h2 id="titulo-posadas" className={s.titulo}>
-              Posadas y Estadías verificadas
-            </h2>
-            <p className={s.bajada}>Reserva tu alojamiento junto con tu ruta</p>
+            <div className={s.tituloFila}>
+              <h2 id="titulo-posadas" className={s.titulo}>
+                Posadas y Estadías
+              </h2>
+              <span className="s-chip s-chip--sol">Próximamente</span>
+            </div>
+            <p className={s.bajada}>
+              Muy pronto podrás reservar alojamiento junto con tu ruta.
+            </p>
           </div>
           <button
             type="button"
             className={s.accion}
             onClick={() =>
-              setSeleccionado({
+              abrirModal({
+                vertical: "posada",
                 categoria: "Posadas y Estadías",
-                titulo: "Alojamientos verificados en tus destinos",
-                subtitulo: "Combina tu boleto de bus con posadas aliadas en Mérida, Tucacas, Choroní y más destinos de Venezuela.",
-                precioTexto: "Desde $42 / noche",
-                precioUsd: 42,
+                titulo: "Posadas y Estadías en EnBus",
+                subtitulo:
+                  "Combina tu boleto de bus con posadas aliadas en Mérida, Tucacas, Choroní y más destinos de Venezuela.",
                 foto: posadaFrailesFoto,
                 incluye: [
-                  "Posadas inspeccionadas con reseñas reales de viajeros",
+                  "Posadas inspeccionadas junto a las rutas activas de EnBus",
                   "Check-in coordinado con el horario de llegada de tu bus",
-                  "Sin comisiones ocultas y pago en bolívares a tasa BCV",
+                  "Pago directo en bolívares a tasa BCV sin comisiones ocultas",
                 ],
               })
             }
           >
-            Explorar
-            <ArrowRight weight="bold" aria-hidden />
+            Avísame cuando abra
+            <ArrowRight weight="bold" aria-hidden="true" />
           </button>
         </div>
 
         <ul className={s.carrusel}>
-          {POSADAS.map((pos) => {
-            const bs = formatBsAprox(pos.precioUsd, tasa);
-            return (
-              <li key={pos.id} className={s.carruselItem}>
-                <button
-                  type="button"
-                  className={s.card}
-                  onClick={() =>
-                    setSeleccionado({
-                      categoria: `Posada verificada · ${pos.ubicacion}`,
-                      titulo: pos.titulo,
-                      subtitulo: pos.subtitulo,
-                      precioTexto: `Desde $${pos.precioUsd} / noche`,
-                      precioUsd: pos.precioUsd,
-                      foto: pos.foto,
-                      incluye: pos.incluye,
-                      detallePie: `Calificación ★ ${pos.rating} · ${pos.ubicacion}`,
-                    })
-                  }
-                >
-                  <span className={s.fotoWrap}>
-                    <Image
-                      src={pos.foto}
-                      alt={`${pos.titulo} en ${pos.ubicacion}`}
-                      fill
-                      placeholder="blur"
-                      sizes="(min-width: 1060px) 280px, (min-width: 640px) 45vw, 78vw"
-                      className={s.foto}
-                    />
-                    <span className={s.pillRating}>
-                      <Star weight="fill" aria-hidden />
-                      <span className="s-num">{pos.rating}</span>
-                      <span aria-hidden>·</span>
-                      <span>{pos.ubicacion}</span>
-                    </span>
+          {POSADAS.map((pos) => (
+            <li key={pos.id} className={s.carruselItem}>
+              <button
+                type="button"
+                className={s.card}
+                onClick={() =>
+                  abrirModal({
+                    vertical: "posada",
+                    categoria: `Posadas y Estadías · ${pos.ubicacion}`,
+                    titulo: pos.titulo,
+                    subtitulo: pos.subtitulo,
+                    foto: pos.foto,
+                    incluye: pos.incluye,
+                  })
+                }
+              >
+                <span className={s.fotoWrap}>
+                  <Image
+                    src={pos.foto}
+                    alt={`${pos.titulo} en ${pos.ubicacion}`}
+                    fill
+                    placeholder="blur"
+                    sizes="(min-width: 1060px) 280px, (min-width: 640px) 45vw, 78vw"
+                    className={s.foto}
+                  />
+                  <span className={s.pillUbicacion}>
+                    <MapPin weight="bold" aria-hidden="true" />
+                    <span>{pos.ubicacion} · Próximamente</span>
                   </span>
-                  <span className={s.cardCuerpo}>
-                    <span className={s.cardTitulo}>{pos.titulo}</span>
-                    <span className={s.cardSub}>{pos.subtitulo}</span>
-                    <span className={s.cardPie}>
-                      <span className={`${s.nochePrecio} s-num`}>
-                        Desde ${pos.precioUsd} <small>/ noche</small>
-                      </span>
-                      {bs && <span className={`${s.bs} s-num`}>{bs}</span>}
-                    </span>
+                </span>
+                <span className={s.cardCuerpo}>
+                  <span className={s.cardTitulo}>{pos.titulo}</span>
+                  <span className={s.cardSub}>{pos.subtitulo}</span>
+                  <span className={s.cardPie}>
+                    <span className="s-chip s-chip--sol">Próximamente</span>
+                    <span className={s.cardPista}>Quiero enterarme →</span>
                   </span>
-                </button>
-              </li>
-            );
-          })}
+                </span>
+              </button>
+            </li>
+          ))}
         </ul>
       </section>
 
@@ -568,9 +553,12 @@ export function MasServicios({
       <section id="traslados" className="s-marco" aria-labelledby="titulo-traslados" data-revelar>
         <div className={s.cabecera}>
           <div className={s.cabeceraTexto}>
-            <h2 id="titulo-traslados" className={s.titulo}>
-              Traslados Ejecutivos
-            </h2>
+            <div className={s.tituloFila}>
+              <h2 id="titulo-traslados" className={s.titulo}>
+                Traslados Ejecutivos
+              </h2>
+              <span className="s-chip s-chip--sol">Próximamente</span>
+            </div>
             <p className={s.bajada}>Aeropuerto, puerta a puerta y unidades privadas para grupos</p>
           </div>
         </div>
@@ -582,32 +570,32 @@ export function MasServicios({
                 type="button"
                 className={s.trasladoCard}
                 onClick={() =>
-                  setSeleccionado({
+                  abrirModal({
+                    vertical: "traslado",
                     categoria: `Traslados · ${t.etiqueta}`,
                     titulo: t.titulo,
                     subtitulo: t.subtitulo,
-                    precioTexto: t.precioTexto,
-                    precioUsd: t.precioUsd,
                     incluye: t.incluye,
                   })
                 }
               >
                 <span className={s.trasladoTop}>
                   <span className={s.trasladoTag}>
-                    <CarProfile weight="bold" aria-hidden />
+                    <CarProfile weight="bold" aria-hidden="true" />
                     {t.etiqueta}
                   </span>
-                  <span className={`${s.trasladoPrecio} s-num`}>{t.precioTexto}</span>
+                  <span className="s-chip s-chip--sol">Próximamente</span>
                 </span>
                 <span className={s.trasladoTitulo}>{t.titulo}</span>
                 <span className={s.trasladoSub}>{t.subtitulo}</span>
+                <span className={s.trasladoPie}>Únete a la lista de espera →</span>
               </button>
             </li>
           ))}
         </ul>
       </section>
 
-      {/* Modal de vista previa al hacer clic en una tarjeta */}
+      {/* Modal accesible de lista de espera */}
       {seleccionado && (
         <div
           className={s.overlay}
@@ -618,18 +606,19 @@ export function MasServicios({
           <button
             type="button"
             className={s.overlayFondo}
-            aria-label="Cerrar vista previa"
+            aria-label="Cerrar ventana"
             tabIndex={-1}
-            onClick={() => setSeleccionado(null)}
+            onClick={cerrarModal}
           />
           <div className={s.modal}>
             <button
+              ref={cerrarBtnRef}
               type="button"
               className={s.modalCerrar}
-              aria-label="Cerrar vista previa"
-              onClick={() => setSeleccionado(null)}
+              aria-label="Cerrar ventana"
+              onClick={cerrarModal}
             >
-              <X weight="bold" aria-hidden />
+              <X weight="bold" aria-hidden="true" />
             </button>
             {seleccionado.foto && (
               <div className={s.modalFoto}>
@@ -638,7 +627,7 @@ export function MasServicios({
                   alt={seleccionado.titulo}
                   fill
                   placeholder="blur"
-                  sizes="440px"
+                  sizes="480px"
                   className={s.foto}
                 />
               </div>
@@ -655,28 +644,19 @@ export function MasServicios({
               <ul className={s.modalLista}>
                 {seleccionado.incluye.map((item) => (
                   <li key={item}>
-                    <CheckCircle weight="fill" aria-hidden />
+                    <CheckCircle weight="fill" aria-hidden="true" />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
-              <div className={s.modalPie}>
-                <div className={s.modalPrecio}>
-                  <strong className="s-num">{seleccionado.precioTexto}</strong>
-                  <small className="s-num">
-                    {seleccionado.precioUsd !== null && formatBsAprox(seleccionado.precioUsd, tasa)
-                      ? `${formatBsAprox(seleccionado.precioUsd, tasa)} · BCV`
-                      : seleccionado.detallePie ?? "Disponible muy pronto en EnBus"}
-                  </small>
-                </div>
-                <button
-                  type="button"
-                  className="s-boton s-boton--tinta s-boton--sm"
-                  onClick={() => setSeleccionado(null)}
-                >
-                  Entendido
-                </button>
-              </div>
+              <FormularioDemanda
+                key={`${seleccionado.vertical}-${seleccionado.titulo}`}
+                vertical={seleccionado.vertical}
+                referenciaItem={seleccionado.titulo}
+                titulo="Avísame cuando esté disponible"
+                descripcion="Déjanos tu WhatsApp o correo y te escribimos apenas abramos reservas."
+                compacto
+              />
             </div>
           </div>
         </div>

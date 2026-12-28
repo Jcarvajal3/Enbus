@@ -16,6 +16,7 @@ import {
 } from "@/components/pasajero/compra-paquete/tipos";
 import { codigoEB, humanizeError, MSG, parseDetalleEB } from "@/lib/errores";
 import { mensajeErrorCompra } from "@/lib/pasajero/errores-compra";
+import { estadoVerificacionPago } from "@/lib/pasajero/estados";
 import { RUTAS_PASAJERO, urlReservaPaquete } from "@/lib/pasajero/rutas";
 import { createClient } from "@/lib/supabase/server";
 import { LIMITES_PAQUETE } from "@/lib/types/paquetes";
@@ -267,4 +268,47 @@ export async function liberarReservaPaqueteWeb(
       cuposLiberados: Math.max(0, Math.trunc(numero(d.cupos_liberados, 0))),
     },
   };
+}
+
+export interface EstadoVerificacionReservaPaquete {
+  estado: "PENDIENTE" | "APROBADO" | "RECHAZADO" | "OTRO";
+  motivoRechazo?: string | null;
+}
+
+/** Consulta ligera del estado de verificación de pago de una reserva de paquete propia del pasajero. */
+export async function consultarEstadoReservaPaquete(reservaId: string): Promise<EstadoVerificacionReservaPaquete> {
+  if (!UUID_RE.test(texto(reservaId))) return { estado: "OTRO" };
+  const { supabase, uid } = await haySesion();
+  if (!uid) return { estado: "OTRO" };
+
+  try {
+    const { data, error } = await supabase
+      .from("reservas_paquetes")
+      .select("id, estado, pago:pagos!pago_id ( estado_verificacion, verificado, rechazado_at, motivo_rechazo )")
+      .eq("id", reservaId)
+      .eq("comprador_id", uid)
+      .maybeSingle();
+
+    if (error || !data) return { estado: "OTRO" };
+
+    if (data.estado === "PAGADA" || data.estado === "COMPLETADA") {
+      return { estado: "APROBADO", motivoRechazo: null };
+    }
+    if (data.estado === "CANCELADA" || data.estado === "EXPIRADA") {
+      return { estado: "OTRO", motivoRechazo: null };
+    }
+
+    const pago = Array.isArray(data.pago) ? data.pago[0] : data.pago;
+    const verificacion = estadoVerificacionPago(pago);
+    if (verificacion === "APROBADO") return { estado: "APROBADO", motivoRechazo: null };
+    if (verificacion === "RECHAZADO") {
+      const motivo = esFila(pago) ? texto(pago.motivo_rechazo).trim() || null : null;
+      return { estado: "RECHAZADO", motivoRechazo: motivo };
+    }
+    if (verificacion === "PENDIENTE") return { estado: "PENDIENTE", motivoRechazo: null };
+
+    return { estado: "OTRO", motivoRechazo: null };
+  } catch {
+    return { estado: "OTRO" };
+  }
 }

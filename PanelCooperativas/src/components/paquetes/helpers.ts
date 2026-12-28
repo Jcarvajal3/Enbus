@@ -24,10 +24,55 @@ export function formatDestinoPaquete(
 ): string {
   const ciudadTexto = ciudad ? formatCiudad(ciudad) : "";
   const estadoObj = estado ? estadoVE(estado) : null;
-  const estadoTexto = estadoObj ? estadoObj.nombre : (estado ?? "").trim();
+  const estadoTexto = estadoObj ? estadoObj.nombre : (estado ? formatCiudad(estado) : "");
 
   if (ciudadTexto && estadoTexto) return `${ciudadTexto}, ${estadoTexto}`;
   return ciudadTexto || estadoTexto || "Sin destino";
+}
+
+export interface DestinoPaqueteBase {
+  ciudad: string;
+  estado: string;
+  etiqueta?: string;
+  estadoNombre?: string;
+}
+
+export interface GrupoDestinosPaquete<T extends DestinoPaqueteBase = DestinoPaqueteBase> {
+  estadoNombre: string;
+  destinos: (T & { etiqueta: string; estadoNombre: string })[];
+}
+
+export function etiquetaDestinoPaquete(d: DestinoPaqueteBase): string {
+  return d.etiqueta?.trim() || formatDestinoPaquete(d.ciudad, d.estado);
+}
+
+export function estadoNombreDestinoPaquete(d: Pick<DestinoPaqueteBase, "estado" | "estadoNombre">): string {
+  return d.estadoNombre?.trim() || estadoVE(d.estado)?.nombre || formatCiudad(d.estado) || "Otros destinos";
+}
+
+/** Agrupa destinos por estado en orden geográfico/alfabético en español. */
+export function agruparDestinosPorEstado<T extends DestinoPaqueteBase>(
+  destinos: readonly T[]
+): GrupoDestinosPaquete<T>[] {
+  const mapa = new Map<string, (T & { etiqueta: string; estadoNombre: string })[]>();
+  for (const d of destinos) {
+    const etiqueta = etiquetaDestinoPaquete(d);
+    const estadoNombre = estadoNombreDestinoPaquete(d);
+    const lista = mapa.get(estadoNombre) ?? [];
+    lista.push({ ...d, etiqueta, estadoNombre });
+    mapa.set(estadoNombre, lista);
+  }
+
+  return [...mapa.entries()]
+    .sort(([a], [b]) => {
+      if (a === "Otros destinos") return 1;
+      if (b === "Otros destinos") return -1;
+      return a.localeCompare(b, "es", { sensitivity: "base" });
+    })
+    .map(([estadoNombre, lista]) => ({
+      estadoNombre,
+      destinos: lista.sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, "es", { sensitivity: "base" })),
+    }));
 }
 
 /**
@@ -107,6 +152,7 @@ export function normalizarTextoBusqueda(texto: string): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    .replace(/[-_\s]+/g, " ")
     .trim();
 }
 

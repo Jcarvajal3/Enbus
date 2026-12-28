@@ -17,6 +17,8 @@ export const config = {
     "/crear-cuenta",
     "/recuperar-clave",
     "/restablecer-clave",
+    "/ayuda",
+    "/eliminar-cuenta",
     "/auth/:path*",
   ],
 };

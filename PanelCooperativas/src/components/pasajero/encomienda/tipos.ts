@@ -14,11 +14,20 @@ export interface CiudadConRuta {
   estado: string;
 }
 
-/** Ciudades entre las que alguna cooperativa activa tiene ruta. */
+/** Un corredor origen → destino con cobertura activa de encomiendas. */
+export interface CorredorEnvio {
+  origen: string;
+  destino: string;
+  cooperativas: number;
+}
+
+/** Ciudades entre las que alguna cooperativa activa tiene ruta habilitada para encomiendas. */
 export interface RutasEnvio {
   origenes: CiudadConRuta[];
   /** origen (clave) → destinos con ruta desde ese origen. */
   destinosPorOrigen: Record<string, CiudadConRuta[]>;
+  /** Principales corredores con cobertura activa de encomiendas (ordenados por cantidad de cooperativas). */
+  corredoresActivos?: CorredorEnvio[];
 }
 
 /** Una cooperativa que cubre la ruta, con el costo estimado del envío. */

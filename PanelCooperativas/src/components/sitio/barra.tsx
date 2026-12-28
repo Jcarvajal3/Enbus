@@ -11,6 +11,7 @@ export const SECCIONES = [
   { href: "/paquetes", texto: "Paquetes" },
   { href: "/enviar", texto: "Encomiendas" },
   { href: "/#rastrear", texto: "Rastrear envío" },
+  { href: "/ayuda", texto: "Ayuda" },
 ] as const;
 
 /** Barra fija del sitio: marca, secciones, "Para cooperativas" y la descarga de la app. */

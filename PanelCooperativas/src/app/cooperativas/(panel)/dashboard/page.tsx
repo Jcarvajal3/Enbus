@@ -1,13 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { getUserProfile } from "@/lib/supabase/cached";
 import { obtenerTasaBCV } from "@/lib/tasa-bcv";
-import { esSoloAgencia } from "@/lib/aliados";
+import { esSoloAgencia, tieneModulo } from "@/lib/aliados";
 import { formatFechaVE, hoyVE, rangoDiaVE, sumarDiasVE } from "@/lib/fechas";
 import { resumirIngresos } from "@/lib/types/admin-dashboard";
 import { formatMoney } from "@/lib/dinero";
 import type { ChecklistCooperativa } from "@/components/checklist-puesta-en-marcha";
 import { cargarBandeja } from "./actions";
-import { ResumenVista, type EncomiendaReciente } from "./resumen-vista";
+import { ResumenVista, type EncomiendaReciente, type SlaOperadorResumen } from "./resumen-vista";
 import { ResumenAgencia, type ReservaPaqueteReciente } from "./resumen-agencia";
 
 const TABLA_INEXISTENTE = new Set(["42P01", "PGRST205"]);
@@ -20,6 +20,52 @@ type FilaReservaHoy = {
   id: string;
   cantidad_personas: number | string | null;
 };
+
+type FilaSlaOperadorRpc = {
+  pagos_verificados?: number | string | null;
+  pagos_pendientes?: number | string | null;
+  pagos_rechazados?: number | string | null;
+  minutos_mediana_verificacion?: number | string | null;
+  minutos_promedio_verificacion?: number | string | null;
+  tasa_aprobacion?: number | string | null;
+  calificacion_promedio?: number | string | null;
+  total_calificaciones?: number | string | null;
+  total_opiniones?: number | string | null;
+  opiniones_positivas_pct?: number | string | null;
+  nivel_sla?: string | null;
+};
+
+function aNumeroONull(v: number | string | null | undefined): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function normalizarSla(data: unknown): SlaOperadorResumen | null {
+  const lista = Array.isArray(data) ? data : data && typeof data === "object" ? [data] : [];
+  const fila = lista[0] as FilaSlaOperadorRpc | undefined;
+  if (!fila || typeof fila !== "object") return null;
+
+  const nivelRaw = fila.nivel_sla;
+  const nivel: SlaOperadorResumen["nivel_sla"] =
+    nivelRaw === "OPTIMO" || nivelRaw === "ATENCION" || nivelRaw === "CRITICO" || nivelRaw === "SIN_DATOS"
+      ? nivelRaw
+      : "SIN_DATOS";
+
+  return {
+    pagos_verificados: Number(fila.pagos_verificados ?? 0) || 0,
+    pagos_pendientes: Number(fila.pagos_pendientes ?? 0) || 0,
+    pagos_rechazados: Number(fila.pagos_rechazados ?? 0) || 0,
+    minutos_mediana_verificacion: aNumeroONull(fila.minutos_mediana_verificacion),
+    minutos_promedio_verificacion: aNumeroONull(fila.minutos_promedio_verificacion),
+    tasa_aprobacion: aNumeroONull(fila.tasa_aprobacion),
+    calificacion_promedio: aNumeroONull(fila.calificacion_promedio),
+    total_calificaciones: Number(fila.total_calificaciones ?? 0) || 0,
+    total_opiniones: Number(fila.total_opiniones ?? 0) || 0,
+    opiniones_positivas_pct: aNumeroONull(fila.opiniones_positivas_pct),
+    nivel_sla: nivel,
+  };
+}
 
 type FilaReservaReciente = {
   id: string;
@@ -103,9 +149,22 @@ export default async function DashboardPage() {
     return { data: filas, error: null };
   };
 
+  const cargarSla = async (): Promise<SlaOperadorResumen | null> => {
+    try {
+      const res = await supabase.rpc("fn_sla_operadores", {
+        p_dias: 30,
+        p_cooperativa_id: cooperativaId,
+      });
+      if (res.error) return null;
+      return normalizarSla(res.data);
+    } catch {
+      return null;
+    }
+  };
+
   // ── Resumen exclusivo para agencias de viajes (solo paquetes turísticos) ──
   if (esSoloAgencia(user.cooperativa_modulos)) {
-    const [reservasHoyRes, kpiPagos, paquetesPublicadosRes, recientesRes, checklistRes, bandeja] =
+    const [reservasHoyRes, kpiPagos, paquetesPublicadosRes, recientesRes, checklistRes, bandeja, sla] =
       await Promise.all([
         supabase
           .from("reservas_paquetes")
@@ -135,6 +194,8 @@ export default async function DashboardPage() {
         esAdmin ? supabase.rpc("fn_checklist_cooperativa") : Promise.resolve(null),
 
         cargarBandeja(),
+
+        cargarSla(),
       ]);
 
     const reservasHoyError = reservasHoyRes.error && !esTablaInexistente(reservasHoyRes.error);
@@ -169,11 +230,16 @@ export default async function DashboardPage() {
         paquetesPublicadosCount={paquetesPublicadosCount}
         ingresos={kpiPagos.error ? null : formatMoney({ usd: ingresos.usd, bs: ingresos.bs, tasa: null })}
         kpisConError={Boolean(reservasHoyError || kpiPagos.error || paquetesPublicadosRes.error)}
+        sla={sla}
         reservasRecientes={reservasRecientes}
         recientesError={recientesError}
       />
     );
   }
+
+  const esHibridoPaquetes =
+    tieneModulo(user.cooperativa_modulos, "paquetes_turisticos") &&
+    !esSoloAgencia(user.cooperativa_modulos);
 
   // ── Todas las consultas en paralelo (cooperativas) ──────────────────────
   const [
@@ -181,10 +247,12 @@ export default async function DashboardPage() {
     kpiDespachadas,
     kpiBoletos,
     kpiPagos,
+    kpiPaquetesHoy,
     recentData,
     adminData,
     checklistRes,
     bandeja,
+    sla,
   ] = await Promise.all([
     // KPI 1 — Encomiendas recibidas hoy
     supabase
@@ -219,6 +287,17 @@ export default async function DashboardPage() {
     // PostgREST devuelve como máximo 1000 filas por consulta: se lee por páginas para
     // que un día con más de 1000 pagos no muestre un total recortado sin avisar.
     leerPagosDelDia(),
+
+    // KPI 5 (aliado híbrido con paquetes turísticos) — Reservas de paquetes hoy
+    esHibridoPaquetes
+      ? supabase
+          .from("reservas_paquetes")
+          .select("id", { count: "exact", head: true })
+          .eq("cooperativa_id", cooperativaId)
+          .in("estado", ["PAGADA", "COMPLETADA"])
+          .gte("created_at", hoyInicio)
+          .lte("created_at", hoyFin)
+      : Promise.resolve(null),
 
     // Encomiendas recientes
     cargarRecientes(),
@@ -259,15 +338,27 @@ export default async function DashboardPage() {
 
     // "Requiere tu atención" (#51): conteos de lo pendiente en una sola RPC
     cargarBandeja(),
+
+    // SLA de verificación digital y satisfacción (últimos 30 días)
+    cargarSla(),
   ]);
 
+  const paquetesHoyError = Boolean(
+    kpiPaquetesHoy?.error && !esTablaInexistente(kpiPaquetesHoy.error)
+  );
   if (kpiPagos.error) console.error("[DashboardPage] pagos:", kpiPagos.error);
+  if (paquetesHoyError) console.error("[DashboardPage] reservas paquetes hoy:", kpiPaquetesHoy?.error);
   if (recentData.error) console.error("[DashboardPage] encomiendas recientes:", recentData.error);
   // Sin la migración de la fase 3 la RPC no existe: la tarjeta simplemente no se muestra.
   if (checklistRes?.error) console.error("[DashboardPage] checklist:", checklistRes.error);
   const checklist = (checklistRes && !checklistRes.error ? checklistRes.data : null) as ChecklistCooperativa | null;
 
   const kpi = (r: { count: number | null; error: unknown }) => (r.error ? "—" : String(r.count ?? 0));
+  const reservasPaquetesHoy = !esHibridoPaquetes || !kpiPaquetesHoy
+    ? null
+    : esTablaInexistente(kpiPaquetesHoy.error)
+      ? null
+      : kpi(kpiPaquetesHoy);
   // Σ coalesce(monto_bs, monto × tasa de hoy) en Bs; cada pago a su propia tasa (sin la de hoy como referencia).
   const ingresos = resumirIngresos(kpiPagos.data, tasa?.tasa ?? null);
 
@@ -277,9 +368,13 @@ export default async function DashboardPage() {
       checklist={checklist}
       bandeja={bandeja}
       kpis={{ recibidas: kpi(kpiRecibidas), despachadas: kpi(kpiDespachadas), boletos: kpi(kpiBoletos) }}
+      reservasPaquetesHoy={reservasPaquetesHoy}
       ingresos={kpiPagos.error ? null : formatMoney({ usd: ingresos.usd, bs: ingresos.bs, tasa: null })}
       // Un KPI que falla muestra "—" y un solo aviso encima de la fila (PU-14), nunca un 0 engañoso.
-      kpisConError={[kpiRecibidas, kpiDespachadas, kpiBoletos, kpiPagos].some((r) => r.error)}
+      kpisConError={
+        [kpiRecibidas, kpiDespachadas, kpiBoletos, kpiPagos].some((r) => r.error) || paquetesHoyError
+      }
+      sla={sla}
       chartData={adminData ?? []}
       encomiendasRecientes={(recentData.data ?? []) as unknown as EncomiendaReciente[]}
       recientesError={Boolean(recentData.error)}

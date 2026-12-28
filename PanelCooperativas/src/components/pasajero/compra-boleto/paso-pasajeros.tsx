@@ -6,14 +6,22 @@
 // compra ya dejó el suyo). "Soy yo" rellena con el perfil y las sugerencias traen a quienes ya viajaron
 // contigo. El botón de la barra envía el <form>; con errores el foco va al primer campo con error.
 
-import { useEffect, type FormEvent, type ReactNode } from "react";
-import { ClockCounterClockwiseIcon, UserCircleIcon } from "@phosphor-icons/react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { ClockCounterClockwiseIcon, StarIcon, UserCircleIcon } from "@phosphor-icons/react";
 import { AvisoError } from "@/components/aviso-error";
 import { Campo, CedulaField } from "@/components/campos";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import { PASAJERO_VACIO, erroresPasajero, type DatosPasajero } from "@/components/boletos/venta/tipos";
+import {
+  guardarPasajeroFrecuenteAction,
+  listarPasajerosFrecuentesAction,
+} from "@/app/(sitio)/cuenta/configuracion/acciones-frecuentes";
+import { avisarError, avisarExito } from "@/lib/avisos";
+import type { PasajeroFrecuente } from "@/lib/pasajero/frecuentes";
 import { cn } from "@/lib/utils";
-import { formatCedula, LETRAS_PASAJERO } from "@/lib/ve";
+import { formatCedula, LETRAS_PASAJERO, normalizarCedula } from "@/lib/ve";
 import type { SugerenciaPasajero } from "./tipos";
 import s from "./compra.module.css";
 
@@ -52,6 +60,107 @@ export function PasoPasajeros({
   onEnviar: () => void;
   bloqueado: boolean;
 }) {
+  const [frecuentes, setFrecuentes] = useState<PasajeroFrecuente[]>([]);
+  const [autenticadoFrecuentes, setAutenticadoFrecuentes] = useState(Boolean(yo));
+  const [guardandoAsiento, setGuardandoAsiento] = useState<string | null>(null);
+
+  // Carga los pasajeros frecuentes guardados una sola vez al montar (devuelve [] sin sesión).
+  useEffect(() => {
+    let cancelado = false;
+    void listarPasajerosFrecuentesAction()
+      .then((res) => {
+        if (cancelado || !res.ok) return;
+        setFrecuentes(res.items);
+        setAutenticadoFrecuentes(res.autenticado);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
+  const cedulasFrecuentes = useMemo(() => {
+    const set = new Set<string>();
+    for (const f of frecuentes) {
+      const n = normalizarCedula(f.cedula);
+      if (n) set.add(n);
+    }
+    return set;
+  }, [frecuentes]);
+
+  // Fusiona frecuentes primero y luego sugerencias históricas, sin duplicar por cédula normalizada.
+  const chipsSugeridos = useMemo(() => {
+    const vistos = new Set<string>();
+    const lista: Array<{
+      key: string;
+      nombre: string;
+      cedula: string;
+      telefono: string | null;
+      etiqueta: string | null;
+      esFrecuente: boolean;
+      cedulaNorm: string;
+    }> = [];
+
+    for (const f of frecuentes) {
+      const norm = normalizarCedula(f.cedula);
+      if (!norm || vistos.has(norm)) continue;
+      vistos.add(norm);
+      lista.push({
+        key: `frec-${f.id}`,
+        nombre: f.nombre,
+        cedula: f.cedula,
+        telefono: f.telefono,
+        etiqueta: f.etiqueta,
+        esFrecuente: true,
+        cedulaNorm: norm,
+      });
+    }
+
+    for (const g of sugerencias) {
+      const norm = normalizarCedula(g.cedula);
+      if (!norm || vistos.has(norm)) continue;
+      vistos.add(norm);
+      lista.push({
+        key: `hist-${norm}`,
+        nombre: g.nombre,
+        cedula: g.cedula,
+        telefono: g.telefono,
+        etiqueta: null,
+        esFrecuente: false,
+        cedulaNorm: norm,
+      });
+    }
+
+    return lista;
+  }, [frecuentes, sugerencias]);
+
+  const guardarComoFrecuente = async (asiento: string, datos: DatosPasajero) => {
+    if (guardandoAsiento || bloqueado) return;
+    setGuardandoAsiento(asiento);
+    try {
+      const res = await guardarPasajeroFrecuenteAction({
+        nombre: datos.nombre,
+        cedula: datos.cedula,
+        telefono: datos.telefono.trim() || null,
+      });
+      if (!res.ok) {
+        avisarError(res.error);
+        return;
+      }
+      const guardado = res.item;
+      const norm = normalizarCedula(guardado.cedula);
+      setFrecuentes((prev) => [
+        guardado,
+        ...prev.filter((x) => x.id !== guardado.id && (!norm || normalizarCedula(x.cedula) !== norm)),
+      ]);
+      avisarExito("Guardado en tus pasajeros frecuentes.");
+    } catch {
+      avisarError("No pudimos guardar el pasajero frecuente. Intenta de nuevo.");
+    } finally {
+      setGuardandoAsiento(null);
+    }
+  };
+
   const alEnviar = (e: FormEvent) => {
     e.preventDefault();
     if (!bloqueado) onEnviar();
@@ -72,6 +181,8 @@ export function PasoPasajeros({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focoToken]);
 
+  const yoNorm = yo ? normalizarCedula(yo.cedula) : null;
+
   return (
     <form id={ID_FORM_PASAJEROS} onSubmit={alEnviar} noValidate className="flex flex-col gap-4">
       {error && <AvisoError>{error}</AvisoError>}
@@ -81,11 +192,24 @@ export function PasoPasajeros({
         const errores = erroresPasajero(p);
         const mostrar = intento ? errores : { nombre: null, cedula: null, telefono: null };
         const conError = Boolean(mostrar.nombre || mostrar.cedula || mostrar.telefono) || marcados.includes(asiento);
-        const esYo = Boolean(yo && p.cedula && p.cedula === yo.cedula);
-        // Sugerencias que no están ya puestas en otro asiento.
-        const usadas = new Set(asientos.map((a) => pasajeros[a]?.cedula).filter(Boolean));
-        const disponibles = sugerencias.filter((g) => !usadas.has(g.cedula) || g.cedula === p.cedula);
-        const yoUsado = yo ? asientos.some((a) => a !== asiento && pasajeros[a]?.cedula === yo.cedula) : false;
+        const pCedulaNorm = normalizarCedula(p.cedula);
+        const esYo = Boolean(yoNorm && pCedulaNorm && pCedulaNorm === yoNorm);
+        // Cédulas ya puestas en otros asientos.
+        const usadasPorOtro = new Set(
+          asientos
+            .filter((a) => a !== asiento)
+            .map((a) => normalizarCedula(pasajeros[a]?.cedula))
+            .filter((c): c is string => Boolean(c))
+        );
+        const disponibles = chipsSugeridos.filter((g) => !usadasPorOtro.has(g.cedulaNorm));
+        const yoUsado = Boolean(yoNorm && usadasPorOtro.has(yoNorm));
+        const puedeGuardar =
+          autenticadoFrecuentes &&
+          !esYo &&
+          p.nombre.trim().length >= 3 &&
+          pCedulaNorm !== null &&
+          !cedulasFrecuentes.has(pCedulaNorm);
+        const guardandoEste = guardandoAsiento === asiento;
         const ultimo = i === asientos.length - 1;
         return (
           <TarjetaPasajero key={asiento} asiento={asiento} nombre={p.nombre} conError={conError} bloqueado={bloqueado}>
@@ -103,20 +227,40 @@ export function PasoPasajeros({
                     Soy yo
                   </button>
                 )}
-                {disponibles.map((g) => (
-                  <button
-                    key={g.cedula}
-                    type="button"
-                    className={s.chip}
-                    onClick={() => onRellenar(asiento, { nombre: g.nombre, cedula: g.cedula, telefono: g.telefono ?? "" })}
-                  >
-                    <ClockCounterClockwiseIcon aria-hidden weight="bold" />
-                    <span>
-                      {g.nombre} <span className="sr-only">, cédula </span>
-                      <span aria-hidden>·</span> {formatCedula(g.cedula)}
-                    </span>
-                  </button>
-                ))}
+                {disponibles.map((g) => {
+                  const elegido = pCedulaNorm !== null && pCedulaNorm === g.cedulaNorm;
+                  const etiquetaChip = g.etiqueta ? `${g.etiqueta} · ${g.nombre}` : g.nombre;
+                  return (
+                    <button
+                      key={g.key}
+                      type="button"
+                      className={s.chip}
+                      aria-pressed={elegido}
+                      onClick={() =>
+                        onRellenar(
+                          asiento,
+                          elegido ? PASAJERO_VACIO : { nombre: g.nombre, cedula: g.cedula, telefono: g.telefono ?? "" }
+                        )
+                      }
+                    >
+                      {g.esFrecuente ? (
+                        <StarIcon aria-hidden weight="fill" />
+                      ) : (
+                        <ClockCounterClockwiseIcon aria-hidden weight="bold" />
+                      )}
+                      <span>
+                        {etiquetaChip}
+                        {!g.esFrecuente && (
+                          <>
+                            <span className="sr-only">, cédula </span>
+                            <span aria-hidden> · </span>
+                            {formatCedula(g.cedula)}
+                          </>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -143,6 +287,22 @@ export function PasoPasajeros({
               enterKeyHint={ultimo ? "done" : "next"}
               disabled={bloqueado}
             />
+
+            {puedeGuardar && (
+              <div className="flex justify-start">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={bloqueado || guardandoAsiento !== null}
+                  aria-busy={guardandoEste || undefined}
+                  onClick={() => void guardarComoFrecuente(asiento, p)}
+                >
+                  {guardandoEste ? <Spinner size="sm" aria-hidden /> : <StarIcon aria-hidden weight="bold" />}
+                  {guardandoEste ? "Guardando…" : "Guardar como frecuente"}
+                </Button>
+              </div>
+            )}
           </TarjetaPasajero>
         );
       })}

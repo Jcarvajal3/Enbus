@@ -37,10 +37,15 @@ export default async function EnviarPage({ searchParams }: { searchParams: Promi
   const origenIn = normalizarCiudad(primero(params.origen)?.slice(0, 60));
   const destinoIn = normalizarCiudad(primero(params.destino)?.slice(0, 60));
   const ruta = origenIn && destinoIn ? buscarRuta(rutas, origenIn, destinoIn) : null;
-  const origen = ruta?.origen.ciudad ?? "";
-  const destino = ruta?.destino.ciudad ?? "";
+  // Si la persona aterriza directo en /enviar?origen=merida&destino=valencia (ruta sin cobertura),
+  // conservamos su intención para mostrarle alternativas y lista de espera en lugar de borrar los campos.
+  const rutaNoCubierta = Boolean(!ruta && origenIn && destinoIn && origenIn !== destinoIn);
+  const origenSoloValido =
+    !ruta && !rutaNoCubierta && origenIn && rutas.origenes.some((c) => c.ciudad === origenIn) ? origenIn : "";
+  const origen = ruta?.origen.ciudad ?? (rutaNoCubierta ? origenIn : origenSoloValido);
+  const destino = ruta?.destino.ciudad ?? (rutaNoCubierta ? destinoIn : "");
   const peso = pesoDe(primero(params.peso));
-  const coop = (primero(params.coop) ?? "").slice(0, 40);
+  const coop = ruta ? (primero(params.coop) ?? "").slice(0, 40) : "";
 
   // Enlace con un nombre de paso anterior: se lleva al nombre actual conservando la selección.
   if (pasoViejo) {
@@ -70,7 +75,10 @@ export default async function EnviarPage({ searchParams }: { searchParams: Promi
 
   // Cotización inicial (también al recargar o al volver de iniciar sesión): sin límite por IP y con caché.
   // Siempre con 1 kg de referencia ("Desde"): el peso se escribe después, en los detalles.
-  const cotizacion = ruta ? await cotizarEnvioInicial(origen, destino, null) : null;
+  let cotizacion = ruta || rutaNoCubierta ? await cotizarEnvioInicial(origen, destino, null) : null;
+  if (rutaNoCubierta && (!cotizacion || cotizacion.tipo === "error" || cotizacion.tipo === "no_disponible")) {
+    cotizacion = { tipo: "sin_opciones" };
+  }
 
   return (
     <FlujoEnviar

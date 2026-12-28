@@ -26,6 +26,8 @@ export const RUTAS_LEGALES = {
 export const RUTAS_SITIO = {
   /** Página para cooperativas (B2B). El resto de /cooperativas/* es el panel. */
   cooperativas: "/cooperativas",
+  /** Centro de ayuda y soporte web. */
+  ayuda: "/ayuda",
 } as const;
 
 /** Rutas del panel que se anuncian en el sitio. */
@@ -57,6 +59,32 @@ export function soporteWhatsApp(mensaje?: string): string | null {
   if (!numero) return null;
   const texto = mensaje?.trim();
   return texto ? `https://wa.me/${numero}?text=${encodeURIComponent(texto)}` : `https://wa.me/${numero}`;
+}
+
+/**
+ * Enlace de soporte contextual: usa WhatsApp si está configurado en el entorno;
+ * si no, dirige al centro de ayuda web (`/ayuda`) conservando contexto y código.
+ */
+export function soporteContextualHref(opts?: {
+  mensaje?: string;
+  contexto?: string;
+  codigo?: string;
+}): { href: string; tipo: "whatsapp" | "ayuda"; externo: boolean } {
+  const wa = soporteWhatsApp(opts?.mensaje);
+  if (wa) {
+    return { href: wa, tipo: "whatsapp", externo: true };
+  }
+  const params = new URLSearchParams();
+  const contexto = opts?.contexto?.trim();
+  const codigo = opts?.codigo?.trim();
+  if (contexto) params.set("contexto", contexto);
+  if (codigo) params.set("codigo", codigo);
+  const query = params.toString();
+  return {
+    href: query ? `${RUTAS_SITIO.ayuda}?${query}` : RUTAS_SITIO.ayuda,
+    tipo: "ayuda",
+    externo: false,
+  };
 }
 
 function urlTienda(valor: string | undefined): string | null {
