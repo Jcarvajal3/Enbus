@@ -7,13 +7,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeftIcon, EyeIcon } from "@phosphor-icons/react";
 import { BarraFlujo, FlujoPagina, usePasoEnUrl, useSalidaProtegida, type AccionBarraFlujo } from "@/components/flujo";
+import { formatDestinoPaquete } from "@/components/paquetes/helpers";
 import { CuentaRegresiva } from "@/components/pasajero/compra-boleto/cuenta-regresiva";
 import { totalEnVivo, totalParaBarra } from "@/components/pasajero/compra-boleto/resumen-viaje";
 import { ArmazonFlujoSitio } from "@/components/pasajero/flujo-sitio";
 import { PopupOpinion } from "@/components/pasajero/opinion/popup-opinion";
 import { ID_FORM_PAGO_PASAJERO, PagoPasajero, type EstadoBarraPago } from "@/components/pasajero/pago";
+import { buttonVariants } from "@/components/ui/button";
 import {
   checkoutPaqueteWeb,
   liberarReservaPaqueteWeb,
@@ -22,6 +26,7 @@ import {
 import type { TasaRef } from "@/lib/dinero";
 import { humanizeError } from "@/lib/errores";
 import { formatFechaCalendario, hoyVE } from "@/lib/fechas";
+import type { PasajeroFrecuente } from "@/lib/pasajero/frecuentes";
 import type { SalidaPublicaParaCompra } from "@/lib/pasajero/paquetes";
 import type { DatosPagoPasajero } from "@/lib/pasajero/pagos-comun";
 import {
@@ -32,6 +37,7 @@ import {
   urlReservaPaquete,
 } from "@/lib/pasajero/rutas";
 import { LIMITES_PAQUETE } from "@/lib/types/paquetes";
+import { normalizarCedula } from "@/lib/ve";
 import { PasoListoPaquete } from "./paso-listo";
 import {
   ID_FORM_VIAJEROS_PAQUETE,
@@ -72,24 +78,35 @@ function ajustarAcompanantes(prev: AcompananteEntrada[], cantidadPersonas: numbe
   return [...prev, ...extra];
 }
 
+export interface ModoVistaPreviaPaquete {
+  correo: string | null;
+  destinoPanel: string;
+}
+
 export function CompraPaquete({
   info,
   personasIniciales,
   tasa,
   comprador,
+  frecuentes = [],
+  modoVistaPrevia = null,
 }: {
   info: SalidaPublicaParaCompra;
   personasIniciales: number;
   tasa: TasaRef | null;
   comprador: CompradorPaquete;
+  frecuentes?: PasajeroFrecuente[];
+  modoVistaPrevia?: ModoVistaPreviaPaquete | null;
 }) {
   const router = useRouter();
+  const esVistaPrevia = modoVistaPrevia !== null;
   const maxPersonas = Math.max(
     1,
     Math.min(info.salida.cupos_disponibles, LIMITES_PAQUETE.MAX_PERSONAS_RESERVA)
   );
 
   // ── Estado del flujo ───────────────────────────────────────────────────────
+  const [frecuentesLista, setFrecuentesLista] = useState<PasajeroFrecuente[]>(frecuentes);
   const [personas, setPersonas] = useState<number>(() =>
     Math.min(Math.max(1, personasIniciales), maxPersonas)
   );
@@ -224,10 +241,19 @@ export function CompraPaquete({
     );
   };
 
+  const agregarFrecuente = useCallback((nuevo: PasajeroFrecuente) => {
+    const norm = normalizarCedula(nuevo.cedula);
+    setFrecuentesLista((prev) => [
+      nuevo,
+      ...prev.filter((x) => x.id !== nuevo.id && (!norm || normalizarCedula(x.cedula) !== norm)),
+    ]);
+  }, []);
+
   // ── Paso 1 → Paso 2: Reservar cupos ────────────────────────────────────────
   const realizarReserva = useCallback(
     () =>
       ejecutar(async () => {
+        if (esVistaPrevia) return;
         setErrorViajeros(null);
         try {
           const r = await reservarPaqueteWeb({
@@ -260,6 +286,7 @@ export function CompraPaquete({
       acompanantes,
       actualizarOffset,
       ejecutar,
+      esVistaPrevia,
       info.salida.id,
       irAPaso,
       manejarErrorComun,
@@ -270,7 +297,7 @@ export function CompraPaquete({
   );
 
   const enviarViajeros = () => {
-    if (enCursoRef.current) return;
+    if (enCursoRef.current || esVistaPrevia) return;
     setIntentadoViajeros(true);
     setErrorViajeros(null);
 
@@ -378,7 +405,8 @@ export function CompraPaquete({
   const totalBs = reserva ? reserva.totalBs : null;
   const total = totalEnVivo(totalUsd, totalBs, tasaActiva);
   const personasResumen = reserva ? reserva.cantidadPersonas : personas;
-  const resumenBarra = `${personasResumen} ${personasResumen === 1 ? "persona" : "personas"} · ${info.paquete.ciudad_destino}`;
+  const destinoTexto = formatDestinoPaquete(info.paquete.ciudad_destino, info.paquete.estado_destino);
+  const resumenBarra = `${personasResumen} ${personasResumen === 1 ? "persona" : "personas"} · ${destinoTexto}`;
   const totalBarra = totalParaBarra(total);
 
   let principal: AccionBarraFlujo;
@@ -394,15 +422,26 @@ export function CompraPaquete({
       onClick: () => router.push(RUTAS_PASAJERO.paquetes),
     };
   } else if (paso === "viajeros") {
-    principal = {
-      etiqueta: "Continuar al pago",
-      flecha: true,
-      etiquetaCargando: "Apartando cupos…",
-      type: "submit",
-      form: ID_FORM_VIAJEROS_PAQUETE,
-      deshabilitado: pidiendoPerfil,
-      cargando: enCurso,
-    };
+    if (modoVistaPrevia) {
+      principal = {
+        etiqueta: "Vista previa (solo lectura)",
+        deshabilitado: true,
+      };
+      secundaria = {
+        etiqueta: "Volver al panel",
+        onClick: () => router.push(modoVistaPrevia.destinoPanel),
+      };
+    } else {
+      principal = {
+        etiqueta: "Continuar al pago",
+        flecha: true,
+        etiquetaCargando: "Apartando cupos…",
+        type: "submit",
+        form: ID_FORM_VIAJEROS_PAQUETE,
+        deshabilitado: pidiendoPerfil,
+        cargando: enCurso,
+      };
+    }
   } else if (barraPago.modo === "reportar") {
     principal = {
       etiqueta: barraPago.etiqueta,
@@ -457,6 +496,39 @@ export function CompraPaquete({
           />
         }
       >
+        {modoVistaPrevia && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col gap-3 rounded-xl border border-warning/40 bg-warning-light px-4 py-3.5 text-warning-deep sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-2.5">
+              <EyeIcon aria-hidden weight="bold" className="mt-0.5 size-5 shrink-0 text-warning-text" />
+              <div className="min-w-0 text-[14px] leading-snug">
+                <p className="font-semibold">
+                  Modo vista previa · Estás viendo la experiencia del pasajero con tu cuenta de panel
+                </p>
+                <p className="mt-0.5 text-[13px] opacity-90">
+                  {modoVistaPrevia.correo
+                    ? `Sesión actual: ${modoVistaPrevia.correo}. Las reservas están deshabilitadas en vista previa.`
+                    : "Las reservas están deshabilitadas en vista previa."}
+                </p>
+              </div>
+            </div>
+            <Link
+              href={modoVistaPrevia.destinoPanel}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className: "shrink-0 bg-card text-foreground",
+              })}
+            >
+              <ArrowLeftIcon aria-hidden weight="bold" />
+              Volver al panel
+            </Link>
+          </div>
+        )}
+
         {reserva && paso === "pago" && reserva.reservaExpiraAt && (
           <CuentaRegresiva
             expiraAt={reserva.reservaExpiraAt}
@@ -479,12 +551,15 @@ export function CompraPaquete({
             onCambiarNotas={setNotas}
             intentado={intentadoViajeros}
             errorGeneral={errorViajeros}
-            bloqueado={enCurso}
-            pidiendoPerfil={pidiendoPerfil && !perfilOk}
+            bloqueado={enCurso || esVistaPrevia}
+            pidiendoPerfil={pidiendoPerfil && !perfilOk && !esVistaPrevia}
             cedulaInicial={comprador.cedula}
             telefonoInicial={comprador.telefono}
             onPerfilListo={alCompletarPerfil}
             onSubmit={enviarViajeros}
+            frecuentes={frecuentesLista}
+            onFrecuenteGuardado={agregarFrecuente}
+            deshabilitarGuardarFrecuente={esVistaPrevia}
           />
         )}
 

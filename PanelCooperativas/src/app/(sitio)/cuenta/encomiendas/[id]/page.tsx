@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, MapPin, Storefront } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, Check, Headset, MapPin, Storefront } from "@phosphor-icons/react/dist/ssr";
 import { CancelarEnvio, PagarEnvio } from "@/components/pasajero/cuenta/acciones-envio";
 import { CodigoQr } from "@/components/pasajero/cuenta/codigo-qr";
 import { CopiarTexto } from "@/components/pasajero/cuenta/copiar-texto";
@@ -26,6 +26,7 @@ import { encomiendaEsActiva, estadoEncomienda, puedePagarEncomienda } from "@/li
 import { leerMetodosPago, leerTasaVigente } from "@/lib/pasajero/pagos";
 import { RUTAS_PASAJERO, urlEncomienda } from "@/lib/pasajero/rutas";
 import { exigirPasajero } from "@/lib/pasajero/sesion";
+import { soporteContextualHref } from "@/lib/sitio/urls";
 import { createClient } from "@/lib/supabase/server";
 import { formatTelefono } from "@/lib/ve";
 
@@ -123,6 +124,14 @@ export default async function DetalleEncomiendaPage({ params }: { params: Promis
   const peso = Number(enc.peso_kg) > 0 ? `${formatNumeroVE(Number(enc.peso_kg), 1)} kg` : "Por pesar";
   const costoTxt = costo > 0 ? formatMoney({ usd: costo, tasa }) : null;
   const tracking = enc.tracking_id;
+  // Nunca incluir pin_retiro en enlaces o mensajes de soporte.
+  const soporte = soporteContextualHref({
+    contexto: "encomienda",
+    codigo: tracking ?? undefined,
+    mensaje: tracking
+      ? `Hola, necesito ayuda con mi encomienda ${tracking}.`
+      : "Hola, necesito ayuda con mi encomienda.",
+  });
 
   return (
     <div className={estilos.pagina}>
@@ -140,14 +149,32 @@ export default async function DetalleEncomiendaPage({ params }: { params: Promis
           {cobro.estado !== "NO_APLICA" && (esRemitente || pagaDestino) && <EstadoChip estado={cobro} />}
           <span>{estado.descripcion}</span>
         </div>
-        {tracking && (
-          <div className={detalle.meta}>
-            <CopiarTexto texto={tracking} etiqueta="el código de seguimiento" />
-            <Link href="/#rastrear" className="s-enlace">
-              Rastreo público
+        <div className={detalle.meta}>
+          {tracking && (
+            <>
+              <CopiarTexto texto={tracking} etiqueta="el código de seguimiento" />
+              <Link href="/#rastrear" className="s-enlace">
+                Rastreo público
+              </Link>
+            </>
+          )}
+          {soporte.externo ? (
+            <a
+              href={soporte.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="s-enlace inline-flex items-center gap-1.5"
+            >
+              <Headset aria-hidden className="size-4" />
+              ¿Necesitas ayuda con este envío?
+            </a>
+          ) : (
+            <Link href={soporte.href} className="s-enlace inline-flex items-center gap-1.5">
+              <Headset aria-hidden className="size-4" />
+              ¿Necesitas ayuda con este envío?
             </Link>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
       <div className={detalle.columnas}>

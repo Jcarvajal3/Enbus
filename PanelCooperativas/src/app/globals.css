@@ -105,14 +105,15 @@
 }
 
 /* Barra de pestañas móvil: alto que ocupa desde el borde inferior (barra 68 px + margen 12 px +
-   zona segura). Vale 0 en ≥ md y donde no hay barra (login…). La barra marca <html data-pestanas>.
-   Úsala para colocar algo encima de la barra: bottom: calc(var(--alto-pestanas) + 0.75rem). */
+   holgura + zona segura). Se fija directamente en < 768 px (y en `html[data-pestanas]`) para que
+   `SidebarInset` tenga el espacio exacto desde el primer pintado SSR, sin saltos de hidratación. */
 :root {
   --alto-pestanas: 0px;
 }
-@media (max-width: 767.98px) {
+@media (max-width: 767px) {
+  :root,
   html[data-pestanas] {
-    --alto-pestanas: calc(5rem + env(safe-area-inset-bottom, 0px));
+    --alto-pestanas: calc(5.25rem + env(safe-area-inset-bottom, 0px));
   }
 }
 

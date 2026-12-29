@@ -16,7 +16,7 @@ import estilos from "./auth.module.css";
  * motivo la lleva por el rol) o cerrar la sesión (solo en este navegador) para entrar con
  * una cuenta de pasajero. No redirige sola.
  */
-export function AvisoCuentaPanel({ correo }: { correo: string | null }) {
+export function AvisoCuentaPanel({ correo, next }: { correo: string | null; next?: string | null }) {
   const router = useRouter();
   const [saliendo, setSaliendo] = useState(false);
 
@@ -27,8 +27,9 @@ export function AvisoCuentaPanel({ correo }: { correo: string | null }) {
     try {
       await createClient().auth.signOut({ scope: "local" });
     } finally {
-      // Con la sesión cerrada, /ingresar vuelve a mostrar el formulario.
-      router.replace("/ingresar");
+      // Con la sesión cerrada, /ingresar vuelve a mostrar el formulario conservando el destino.
+      const destino = next ? `/ingresar?next=${encodeURIComponent(next)}` : "/ingresar";
+      router.replace(destino);
       router.refresh();
     }
   };

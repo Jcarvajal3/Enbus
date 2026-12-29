@@ -56,7 +56,7 @@ export function BotonesTienda({
         <p className="s-tiendas__nota">
           {android || ios
             ? "Pronto también en la otra tienda."
-            : "La app llega muy pronto. Mientras tanto, puedes rastrear tus envíos aquí mismo."}
+            : "La app llega muy pronto. Mientras tanto, compra pasajes, reserva paquetes y rastrea envíos aquí mismo."}
         </p>
       )}
     </div>

@@ -3,8 +3,17 @@
 // ─── Botones y diálogos del detalle de una reserva de paquete ────────────────
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CreditCard, Printer, XCircle } from "@phosphor-icons/react";
+import {
+  CreditCard,
+  DownloadSimple,
+  FilePdf,
+  Headset,
+  Printer,
+  ShareNetwork,
+  XCircle,
+} from "@phosphor-icons/react";
 import { AvisoError } from "@/components/aviso-error";
 import { PagoPasajero } from "@/components/pasajero/pago";
 import { Button } from "@/components/ui/button";
@@ -25,7 +34,14 @@ import {
 import { avisarError, avisarExito, avisarInfo } from "@/lib/avisos";
 import { formatBs, formatUsd, usdABs } from "@/lib/dinero";
 import type { MetodoPagoPasajero } from "@/lib/pasajero/pagos-comun";
+import { soporteContextualHref } from "@/lib/sitio/urls";
 import { LIMITES_PAQUETE } from "@/lib/types/paquetes";
+import {
+  compartirPaseWhatsApp,
+  descargarPasePdf,
+  descargarPasePng,
+  type DatosPaseOffline,
+} from "./exportar-pase";
 import { useReportePago, type TasaPago } from "./usar-pago";
 import estilos from "./detalle.module.css";
 
@@ -34,6 +50,7 @@ const FACTOR_REEMBOLSO = LIMITES_PAQUETE.PORCENTAJE_REEMBOLSO_PASAJERO / 100;
 
 export interface PropsAccionesPaquete {
   reservaId: string;
+  codigo: string;
   tituloPaquete: string;
   cantidadPersonas: number;
   pagada: boolean;
@@ -43,41 +60,121 @@ export interface PropsAccionesPaquete {
   totalUsd: number;
   tasa: TasaPago | null;
   pago: { metodos: MetodoPagoPasajero[]; totalUsd: number } | null;
+  paseOffline?: DatosPaseOffline | null;
   className?: string;
 }
 
 export function AccionesPaquete(props: PropsAccionesPaquete) {
-  const { reservaId, pagada, puedePagar, puedeCancelar, notaCancelar, className } = props;
+  const { reservaId, codigo, pagada, puedePagar, puedeCancelar, notaCancelar, paseOffline, className } = props;
   const [pagando, setPagando] = useState(false);
   const [cancelando, setCancelando] = useState(false);
+  const [exportando, setExportando] = useState<"png" | "pdf" | null>(null);
 
-  const hayBotones = (puedePagar && !!props.pago) || pagada || puedeCancelar;
-  if (!hayBotones && !notaCancelar) return null;
+  const soporte = soporteContextualHref({
+    contexto: "paquete",
+    codigo,
+    mensaje: `Hola, necesito ayuda con mi reserva de paquete ${codigo}.`,
+  });
+
+  const guardarPng = async () => {
+    if (!paseOffline || exportando) return;
+    setExportando("png");
+    try {
+      await descargarPasePng(paseOffline);
+      avisarExito("Guardamos tu voucher con QR como imagen PNG.");
+    } catch (err) {
+      avisarError(err instanceof Error ? err.message : "No pudimos generar la imagen del voucher.");
+    } finally {
+      setExportando(null);
+    }
+  };
+
+  const guardarPdf = async () => {
+    if (!paseOffline || exportando) return;
+    setExportando("pdf");
+    try {
+      await descargarPasePdf(paseOffline);
+      avisarExito("Descargamos tu voucher en formato PDF.");
+    } catch (err) {
+      avisarError(err instanceof Error ? err.message : "No pudimos generar el PDF del voucher.");
+    } finally {
+      setExportando(null);
+    }
+  };
+
+  const compartir = async () => {
+    if (!paseOffline) return;
+    try {
+      await compartirPaseWhatsApp(paseOffline);
+    } catch {
+      avisarError("No pudimos abrir las opciones para compartir.");
+    }
+  };
+
+  const claseAyuda =
+    "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[var(--s-muted)] no-underline transition-colors hover:bg-[var(--s-canvas-2)] hover:text-[var(--s-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--s-cielo-deep)]";
 
   return (
     <>
-      {hayBotones && (
-        <div className={className ?? estilos.acciones} data-no-imprimir>
-          {puedePagar && props.pago && (
-            <Button size="default" onClick={() => setPagando(true)}>
-              <CreditCard aria-hidden weight="fill" />
-              Reportar pago
+      <div className={className ?? estilos.acciones} data-no-imprimir>
+        {puedePagar && props.pago && (
+          <Button size="default" onClick={() => setPagando(true)}>
+            <CreditCard aria-hidden weight="fill" />
+            Reportar pago
+          </Button>
+        )}
+        {pagada && paseOffline && (
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={guardarPng}
+              disabled={exportando !== null}
+              aria-busy={exportando === "png" || undefined}
+            >
+              {exportando === "png" ? <Spinner size="sm" aria-hidden /> : <DownloadSimple aria-hidden />}
+              Guardar voucher (PNG)
             </Button>
-          )}
-          {pagada && (
-            <Button size="sm" variant="outline" onClick={() => window.print()}>
-              <Printer aria-hidden />
-              Imprimir voucher
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={guardarPdf}
+              disabled={exportando !== null}
+              aria-busy={exportando === "pdf" || undefined}
+            >
+              {exportando === "pdf" ? <Spinner size="sm" aria-hidden /> : <FilePdf aria-hidden />}
+              Descargar PDF
             </Button>
-          )}
-          {puedeCancelar && (
-            <Button size="sm" variant="outline" onClick={() => setCancelando(true)}>
-              <XCircle aria-hidden />
-              Cancelar reserva
+            <Button size="sm" variant="outline" onClick={compartir}>
+              <ShareNetwork aria-hidden />
+              Compartir
             </Button>
-          )}
-        </div>
-      )}
+          </>
+        )}
+        {pagada && (
+          <Button size="sm" variant="outline" onClick={() => window.print()}>
+            <Printer aria-hidden />
+            Imprimir voucher
+          </Button>
+        )}
+        {puedeCancelar && (
+          <Button size="sm" variant="outline" onClick={() => setCancelando(true)}>
+            <XCircle aria-hidden />
+            Cancelar reserva
+          </Button>
+        )}
+        {soporte.externo ? (
+          <a href={soporte.href} target="_blank" rel="noopener noreferrer" className={claseAyuda}>
+            <Headset aria-hidden className="size-4" />
+            ¿Necesitas ayuda?
+          </a>
+        ) : (
+          <Link href={soporte.href} className={claseAyuda}>
+            <Headset aria-hidden className="size-4" />
+            ¿Necesitas ayuda?
+          </Link>
+        )}
+      </div>
 
       {notaCancelar && (
         <p data-no-imprimir style={{ fontSize: "var(--t-small)", color: "var(--s-muted)" }}>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useMemo, useTransition } from "react";
 import {
   CalendarBlank,
   CaretDown,
@@ -14,7 +14,11 @@ import {
   X,
 } from "@phosphor-icons/react";
 
-import { formatDestinoPaquete } from "@/components/paquetes/helpers";
+import {
+  agruparDestinosPorEstado,
+  etiquetaDestinoPaquete,
+  formatDestinoPaquete,
+} from "@/components/paquetes/helpers";
 import { formatNumeroVE, usdABs, type TasaRef } from "@/lib/dinero.generated";
 import { formatFechaCalendario, hoyVE } from "@/lib/fechas";
 import type { DestinoPaquete, OrdenPaquetes, PaquetePublicoCard } from "@/lib/pasajero/paquetes";
@@ -25,6 +29,7 @@ import {
   urlFotoPaquete,
   type TipoDuracionPaquete,
 } from "@/lib/types/paquetes";
+import { formatCiudad, normalizarCiudad } from "@/lib/ve.generated";
 import s from "./paquetes-sitio.module.css";
 
 interface CatalogoPaquetesProps {
@@ -88,9 +93,19 @@ export function CatalogoPaquetes({ paquetes, destinos, tasa, filtros }: Catalogo
     });
   };
 
-  const destinoEnLista =
-    !filtros.destino ||
-    destinos.some((d) => d.ciudad.toLowerCase() === filtros.destino.toLowerCase());
+  const gruposDestinos = useMemo(() => agruparDestinosPorEstado(destinos), [destinos]);
+  const agruparPorEstado = gruposDestinos.length >= 2;
+  const destinosOrdenados = useMemo(
+    () => gruposDestinos.flatMap((g) => g.destinos),
+    [gruposDestinos]
+  );
+
+  const destinoNorm = normalizarCiudad(filtros.destino);
+  const destinoCoincidente = destinoNorm
+    ? destinosOrdenados.find((d) => normalizarCiudad(d.ciudad) === destinoNorm)
+    : undefined;
+  const destinoEnLista = !filtros.destino || Boolean(destinoCoincidente);
+  const valorSelectDestino = destinoCoincidente ? destinoCoincidente.ciudad : filtros.destino;
 
   const textoCantidad =
     paquetes.length === 1 ? "1 paquete encontrado" : `${paquetes.length} paquetes encontrados`;
@@ -111,19 +126,31 @@ export function CatalogoPaquetes({ paquetes, destinos, tasa, filtros }: Catalogo
               <select
                 id="paq-filtro-destino"
                 className={`${s.controlInput} ${s.controlSelect}`}
-                value={filtros.destino}
+                value={valorSelectDestino}
                 onChange={(e) => aplicar({ destino: e.target.value })}
                 disabled={pendiente}
               >
                 <option value="">Todos los destinos</option>
                 {!destinoEnLista && (
-                  <option value={filtros.destino}>{filtros.destino}</option>
-                )}
-                {destinos.map((d) => (
-                  <option key={`${d.ciudad}|${d.estado}`} value={d.ciudad}>
-                    {d.estado ? `${d.ciudad}, ${d.estado}` : d.ciudad}
+                  <option value={filtros.destino}>
+                    {formatCiudad(filtros.destino) || filtros.destino}
                   </option>
-                ))}
+                )}
+                {agruparPorEstado
+                  ? gruposDestinos.map((grupo) => (
+                      <optgroup key={grupo.estadoNombre} label={grupo.estadoNombre}>
+                        {grupo.destinos.map((d) => (
+                          <option key={`${d.ciudad}|${d.estado}`} value={d.ciudad}>
+                            {etiquetaDestinoPaquete(d)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))
+                  : destinosOrdenados.map((d) => (
+                      <option key={`${d.ciudad}|${d.estado}`} value={d.ciudad}>
+                        {etiquetaDestinoPaquete(d)}
+                      </option>
+                    ))}
               </select>
               <span className={s.controlCaret} aria-hidden>
                 <CaretDown weight="bold" />

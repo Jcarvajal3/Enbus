@@ -2,6 +2,11 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import {
+  TIPOS_UNIDAD,
+  normalizarAmenidades,
+  normalizarTipoUnidad,
+} from "@/lib/buses/amenidades";
 import { humanizeError } from "@/lib/errores";
 import { telefonoParaGuardar, TELEFONO_ERROR } from "@/lib/ve";
 
@@ -10,8 +15,24 @@ const MSG_BUS_NO_ENCONTRADO = "No encontramos ese bus en tu cooperativa. Actuali
 const MSG_SOLO_ADMIN = "Solo el administrador de la cooperativa puede gestionar los buses.";
 /** Mismo rango que acepta un viaje (chk_viajes_asientos). */
 const ASIENTOS_MAX = 80;
+const POLITICA_EQUIPAJE_MAX = 160;
+const SET_TIPOS_UNIDAD = new Set<string>(TIPOS_UNIDAD);
 
-export type CampoBus = "unidad" | "placa" | "asientos" | "chofer" | "telefono";
+export type CampoBus =
+  | "unidad"
+  | "placa"
+  | "asientos"
+  | "chofer"
+  | "telefono"
+  | "tipo_unidad"
+  | "politica_equipaje";
+
+function esErrorColumnaFaltante(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  if (error.code === "42703" || error.code === "PGRST204") return true;
+  const msg = (error.message ?? "").toLowerCase();
+  return msg.includes("tipo_unidad") || msg.includes("amenidades") || msg.includes("politica_equipaje");
+}
 
 /** "Unidad 12", "U-045": sin espacios sobrantes, hasta 40 caracteres. */
 function limpiarUnidad(valor: FormDataEntryValue | null): string {
@@ -59,6 +80,14 @@ export async function guardarBus(
   const chofer_nombre = String(formData.get("chofer_nombre") ?? "").trim().replace(/\s+/g, " ") || null;
   const telefonoTexto = String(formData.get("chofer_telefono") ?? "").trim();
   const activo = formData.get("activo") === "on";
+  const tipoUnidadRaw = String(formData.get("tipo_unidad") ?? "").trim().toUpperCase();
+  const amenidadesRaw = formData
+    .getAll("amenidades")
+    .flatMap((v) => String(v).split(","))
+    .map((v) => v.trim())
+    .filter(Boolean);
+  const politica_equipaje =
+    String(formData.get("politica_equipaje") ?? "").trim().replace(/\s+/g, " ") || null;
 
   if (!numero_unidad || !/[\p{L}\p{N}]/u.test(numero_unidad)) {
     return { error: "Escribe el número o nombre de la unidad, por ejemplo «Unidad 12».", campo: "unidad" };
@@ -77,17 +106,39 @@ export async function guardarBus(
   }
   const chofer_telefono = telefonoTexto ? telefonoParaGuardar(telefonoTexto) : null;
   if (telefonoTexto && !chofer_telefono) return { error: TELEFONO_ERROR, campo: "telefono" };
+  if (tipoUnidadRaw && !SET_TIPOS_UNIDAD.has(tipoUnidadRaw)) {
+    return { error: "Selecciona un tipo de unidad válido.", campo: "tipo_unidad" };
+  }
+  if (politica_equipaje && politica_equipaje.length > POLITICA_EQUIPAJE_MAX) {
+    return {
+      error: `La política de equipaje puede tener hasta ${POLITICA_EQUIPAJE_MAX} caracteres.`,
+      campo: "politica_equipaje",
+    };
+  }
 
+  const tipo_unidad = normalizarTipoUnidad(tipoUnidadRaw || "ESTANDAR");
+  const amenidades = normalizarAmenidades(amenidadesRaw);
   const placa = placaTexto || null;
-  const payload = { numero_unidad, placa, asientos, chofer_nombre, chofer_telefono, activo };
+  const payloadBase = { numero_unidad, placa, asientos, chofer_nombre, chofer_telefono, activo };
+  const payload = { ...payloadBase, tipo_unidad, amenidades, politica_equipaje };
 
   if (busId) {
-    const { data: filas, error } = await supabase
+    let { data: filas, error } = await supabase
       .from("buses")
       .update(payload)
       .eq("id", busId)
       .eq("cooperativa_id", cooperativaId)
       .select("id");
+    if (error && esErrorColumnaFaltante(error)) {
+      const fallback = await supabase
+        .from("buses")
+        .update(payloadBase)
+        .eq("id", busId)
+        .eq("cooperativa_id", cooperativaId)
+        .select("id");
+      filas = fallback.data;
+      error = fallback.error;
+    }
     if (error) {
       if (error.code === "23505") return mensajeRepetido(error, numero_unidad, placa);
       console.error("[guardarBus] Error al actualizar:", error);
@@ -95,7 +146,11 @@ export async function guardarBus(
     }
     if (!filas || filas.length === 0) return { error: MSG_BUS_NO_ENCONTRADO };
   } else {
-    const { error } = await supabase.from("buses").insert({ ...payload, cooperativa_id: cooperativaId });
+    let { error } = await supabase.from("buses").insert({ ...payload, cooperativa_id: cooperativaId });
+    if (error && esErrorColumnaFaltante(error)) {
+      const fallback = await supabase.from("buses").insert({ ...payloadBase, cooperativa_id: cooperativaId });
+      error = fallback.error;
+    }
     if (error) {
       if (error.code === "23505") return mensajeRepetido(error, numero_unidad, placa);
       console.error("[guardarBus] Error al crear:", error);
@@ -106,6 +161,7 @@ export async function guardarBus(
   revalidatePath("/cooperativas/buses");
   revalidatePath("/cooperativas/viajes");
   revalidatePath("/cooperativas/dashboard");
+  revalidatePath("/viajes");
   return { success: true };
 }
 

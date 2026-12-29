@@ -9,7 +9,7 @@ export const config = {
   matcher: [
     "/cooperativas/:path*",
     "/admin/:path*",
-    // Sitio del pasajero: renueva la sesión; /cuenta y /comprar la exigen.
+    // Sitio del pasajero: renueva la sesión; /cuenta y /comprar/paquete la exigen.
     "/cuenta/:path*",
     "/comprar/:path*",
     "/enviar/:path*",
@@ -17,6 +17,8 @@ export const config = {
     "/crear-cuenta",
     "/recuperar-clave",
     "/restablecer-clave",
+    "/ayuda",
+    "/eliminar-cuenta",
     "/auth/:path*",
   ],
 };

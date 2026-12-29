@@ -6,17 +6,17 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle, Coins, Plus, Users, type Icon } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, Clock, Coins, Plus, Star, Users, type Icon } from "@phosphor-icons/react";
 import { PageHeader } from "@/components/page-header";
 import { SectionLabel } from "@/components/section-label";
 import { KpiCard } from "@/components/kpi-card";
-import { IconTile } from "@/components/icon-tile";
+import { IconTile, type IconTileTone } from "@/components/icon-tile";
 import { EntityCard } from "@/components/entity-card";
 import { ListaResponsive } from "@/components/lista-responsive";
 import { CeldaEnlace } from "@/components/celda-enlace";
 import { FilaVacia } from "@/components/fila-vacia";
 import { Monto } from "@/components/monto";
-import { StatusBadge } from "@/components/status-badge";
+import { StatusBadge, TonoBadge } from "@/components/status-badge";
 import { ErrorState } from "@/components/error-state";
 import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,12 +24,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ChecklistPuestaEnMarcha, type ChecklistCooperativa } from "@/components/checklist-puesta-en-marcha";
 import type { MontoFormateado } from "@/lib/dinero";
 import { MSG } from "@/lib/errores";
+import type { Tono } from "@/lib/estados";
 import { formatFechaVE } from "@/lib/fechas";
 import { ICONO_SECCION } from "@/lib/navigation";
 import type { BandejaCooperativa } from "@/lib/types/operacion";
 import { cn } from "@/lib/utils";
 import { cargarBandeja, type ResultadoBandeja } from "./actions";
 import { ErrorRecargable } from "./error-recargable";
+import type { NivelSlaOperador, SlaOperadorResumen } from "./resumen-vista";
 
 export type ReservaPaqueteReciente = {
   id: string;
@@ -58,9 +60,40 @@ export type DatosResumenAgencia = {
   /** null si la consulta de pagos falló. */
   ingresos: MontoFormateado | null;
   kpisConError: boolean;
+  /** null si la RPC de SLA no está disponible o el operador es de prueba. */
+  sla: SlaOperadorResumen | null;
   reservasRecientes: ReservaPaqueteReciente[];
   recientesError: boolean;
 };
+
+const CONFIG_SLA: Record<NivelSlaOperador, { etiqueta: string; tonoBadge: Tono; tonoIcono: IconTileTone }> = {
+  OPTIMO: { etiqueta: "Óptimo ≤ 15 min", tonoBadge: "exito", tonoIcono: "success" },
+  ATENCION: { etiqueta: "Atención 15–45 min", tonoBadge: "pendiente", tonoIcono: "warning" },
+  CRITICO: { etiqueta: "Crítico > 45 min", tonoBadge: "peligro", tonoIcono: "danger" },
+  SIN_DATOS: { etiqueta: "Sin datos", tonoBadge: "neutro", tonoIcono: "neutral" },
+};
+
+function formatMinutosSla(min: number | null): string {
+  if (min === null || !Number.isFinite(min)) return "—";
+  if (min < 1) return "< 1 min";
+  const redondeado = Math.round(min);
+  if (redondeado < 60) return `${redondeado} min`;
+  const horas = Math.floor(redondeado / 60);
+  const resto = redondeado % 60;
+  return resto > 0 ? `${horas} h ${resto} min` : `${horas} h`;
+}
+
+function formatDecimalEs(n: number): string {
+  return n.toLocaleString("es-VE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+function formatPorcentajeEs(n: number): string {
+  const esEntero = Math.abs(n - Math.round(n)) < 0.05;
+  return `${n.toLocaleString("es-VE", {
+    minimumFractionDigits: esEntero ? 0 : 1,
+    maximumFractionDigits: 1,
+  })}%`;
+}
 
 function plural(n: number, uno: string, varios: string): string {
   return n === 1 ? uno : varios.replace("{n}", String(n));
@@ -79,6 +112,7 @@ export function ResumenAgencia({
   paquetesPublicadosCount,
   ingresos,
   kpisConError,
+  sla,
   reservasRecientes,
   recientesError,
 }: DatosResumenAgencia) {
@@ -139,6 +173,8 @@ export function ResumenAgencia({
           />
         </div>
       </section>
+
+      {sla && <TarjetaCalidadSlaAgencia sla={sla} />}
 
       <section aria-label="Reservas recientes" className="flex flex-col gap-4">
         <SectionLabel>Reservas recientes</SectionLabel>
@@ -366,5 +402,94 @@ function ReservasRecientes({ items }: { items: ReservaPaqueteReciente[] }) {
         )}
       />
     </Card>
+  );
+}
+
+// ─── Calidad y SLA de verificación (30 días) ─────────────────────────────────
+
+function TarjetaCalidadSlaAgencia({ sla }: { sla: SlaOperadorResumen }) {
+  const cfg = CONFIG_SLA[sla.nivel_sla];
+  const procesados = sla.pagos_verificados + sla.pagos_rechazados;
+
+  return (
+    <section aria-label="Calidad y tiempo de verificación (30 días)" className="flex flex-col gap-4">
+      <SectionLabel>Calidad y tiempo de verificación (30 días)</SectionLabel>
+      <Card size="sm" className="px-5 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <IconTile icon={Clock} tone={cfg.tonoIcono} size="md" />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="text-[13px] text-muted-foreground">Mediana de verificación digital</p>
+              <p className="font-heading text-[22px] leading-tight font-semibold tracking-tight text-foreground tabular-nums">
+                {formatMinutosSla(sla.minutos_mediana_verificacion)}
+              </p>
+            </div>
+          </div>
+          <TonoBadge tono={cfg.tonoBadge}>{cfg.etiqueta}</TonoBadge>
+        </div>
+
+        {sla.pagos_verificados === 0 && (
+          <p className="rounded-lg bg-surface px-4 py-3 text-[13px] text-muted-foreground">
+            Aún no hay pagos digitales verificados en los últimos 30 días. Cuando apruebes los primeros pagos, verás aquí tu tiempo de respuesta y aprobación.
+          </p>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-3">
+          <div className="flex flex-col gap-1">
+            <p className="text-[13px] text-muted-foreground">Tasa de aprobación</p>
+            <p className="font-heading text-[17px] leading-snug font-semibold text-foreground tabular-nums">
+              {sla.tasa_aprobacion !== null ? formatPorcentajeEs(sla.tasa_aprobacion) : "—"}
+            </p>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {procesados > 0
+                ? `${sla.pagos_verificados} aprobados · ${sla.pagos_rechazados} rechazados`
+                : "Sin pagos procesados"}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <p className="text-[13px] text-muted-foreground">Pendientes por verificar</p>
+            <p
+              className={cn(
+                "font-heading text-[17px] leading-snug font-semibold tabular-nums",
+                sla.pagos_pendientes > 0 ? "text-warning-text" : "text-foreground"
+              )}
+            >
+              {sla.pagos_pendientes}
+            </p>
+            {sla.pagos_pendientes > 0 ? (
+              <Link
+                href="/cooperativas/pagos"
+                className="w-fit text-xs font-semibold text-foreground underline-offset-4 hover:underline"
+              >
+                Revisar pagos
+              </Link>
+            ) : (
+              <p className="text-xs text-muted-foreground">Al día</p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <p className="text-[13px] text-muted-foreground">Satisfacción de viajeros</p>
+            {sla.total_calificaciones > 0 && sla.calificacion_promedio !== null ? (
+              <p className="flex items-center gap-1.5 font-heading text-[17px] leading-snug font-semibold text-foreground tabular-nums">
+                <Star weight="fill" className="size-4 shrink-0 text-warning" aria-hidden />
+                <span>{formatDecimalEs(sla.calificacion_promedio)}</span>
+                <span className="font-sans text-[13px] font-normal text-muted-foreground">
+                  · {sla.total_calificaciones} {sla.total_calificaciones === 1 ? "reseña" : "reseñas"}
+                </span>
+              </p>
+            ) : (
+              <p className="font-heading text-[17px] leading-snug font-semibold text-foreground">Sin reseñas aún</p>
+            )}
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {sla.total_opiniones > 0 && sla.opiniones_positivas_pct !== null
+                ? `${formatPorcentajeEs(sla.opiniones_positivas_pct)} opiniones positivas (${sla.total_opiniones})`
+                : "Sin opiniones de compra"}
+            </p>
+          </div>
+        </div>
+      </Card>
+    </section>
   );
 }

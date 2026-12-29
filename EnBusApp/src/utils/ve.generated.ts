@@ -331,7 +331,7 @@ export function normalizarCiudad(v: string | null | undefined): string {
     .trim()
     .replace(/[ÁÉÍÓÚÜÑáéíóúüñ]/g, (c) => TILDES[c] ?? c)
     .toLowerCase()
-    .replace(/[_\s]+/g, " ")
+    .replace(/[-_\s]+/g, " ")
     .trim();
   if (!base) return "";
   return ALIAS_LOCALIDAD[base] ?? base.replace(/ /g, "_");
@@ -512,7 +512,7 @@ export function formatCiudad(v: string | null | undefined): string {
   const conocido = NOMBRES_CIUDAD[clave];
   if (conocido) return conocido;
   return (v ?? "")
-    .replace(/_/g, " ")
+    .replace(/[-_]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase()

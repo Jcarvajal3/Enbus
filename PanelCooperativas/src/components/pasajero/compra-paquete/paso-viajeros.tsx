@@ -2,12 +2,13 @@
 
 // ─── Paso 1: Viajeros (titular, cantidad de personas, acompañantes y notas) ──
 
-import { useId } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   CalendarBlankIcon,
   MapPinIcon,
   MinusIcon,
   PlusIcon,
+  StarIcon,
   StorefrontIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
@@ -16,12 +17,17 @@ import { Campo, CedulaField, TelefonoField, hora12 } from "@/components/campos";
 import { PerfilCompleto } from "@/components/pasajero/perfil-completo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { guardarPasajeroFrecuenteAction } from "@/app/(sitio)/cuenta/configuracion/acciones-frecuentes";
+import { avisarError, avisarExito } from "@/lib/avisos";
 import { formatUsd } from "@/lib/dinero";
 import { formatFechaCalendario } from "@/lib/fechas";
+import type { PasajeroFrecuente } from "@/lib/pasajero/frecuentes";
 import type { SalidaPublicaParaCompra } from "@/lib/pasajero/paquetes";
 import { LIMITES_PAQUETE, textoDuracionPaquete } from "@/lib/types/paquetes";
-import { cedulaValida, telefonoValido } from "@/lib/ve";
+import { cn } from "@/lib/utils";
+import { LETRAS_PASAJERO, cedulaValida, normalizarCedula, telefonoValido } from "@/lib/ve";
 import type { AcompananteEntrada } from "./tipos";
 
 export const ID_FORM_VIAJEROS_PAQUETE = "form-viajeros-paquete";
@@ -86,6 +92,9 @@ export function PasoViajeros({
   telefonoInicial,
   onPerfilListo,
   onSubmit,
+  frecuentes,
+  onFrecuenteGuardado,
+  deshabilitarGuardarFrecuente = false,
 }: {
   info: SalidaPublicaParaCompra;
   personas: number;
@@ -105,8 +114,72 @@ export function PasoViajeros({
   telefonoInicial: string | null;
   onPerfilListo: () => void;
   onSubmit: () => void;
+  frecuentes?: PasajeroFrecuente[];
+  onFrecuenteGuardado?: (item: PasajeroFrecuente) => void;
+  deshabilitarGuardarFrecuente?: boolean;
 }) {
   const id = useId();
+  const [localesGuardados, setLocalesGuardados] = useState<PasajeroFrecuente[]>([]);
+  const [guardandoIndice, setGuardandoIndice] = useState<number | null>(null);
+
+  const listaFrecuentes = useMemo(() => {
+    const vistos = new Set<string>();
+    const resultado: PasajeroFrecuente[] = [];
+    for (const item of [...localesGuardados, ...(frecuentes ?? [])]) {
+      const norm = normalizarCedula(item.cedula);
+      if (!norm || vistos.has(norm)) continue;
+      vistos.add(norm);
+      resultado.push(item);
+    }
+    return resultado;
+  }, [frecuentes, localesGuardados]);
+
+  const cedulasFrecuentes = useMemo(() => {
+    const set = new Set<string>();
+    for (const f of listaFrecuentes) {
+      const n = normalizarCedula(f.cedula);
+      if (n) set.add(n);
+    }
+    return set;
+  }, [listaFrecuentes]);
+
+  const titularCedulaNorm = normalizarCedula(titular.cedula);
+
+  const aplicarTitularFrecuente = (f: PasajeroFrecuente) => {
+    onCambiarTitular("nombre", f.nombre);
+    onCambiarTitular("cedula", f.cedula);
+    if (f.telefono) {
+      onCambiarTitular("telefono", f.telefono);
+    }
+  };
+
+  const guardarAcompananteComoFrecuente = async (indice: number, acomp: AcompananteEntrada) => {
+    if (guardandoIndice !== null || bloqueado || deshabilitarGuardarFrecuente) return;
+    setGuardandoIndice(indice);
+    try {
+      const res = await guardarPasajeroFrecuenteAction({
+        nombre: acomp.nombre,
+        cedula: acomp.cedula,
+      });
+      if (!res.ok) {
+        avisarError(res.error);
+        return;
+      }
+      const guardado = res.item;
+      const norm = normalizarCedula(guardado.cedula);
+      setLocalesGuardados((prev) => [
+        guardado,
+        ...prev.filter((x) => x.id !== guardado.id && (!norm || normalizarCedula(x.cedula) !== norm)),
+      ]);
+      onFrecuenteGuardado?.(guardado);
+      avisarExito("Guardado en tus pasajeros frecuentes.");
+    } catch {
+      avisarError("No pudimos guardar el pasajero frecuente. Intenta de nuevo.");
+    } finally {
+      setGuardandoIndice(null);
+    }
+  };
+
   const erroresTitular = intentado ? validarTitular(titular) : {};
   const erroresAcomp = intentado ? validarAcompanantes(acompanantes) : {};
 
@@ -232,6 +305,38 @@ export function PasoViajeros({
               </p>
             </div>
 
+            {listaFrecuentes.length > 0 && (
+              <div
+                role="group"
+                aria-label="Rellenar titular con un pasajero frecuente"
+                className="flex flex-wrap gap-2"
+              >
+                {listaFrecuentes.map((f) => {
+                  const norm = normalizarCedula(f.cedula);
+                  const elegido = norm !== null && titularCedulaNorm === norm;
+                  const etiquetaChip = f.etiqueta ? `${f.etiqueta} · ${f.nombre}` : f.nombre;
+                  return (
+                    <button
+                      key={`titular-${f.id}`}
+                      type="button"
+                      aria-pressed={elegido}
+                      disabled={bloqueado || pidiendoPerfil}
+                      onClick={() => aplicarTitularFrecuente(f)}
+                      className={cn(
+                        "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong/30 disabled:cursor-not-allowed disabled:opacity-50",
+                        elegido
+                          ? "border-accent-strong bg-accent-light text-accent-strong"
+                          : "border-border bg-card text-foreground hover:border-foreground"
+                      )}
+                    >
+                      <StarIcon aria-hidden weight="fill" className="size-4 shrink-0 text-accent-strong" />
+                      <span>{etiquetaChip}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             <Campo
               id={`${id}-titular-nombre`}
               label="Nombre completo"
@@ -250,6 +355,7 @@ export function PasoViajeros({
               label="Cédula"
               value={titular.cedula}
               onChange={(v) => onCambiarTitular("cedula", v)}
+              letras={LETRAS_PASAJERO}
               error={erroresTitular.cedula ?? null}
               required
             />
@@ -279,12 +385,74 @@ export function PasoViajeros({
               <div className="flex flex-col gap-4">
                 {acompanantes.map((acomp, i) => {
                   const err = erroresAcomp[i];
+                  const acompCedulaNorm = normalizarCedula(acomp.cedula);
+                  const usadasPorOtros = new Set<string>();
+                  if (titularCedulaNorm) usadasPorOtros.add(titularCedulaNorm);
+                  acompanantes.forEach((otro, j) => {
+                    if (j === i) return;
+                    const n = normalizarCedula(otro.cedula);
+                    if (n) usadasPorOtros.add(n);
+                  });
+                  const disponibles = listaFrecuentes.filter((f) => {
+                    const n = normalizarCedula(f.cedula);
+                    return n !== null && !usadasPorOtros.has(n);
+                  });
+                  const puedeGuardar =
+                    !deshabilitarGuardarFrecuente &&
+                    !bloqueado &&
+                    !pidiendoPerfil &&
+                    acomp.nombre.trim().length >= 2 &&
+                    acompCedulaNorm !== null &&
+                    !cedulasFrecuentes.has(acompCedulaNorm);
+                  const guardandoEste = guardandoIndice === i;
+
                   return (
                     <div
                       key={i}
                       className="flex flex-col gap-3 rounded-lg bg-surface p-4"
                     >
                       <p className="text-[13px] font-semibold text-foreground">Acompañante {i + 1}</p>
+
+                      {disponibles.length > 0 && (
+                        <div
+                          role="group"
+                          aria-label={`Rellenar acompañante ${i + 1} con un pasajero frecuente`}
+                          className="flex flex-wrap gap-2"
+                        >
+                          {disponibles.map((f) => {
+                            const norm = normalizarCedula(f.cedula);
+                            const elegido = norm !== null && acompCedulaNorm === norm;
+                            const etiquetaChip = f.etiqueta ? `${f.etiqueta} · ${f.nombre}` : f.nombre;
+                            return (
+                              <button
+                                key={`acomp-${i}-${f.id}`}
+                                type="button"
+                                aria-pressed={elegido}
+                                disabled={bloqueado || pidiendoPerfil}
+                                onClick={() => {
+                                  if (elegido) {
+                                    onCambiarAcompanante(i, "nombre", "");
+                                    onCambiarAcompanante(i, "cedula", "");
+                                  } else {
+                                    onCambiarAcompanante(i, "nombre", f.nombre);
+                                    onCambiarAcompanante(i, "cedula", f.cedula);
+                                  }
+                                }}
+                                className={cn(
+                                  "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong/30 disabled:cursor-not-allowed disabled:opacity-50",
+                                  elegido
+                                    ? "border-accent-strong bg-accent-light text-accent-strong"
+                                    : "border-border bg-card text-foreground hover:border-foreground"
+                                )}
+                              >
+                                <StarIcon aria-hidden weight="fill" className="size-4 shrink-0 text-accent-strong" />
+                                <span>{etiquetaChip}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
                       <Campo
                         id={`${id}-acomp-nombre-${i}`}
                         label="Nombre completo"
@@ -300,8 +468,29 @@ export function PasoViajeros({
                         label="Cédula (opcional)"
                         value={acomp.cedula}
                         onChange={(v) => onCambiarAcompanante(i, "cedula", v)}
+                        letras={LETRAS_PASAJERO}
                         error={err?.cedula ?? null}
                       />
+
+                      {puedeGuardar && (
+                        <div className="flex justify-start pt-1">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={guardandoIndice !== null}
+                            aria-busy={guardandoEste || undefined}
+                            onClick={() => void guardarAcompananteComoFrecuente(i, acomp)}
+                          >
+                            {guardandoEste ? (
+                              <Spinner size="sm" aria-hidden />
+                            ) : (
+                              <StarIcon aria-hidden weight="bold" />
+                            )}
+                            {guardandoEste ? "Guardando…" : "Guardar como frecuente"}
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

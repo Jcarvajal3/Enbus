@@ -1,7 +1,8 @@
-import { correoSoporte, soporteWhatsApp } from "@/lib/sitio/urls";
+import Link from "next/link";
+import { correoSoporte, RUTAS_SITIO, soporteWhatsApp } from "@/lib/sitio/urls";
 
 /** Fecha que se muestra en las tres páginas legales. Cámbiala cada vez que cambie el texto. */
-export const LEGAL_ACTUALIZADO = "3 de noviembre de 2026";
+export const LEGAL_ACTUALIZADO = "27 de diciembre de 2026";
 
 interface PaginaLegalProps {
   titulo: string;
@@ -11,9 +12,8 @@ interface PaginaLegalProps {
 }
 
 /**
- * Estructura común de /terminos, /privacidad y /eliminar-cuenta: a la izquierda el título,
- * la fecha y el aviso de revisión legal (paso manual 5 de la fase 4); a la derecha, el
- * texto en una hoja de papel. La app y el panel enlazan estas rutas: no cambiarlas.
+ * Estructura común de /terminos, /privacidad y /eliminar-cuenta: a la izquierda el título y
+ * la fecha de actualización; a la derecha, el texto en una hoja de papel. No cambiar estas rutas.
  */
 export function PaginaLegal({ titulo, resumen, children }: PaginaLegalProps) {
   return (
@@ -23,9 +23,6 @@ export function PaginaLegal({ titulo, resumen, children }: PaginaLegalProps) {
           <h1>{titulo}</h1>
           <p>{resumen}</p>
           <p className="s-legal__fecha">Última actualización: {LEGAL_ACTUALIZADO}</p>
-          <p role="note" className="s-legal__aviso">
-            Este texto está en revisión legal.
-          </p>
         </header>
         <div className="s-legal__hoja">{children}</div>
       </div>
@@ -55,16 +52,23 @@ export function ListaLegal({ items }: { items: React.ReactNode[] }) {
 }
 
 /**
- * Canales de contacto configurados (WhatsApp y correo de soporte). Si no hay ninguno,
- * muestra `sinCanales` (o nada): nunca se ofrece un canal que no existe.
+ * Canales de contacto configurados: siempre incluye el Centro de ayuda web (`/ayuda`),
+ * acompañado de WhatsApp y correo de soporte cuando estén configurados.
  */
-export function ContactoSoporte({ mensaje, sinCanales }: { mensaje: string; sinCanales?: React.ReactNode }) {
+export function ContactoSoporte({ mensaje, contexto }: { mensaje: string; contexto?: string }) {
   const whatsapp = soporteWhatsApp(mensaje);
   const correo = correoSoporte();
-  if (!whatsapp && !correo) return sinCanales ? <>{sinCanales}</> : null;
+  const hrefAyuda = contexto?.trim()
+    ? `${RUTAS_SITIO.ayuda}?contexto=${encodeURIComponent(contexto.trim())}`
+    : RUTAS_SITIO.ayuda;
 
   return (
     <ul>
+      <li>
+        <Link href={hrefAyuda} className="s-enlace">
+          Centro de ayuda
+        </Link>
+      </li>
       {whatsapp && (
         <li>
           <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="s-enlace">

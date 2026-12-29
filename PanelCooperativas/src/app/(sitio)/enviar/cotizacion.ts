@@ -9,37 +9,116 @@ import { unstable_cache } from "next/cache";
 import { rutasEnLimpio } from "./rutas-envio";
 import { supabaseSitio } from "@/lib/sitio/consultas";
 import { consumirLimitePorIp, minutosTexto } from "@/lib/sitio/limites";
+import { registrarEventoServidor } from "@/lib/sitio/telemetria-servidor";
 import { normalizarCiudad } from "@/lib/ve.generated";
 import type { CiudadConRuta, Cotizacion, OpcionEnvio, RutasEnvio } from "@/components/pasajero/encomienda/tipos";
 
 // 20 cotizaciones cada 10 minutos por IP.
 const LIMITE_COTIZACION = { prefijo: "cotizar-envio", maximo: 20, ventanaSegundos: 10 * 60 } as const;
 
-const VACIAS: RutasEnvio = { origenes: [], destinosPorOrigen: {} };
+const VACIAS: RutasEnvio = { origenes: [], destinosPorOrigen: {}, corredoresActivos: [] };
+
+function cooperativaDeFila(fila: Record<string, unknown>): Record<string, unknown> | null {
+  const raw = fila.cooperativas;
+  const coop = Array.isArray(raw) ? raw[0] : raw;
+  return coop && typeof coop === "object" ? (coop as Record<string, unknown>) : null;
+}
+
+function habilitadaParaEncomiendas(coop: Record<string, unknown> | null): boolean {
+  if (!coop) return false;
+  if (coop.estado !== "ACTIVA" || coop.es_prueba === true) return false;
+  if (Array.isArray(coop.modulos)) {
+    return coop.modulos.includes("encomiendas");
+  }
+  // Degradación segura si la columna `modulos` aún es null o no existe en un entorno previo.
+  return true;
+}
 
 async function leerRutas(): Promise<RutasEnvio> {
   const supabase = supabaseSitio();
   if (!supabase) return VACIAS;
   try {
-    const { data, error } = await supabase
-      .from("rutas")
-      .select("ciudad_origen, estado_origen, ciudad_destino, estado_destino, cooperativas!inner ( estado )")
-      .eq("activa", true)
-      .eq("cooperativas.estado", "ACTIVA")
-      .eq("cooperativas.es_prueba", false)
-      .limit(5000);
-    if (error) {
-      console.error("No se pudieron leer las rutas de envío:", error.message);
+    const [tarifasRes, rutasInicialRes] = await Promise.all([
+      supabase
+        .from("tarifas")
+        .select("cooperativa_id")
+        .eq("activa", true)
+        .not("cooperativa_id", "is", null)
+        .limit(2000),
+      supabase
+        .from("rutas")
+        .select(
+          "cooperativa_id, ciudad_origen, estado_origen, ciudad_destino, estado_destino, duracion_estimada_min, cooperativas!inner ( id, estado, es_prueba, modulos )"
+        )
+        .eq("activa", true)
+        .gt("duracion_estimada_min", 0)
+        .eq("cooperativas.estado", "ACTIVA")
+        .eq("cooperativas.es_prueba", false)
+        .limit(5000),
+    ]);
+
+    if (tarifasRes.error) {
+      console.error("No se pudieron leer las tarifas activas de envío:", tarifasRes.error.message);
       return VACIAS;
     }
-    return rutasEnLimpio((data ?? []) as unknown as Record<string, unknown>[]);
+
+    const coopsConTarifa = new Set<string>();
+    for (const fila of (tarifasRes.data ?? []) as { cooperativa_id?: unknown }[]) {
+      if (typeof fila.cooperativa_id === "string" && fila.cooperativa_id) {
+        coopsConTarifa.add(fila.cooperativa_id);
+      }
+    }
+    if (coopsConTarifa.size === 0) return VACIAS;
+
+    let filasCrudas: Record<string, unknown>[] = [];
+    if (rutasInicialRes.error) {
+      // Fallback tolerante si `modulos` aún no existiera en el esquema.
+      if (rutasInicialRes.error.code === "42703" || rutasInicialRes.error.code === "PGRST204") {
+        const respaldo = await supabase
+          .from("rutas")
+          .select(
+            "cooperativa_id, ciudad_origen, estado_origen, ciudad_destino, estado_destino, duracion_estimada_min, cooperativas!inner ( id, estado, es_prueba )"
+          )
+          .eq("activa", true)
+          .gt("duracion_estimada_min", 0)
+          .eq("cooperativas.estado", "ACTIVA")
+          .eq("cooperativas.es_prueba", false)
+          .limit(5000);
+        if (respaldo.error) {
+          console.error("No se pudieron leer las rutas de envío:", respaldo.error.message);
+          return VACIAS;
+        }
+        filasCrudas = (respaldo.data ?? []) as unknown as Record<string, unknown>[];
+      } else {
+        console.error("No se pudieron leer las rutas de envío:", rutasInicialRes.error.message);
+        return VACIAS;
+      }
+    } else {
+      filasCrudas = (rutasInicialRes.data ?? []) as unknown as Record<string, unknown>[];
+    }
+
+    const elegibles = filasCrudas.filter((fila) => {
+      const coop = cooperativaDeFila(fila);
+      if (!habilitadaParaEncomiendas(coop)) return false;
+      const coopId =
+        typeof fila.cooperativa_id === "string"
+          ? fila.cooperativa_id
+          : typeof coop?.id === "string"
+            ? coop.id
+            : "";
+      if (!coopId || !coopsConTarifa.has(coopId)) return false;
+      const duracion = Number(fila.duracion_estimada_min);
+      return Number.isFinite(duracion) && duracion > 0;
+    });
+
+    return rutasEnLimpio(elegibles);
   } catch (err) {
     console.error("No se pudieron leer las rutas de envío:", err);
     return VACIAS;
   }
 }
 
-const rutasCache = unstable_cache(leerRutas, ["enviar:rutas"], { revalidate: 120 });
+const rutasCache = unstable_cache(leerRutas, ["enviar:rutas:v2"], { revalidate: 120 });
 
 /** Ciudades con ruta activa (para los selectores). Nunca lanza. */
 export async function rutasConEnvio(): Promise<RutasEnvio> {
@@ -149,8 +228,18 @@ async function cotizar(
  * Cotiza el envío origen → destino para una acción del usuario: CONSUME el límite por IP.
  * Sin peso (`null`) cotiza 1 kg de referencia ("desde"). Nunca lanza.
  */
-export function cotizarEnvioWeb(origen: string, destino: string, pesoKg: number | null): Promise<Cotizacion> {
-  return cotizar(origen, destino, pesoKg, true);
+export async function cotizarEnvioWeb(origen: string, destino: string, pesoKg: number | null): Promise<Cotizacion> {
+  const resultado = await cotizar(origen, destino, pesoKg, true);
+  if (resultado.tipo === "sin_opciones") {
+    void registrarEventoServidor({
+      evento: "busqueda_vacia",
+      rutaPath: "/enviar",
+      origen: normalizarCiudad(origen),
+      destino: normalizarCiudad(destino),
+      meta: { vertical: "encomienda" },
+    });
+  }
+  return resultado;
 }
 
 // Solo se guardan los resultados definitivos: un fallo transitorio lanza para no quedar en caché.
@@ -169,8 +258,20 @@ const cotizacionInicialCache = unstable_cache(
  * la dispara el usuario con cada clic, y cacheada por (origen, destino, peso). Nunca lanza.
  */
 export async function cotizarEnvioInicial(origen: string, destino: string, pesoKg: number | null): Promise<Cotizacion> {
+  const o = normalizarCiudad(origen);
+  const d = normalizarCiudad(destino);
   try {
-    return await cotizacionInicialCache(normalizarCiudad(origen), normalizarCiudad(destino), pesoKg);
+    const resultado = await cotizacionInicialCache(o, d, pesoKg);
+    if (resultado.tipo === "sin_opciones") {
+      void registrarEventoServidor({
+        evento: "busqueda_vacia",
+        rutaPath: "/enviar",
+        origen: o,
+        destino: d,
+        meta: { vertical: "encomienda" },
+      });
+    }
+    return resultado;
   } catch {
     return { tipo: "error" };
   }

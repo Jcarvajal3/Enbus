@@ -9,6 +9,7 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
+import { formatDestinoPaquete } from "@/components/paquetes/helpers";
 import { normalizarModulos, tieneModulo } from "@/lib/aliados";
 import { hoyVE } from "@/lib/fechas";
 import {
@@ -27,6 +28,7 @@ import {
   type PaqueteSalida,
   type TipoDuracionPaquete,
 } from "@/lib/types/paquetes";
+import { estadoVE, formatCiudad, normalizarCiudad } from "@/lib/ve.generated";
 
 // ─── Tipos públicos ──────────────────────────────────────────────────────────
 
@@ -41,6 +43,8 @@ export interface AgenciaPublica {
 export interface DestinoPaquete {
   ciudad: string;
   estado: string;
+  etiqueta: string;
+  estadoNombre: string;
 }
 
 export interface PaquetePublicoCard extends Paquete {
@@ -122,7 +126,7 @@ function normalizarTextoBusqueda(valor: string | null | undefined): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[_\s]+/g, " ")
+    .replace(/[-_\s]+/g, " ")
     .trim();
 }
 
@@ -442,7 +446,7 @@ export async function paquetesDestacadosHome(limite = 4): Promise<PaquetePublico
   }
 }
 
-/** Lista ordenada sin duplicados de `{ ciudad, estado }` con paquetes publicados y salidas futuras. */
+/** Lista ordenada geográficamente sin duplicados de destinos con paquetes publicados y salidas futuras. */
 export async function destinosConPaquetes(): Promise<DestinoPaquete[]> {
   try {
     const todos = await cacheCatalogo();
@@ -451,12 +455,21 @@ export async function destinosConPaquetes(): Promise<DestinoPaquete[]> {
       const ciudad = p.ciudad_destino.trim();
       const estado = p.estado_destino.trim();
       if (!ciudad) continue;
-      const key = `${normalizarTextoBusqueda(ciudad)}|${normalizarTextoBusqueda(estado)}`;
-      if (!mapa.has(key)) mapa.set(key, { ciudad, estado });
+      const key = `${normalizarCiudad(ciudad)}|${normalizarCiudad(estado)}`;
+      if (!mapa.has(key)) {
+        const etiqueta = formatDestinoPaquete(ciudad, estado);
+        const estadoNombre = estadoVE(estado)?.nombre || formatCiudad(estado) || "Otros destinos";
+        mapa.set(key, { ciudad, estado, etiqueta, estadoNombre });
+      }
     }
     return [...mapa.values()].sort((a, b) => {
-      const cmp = a.ciudad.localeCompare(b.ciudad, "es");
-      return cmp !== 0 ? cmp : a.estado.localeCompare(b.estado, "es");
+      if (a.estadoNombre !== b.estadoNombre) {
+        if (a.estadoNombre === "Otros destinos") return 1;
+        if (b.estadoNombre === "Otros destinos") return -1;
+        const cmpEstado = a.estadoNombre.localeCompare(b.estadoNombre, "es", { sensitivity: "base" });
+        if (cmpEstado !== 0) return cmpEstado;
+      }
+      return a.etiqueta.localeCompare(b.etiqueta, "es", { sensitivity: "base" });
     });
   } catch (err) {
     console.error("No se pudieron leer los destinos con paquetes:", err);
@@ -469,21 +482,29 @@ export async function buscarPaquetesPublicos(filtros: FiltrosPaquetes = {}): Pro
   try {
     const todos = await cacheCatalogo();
     const destinoBuscado = normalizarTextoBusqueda(filtros.destino);
+    const destinoClave = normalizarCiudad(filtros.destino);
     const tipo = typeof filtros.tipo === "string" && esTipoDuracionPaquete(filtros.tipo) ? filtros.tipo : null;
     const fecha = typeof filtros.fecha === "string" && FECHA_RE.test(filtros.fecha) ? filtros.fecha : null;
     const orden: OrdenPaquetes = filtros.orden === "precio" ? "precio" : "proxima";
 
     const filtrados: PaquetePublicoCard[] = [];
     for (const { card: p, salidas } of todos) {
-      if (destinoBuscado) {
+      if (destinoBuscado || destinoClave) {
+        const ciudadClave = normalizarCiudad(p.ciudad_destino);
+        const estadoClave = normalizarCiudad(p.estado_destino);
         const ciudadNorm = normalizarTextoBusqueda(p.ciudad_destino);
         const estadoNorm = normalizarTextoBusqueda(p.estado_destino);
+        const etiquetaNorm = normalizarTextoBusqueda(formatDestinoPaquete(p.ciudad_destino, p.estado_destino));
         const combinado = `${ciudadNorm} ${estadoNorm}`;
-        if (
-          !ciudadNorm.includes(destinoBuscado) &&
-          !estadoNorm.includes(destinoBuscado) &&
-          !combinado.includes(destinoBuscado)
-        ) {
+        const coincideClave =
+          Boolean(destinoClave) && (ciudadClave === destinoClave || estadoClave === destinoClave);
+        const coincideTexto =
+          Boolean(destinoBuscado) &&
+          (ciudadNorm.includes(destinoBuscado) ||
+            estadoNorm.includes(destinoBuscado) ||
+            combinado.includes(destinoBuscado) ||
+            etiquetaNorm.includes(destinoBuscado));
+        if (!coincideClave && !coincideTexto) {
           continue;
         }
       }

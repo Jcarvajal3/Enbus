@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { formatDestinoPaquete } from "@/components/paquetes/helpers";
 import { DetallePaquete } from "@/components/pasajero/paquetes/detalle-paquete";
 import { obtenerPaquetePublicoPorSlug } from "@/lib/pasajero/paquetes";
 import { urlPaquete } from "@/lib/pasajero/rutas";
@@ -22,10 +23,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     };
   }
 
-  const titulo = `${paquete.titulo} · ${paquete.ciudad_destino}`;
+  const destino = formatDestinoPaquete(paquete.ciudad_destino, paquete.estado_destino);
+  const titulo = `${paquete.titulo} · ${destino}`;
   const descripcion =
     paquete.descripcion_corta ??
-    `${textoDuracionPaquete(paquete)} hacia ${paquete.ciudad_destino}${paquete.estado_destino ? `, ${paquete.estado_destino}` : ""} con ${paquete.agencia.nombre}.`;
+    `${textoDuracionPaquete(paquete)} hacia ${destino} con ${paquete.agencia.nombre}.`;
   const portada = urlFotoPaquete(paquete.fotos[0]);
 
   return {

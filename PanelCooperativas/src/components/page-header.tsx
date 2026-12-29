@@ -17,15 +17,12 @@ import { cn } from "@/lib/utils";
 //
 // ── Regla única de la acción principal (`principal`) ──
 //   · Escritorio (≥ md): a la derecha del título, `size="lg"` (48 px).
-//   · Móvil (< md): NO va bajo el título. Sale en una barra fija abajo (blanca,
-//     a todo el ancho, `size="xl"` = 56 px) sobre la barra de pestañas y el área
-//     segura, igual que `BarraAccionFija`. Es UN solo render (el mismo nodo cambia
-//     de sitio por CSS), así que un `<CreateXDialog />` con su propio disparador no
-//     duplica el diálogo. El espaciador del final del contenido lo pone el shell
-//     (`#contenido`, panel y admin) con `:has([data-slot="principal-pagina"])`;
-//     quien monte un contenedor propio debe dejar ese mismo hueco inferior.
-//   · Si la página ya tiene su propia barra fija (`BarraAccionFija`, `BarraFlujo`)
-//     NO uses `principal`: serían dos barras apiladas.
+//   · Móvil (< md): en línea justo bajo el título, a todo el ancho (`h-12`,
+//     48 px), sin apilarse sobre la barra de pestañas inferior. Es UN solo
+//     render (`md:contents` en escritorio), así que un `<CreateXDialog />` con
+//     su propio disparador no duplica el diálogo.
+//   · Si la página tiene su propia barra fija inferior (`BarraAccionFija`,
+//     `BarraFlujo`), no repitas la misma acción aquí.
 //   · Otras acciones: `secundarias` (datos, no botones): en escritorio son botones
 //     outline; en móvil se juntan en un menú "Más" de 44 px bajo el título.
 //     `children` (botones sueltos, caso raro) se apilan a ancho completo en móvil.
@@ -68,10 +65,10 @@ interface PageHeaderProps {
   /** Insignia de estado junto al título (`<StatusBadge …/>`). */
   estado?: ReactNode;
   /**
-   * Acción principal de la página (un Button/Link `size="lg"`). En móvil pasa a la barra
-   * fija inferior, a ancho completo y `xl` (forzado por CSS). Puede ser un nodo con su
-   * propio disparador (p. ej. un `<CreateXDialog />` que dibuja su botón): se renderiza
-   * una sola vez y su primer elemento es el que se estira.
+   * Acción principal de la página (un Button/Link `size="lg"`). En móvil aparece en línea
+   * justo bajo el título a ancho completo (`h-12`). Puede ser un nodo con su propio
+   * disparador (p. ej. un `<CreateXDialog />` que dibuja su botón): se renderiza una sola
+   * vez y su primer elemento es el que se estira.
    */
   principal?: ReactNode;
   /** Acciones secundarias: botones outline en escritorio, menú "Más" en móvil. */
@@ -90,10 +87,8 @@ export function PageHeader({
   children,
 }: PageHeaderProps) {
   const hayAcciones = Boolean(principal || children || (secundarias && secundarias.length > 0));
-  // Solo `principal`: en móvil su caja no pinta nada (el botón sale fijo abajo), así que
-  // el contenedor no debe dejar un hueco bajo el título.
   const secundariasMovil = secundarias?.filter((a) => !a.soloEscritorio) ?? [];
-  const soloPrincipal = Boolean(principal) && !children && secundariasMovil.length === 0;
+  const hayAccionesMovil = Boolean(principal || children || secundariasMovil.length > 0);
   return (
     // min-h-12 = alto de un botón lg: el H1 queda a la misma altura con o sin acciones.
     <div className="flex flex-col items-stretch justify-between gap-4 md:min-h-12 md:flex-row md:items-center">
@@ -112,17 +107,16 @@ export function PageHeader({
         <div
           className={cn(
             "flex flex-col gap-3 max-md:*:w-full md:flex-row md:flex-wrap md:items-center",
-            soloPrincipal && "max-md:contents"
+            !hayAccionesMovil && "max-md:hidden"
           )}
         >
           {secundarias && secundarias.length > 0 && <SecundariasEscritorio acciones={secundarias} />}
           {children}
           {principal && (
-            // ≥ md: `contents` (el botón es un hijo más de la fila). Móvil: barra fija inferior; el `!`
-            // gana a las clases propias del botón (lg → xl).
+            // ≥ md: `contents` (el botón es un hijo más de la fila). Móvil: en línea bajo el título a ancho completo.
             <div
               data-slot="principal-pagina"
-              className="md:contents max-md:fixed max-md:inset-x-0 max-md:bottom-[max(var(--alto-pestanas,0px),env(safe-area-inset-bottom))] max-md:z-30 max-md:flex max-md:flex-col max-md:border-t max-md:border-border max-md:bg-card max-md:px-5 max-md:py-3 max-md:shadow-overlay max-md:*:h-14! max-md:*:w-full! max-md:*:px-7! max-md:*:text-base! max-md:*:[&_svg:not([class*='size-'])]:size-5"
+              className="md:contents max-md:flex max-md:w-full max-md:flex-col max-md:*:h-12 max-md:*:w-full"
             >
               {principal}
             </div>

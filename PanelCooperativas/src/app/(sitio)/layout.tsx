@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Barra } from "@/components/sitio/barra";
 import { Pie } from "@/components/sitio/pie";
+import { SoporteFlotante } from "@/components/sitio/soporte-flotante";
 import { sitioUrl } from "@/lib/sitio/urls";
 import "./sitio.css";
 
@@ -27,6 +28,7 @@ export default function SitioLayout({ children }: { children: React.ReactNode })
         {children}
       </main>
       <Pie />
+      <SoporteFlotante />
     </div>
   );
 }

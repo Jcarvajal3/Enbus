@@ -20,7 +20,7 @@ export const RUTAS_PASAJERO = {
 } as const;
 
 /** Prefijos que exigen sesión de pasajero (el proxy redirige a /ingresar?next=…). */
-export const PREFIJOS_CON_SESION = ["/cuenta", "/comprar"] as const;
+export const PREFIJOS_CON_SESION = ["/cuenta", "/comprar/paquete"] as const;
 
 function conQuery(base: string, params: Record<string, string | number | null | undefined>) {
   const q = new URLSearchParams();
@@ -36,9 +36,14 @@ export function urlViajes(p: { origen?: string | null; destino?: string | null; 
   return conQuery(RUTAS_PASAJERO.viajes, { origen: p.origen, destino: p.destino, fecha: p.fecha });
 }
 
-/** Compra de boletos de un viaje, opcionalmente en un paso. */
-export function urlComprarBoleto(viajeId: string, paso?: "asientos" | "pasajeros" | "pago" | "listo") {
-  return conQuery(`/comprar/boleto/${encodeURIComponent(viajeId)}`, { paso });
+/** Compra de boletos de un viaje, opcionalmente en un paso y con asientos preseleccionados. */
+export function urlComprarBoleto(
+  viajeId: string,
+  paso?: "asientos" | "pasajeros" | "cuenta" | "pago" | "listo",
+  opciones?: { asientos?: readonly string[] }
+) {
+  const asientos = opciones?.asientos?.length ? opciones.asientos.join(",") : null;
+  return conQuery(`/comprar/boleto/${encodeURIComponent(viajeId)}`, { paso, asientos });
 }
 
 /** `/enviar?origen=&destino=&peso=` */

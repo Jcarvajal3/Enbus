@@ -9,6 +9,12 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
+import {
+  normalizarAmenidades,
+  normalizarTipoUnidad,
+  type AmenidadBus,
+  type TipoUnidad,
+} from "@/lib/buses/amenidades";
 import type { TasaRef } from "@/lib/dinero.generated";
 import { supabaseSitio, tasaBCV } from "@/lib/sitio/consultas";
 import { fechaVE, normalizarCiudad, rangoDiaVE, sumarDiasVE } from "@/lib/ve.generated";
@@ -21,6 +27,8 @@ export interface CooperativaViaje {
   logoUrl: string | null;
   /** 0 si aún no tiene calificaciones. */
   calificacion: number;
+  /** Cantidad de calificaciones recibidas. */
+  totalCalificaciones: number;
 }
 
 export interface ViajeResumen {
@@ -41,6 +49,12 @@ export interface ViajeResumen {
   precioUsd: number;
   asientosDisponibles: number;
   asientosTotales: number;
+  /** Categoría de la unidad asignada, o null si el viaje no tiene bus o no se declaró. */
+  tipoUnidad: TipoUnidad | null;
+  /** Amenidades declaradas en el bus asignado. */
+  amenidades: AmenidadBus[];
+  /** Política breve de equipaje declarada en el bus asignado. */
+  politicaEquipaje: string | null;
   cooperativa: CooperativaViaje;
 }
 
@@ -93,13 +107,28 @@ function diasEntre(desdeIso: string, hastaIso: string): number {
   return Number.isNaN(a) || Number.isNaN(b) ? 0 : Math.max(0, Math.round((b - a) / 86_400_000));
 }
 
-const COLUMNAS_RESUMEN = `id, fecha_hora_salida, fecha_hora_llegada_est, asientos_disponibles, asientos_totales,
+const COLUMNAS_RESUMEN_BASE = `id, fecha_hora_salida, fecha_hora_llegada_est, asientos_disponibles, asientos_totales,
   rutas!inner ( ciudad_origen, ciudad_destino, duracion_estimada_min, precio_pasaje, terminal_origen, terminal_destino ),
-  cooperativas!inner ( id, nombre, calificacion_promedio, logo_url )`;
+  cooperativas!inner ( id, nombre, calificacion_promedio, total_calificaciones, logo_url )`;
+
+const COLUMNAS_RESUMEN = `id, fecha_hora_salida, fecha_hora_llegada_est, asientos_disponibles, asientos_totales, terminal_origen,
+  rutas!inner ( ciudad_origen, ciudad_destino, duracion_estimada_min, precio_pasaje, terminal_origen, terminal_destino ),
+  cooperativas!inner ( id, nombre, calificacion_promedio, total_calificaciones, logo_url ),
+  buses ( tipo_unidad, amenidades, politica_equipaje )`;
+
+const COLUMNAS_DETALLE_BASE = `estado, id, fecha_hora_salida, fecha_hora_llegada_est, asientos_disponibles, asientos_totales,
+  rutas!inner ( activa, ciudad_origen, ciudad_destino, duracion_estimada_min, precio_pasaje, terminal_origen, terminal_destino ),
+  cooperativas!inner ( id, estado, nombre, calificacion_promedio, total_calificaciones, logo_url )`;
+
+const COLUMNAS_DETALLE = `estado, id, fecha_hora_salida, fecha_hora_llegada_est, asientos_disponibles, asientos_totales, terminal_origen,
+  rutas!inner ( activa, ciudad_origen, ciudad_destino, duracion_estimada_min, precio_pasaje, terminal_origen, terminal_destino ),
+  cooperativas!inner ( id, estado, nombre, calificacion_promedio, total_calificaciones, logo_url ),
+  buses ( tipo_unidad, amenidades, politica_equipaje )`;
 
 function aResumen(fila: Fila): ViajeResumen | null {
   const ruta = uno(fila.rutas);
   const coop = uno(fila.cooperativas);
+  const bus = uno(fila.buses);
   const id = txt(fila.id);
   const salida = txt(fila.fecha_hora_salida);
   const salidaMs = salida ? Date.parse(salida) : NaN;
@@ -115,6 +144,8 @@ function aResumen(fila: Fila): ViajeResumen | null {
   const duracionMin =
     minutosRuta > 0 ? Math.round(minutosRuta) : llegada && llegadaMs > salidaMs ? Math.round((llegadaMs - salidaMs) / 60_000) : 0;
 
+  const tipoUnidadRaw = bus ? txt(bus.tipo_unidad) : null;
+
   return {
     id,
     salida,
@@ -123,16 +154,20 @@ function aResumen(fila: Fila): ViajeResumen | null {
     duracionMin,
     origen: String(ruta.ciudad_origen ?? ""),
     destino: String(ruta.ciudad_destino ?? ""),
-    terminalOrigen: txt(ruta.terminal_origen),
+    terminalOrigen: txt(fila.terminal_origen) ?? txt(ruta.terminal_origen),
     terminalDestino: txt(ruta.terminal_destino),
     precioUsd: num(ruta.precio_pasaje),
     asientosDisponibles: num(fila.asientos_disponibles),
     asientosTotales: num(fila.asientos_totales),
+    tipoUnidad: tipoUnidadRaw ? normalizarTipoUnidad(tipoUnidadRaw) : null,
+    amenidades: bus ? normalizarAmenidades(bus.amenidades) : [],
+    politicaEquipaje: bus ? txt(bus.politica_equipaje) : null,
     cooperativa: {
       id: String(coop?.id ?? ""),
       nombre: txt(coop?.nombre) ?? "Cooperativa",
       logoUrl: txt(coop?.logo_url),
       calificacion: num(coop?.calificacion_promedio),
+      totalCalificaciones: Math.max(0, Math.round(num(coop?.total_calificaciones))),
     },
   };
 }
@@ -193,22 +228,31 @@ async function leerViajes(origen: string, destino: string, fecha: string): Promi
   try {
     const { desde, hasta } = rangoDiaVE(fecha);
     const ahora = new Date().toISOString();
-    const { data, error } = await supabase
-      .from("viajes")
-      .select(COLUMNAS_RESUMEN)
-      .eq("estado", "PROGRAMADO")
-      .gt("asientos_disponibles", 0)
-      .eq("rutas.ciudad_origen", origen)
-      .eq("rutas.ciudad_destino", destino)
-      .eq("rutas.activa", true)
-      .gt("rutas.precio_pasaje", 0)
-      .eq("cooperativas.estado", "ACTIVA")
-      .eq("cooperativas.es_prueba", false)
-      // Hoy: solo las que aún no salieron.
-      .gt("fecha_hora_salida", desde > ahora ? desde : ahora)
-      .lte("fecha_hora_salida", hasta)
-      .order("fecha_hora_salida", { ascending: true })
-      .limit(200);
+    const consultar = (columnas: string) =>
+      supabase
+        .from("viajes")
+        .select(columnas)
+        .eq("estado", "PROGRAMADO")
+        .gt("asientos_disponibles", 0)
+        .eq("rutas.ciudad_origen", origen)
+        .eq("rutas.ciudad_destino", destino)
+        .eq("rutas.activa", true)
+        .gt("rutas.precio_pasaje", 0)
+        .eq("cooperativas.estado", "ACTIVA")
+        .eq("cooperativas.es_prueba", false)
+        // Hoy: solo las que aún no salieron.
+        .gt("fecha_hora_salida", desde > ahora ? desde : ahora)
+        .lte("fecha_hora_salida", hasta)
+        .order("fecha_hora_salida", { ascending: true })
+        .limit(200);
+
+    let { data, error } = await consultar(COLUMNAS_RESUMEN);
+    if (error) {
+      // Degradación controlada si alguna columna nueva de `buses` aún no existe en el entorno.
+      const fallback = await consultar(COLUMNAS_RESUMEN_BASE);
+      data = fallback.data;
+      error = fallback.error;
+    }
     if (error) {
       console.error("No se pudieron buscar los viajes:", error.message);
       return [];
@@ -271,18 +315,28 @@ async function leerProximas(limite: number, origen: string): Promise<ViajeResume
   const supabase = supabaseSitio();
   if (!supabase) return [];
   try {
-    let consulta = supabase
-      .from("viajes")
-      .select(COLUMNAS_RESUMEN)
-      .eq("estado", "PROGRAMADO")
-      .gt("asientos_disponibles", 0)
-      .eq("rutas.activa", true)
-      .gt("rutas.precio_pasaje", 0)
-      .eq("cooperativas.estado", "ACTIVA")
-      .eq("cooperativas.es_prueba", false)
-      .gt("fecha_hora_salida", new Date().toISOString());
-    if (origen) consulta = consulta.eq("rutas.ciudad_origen", origen);
-    const { data, error } = await consulta.order("fecha_hora_salida", { ascending: true }).limit(limite);
+    const ahora = new Date().toISOString();
+    const consultar = (columnas: string) => {
+      let consulta = supabase
+        .from("viajes")
+        .select(columnas)
+        .eq("estado", "PROGRAMADO")
+        .gt("asientos_disponibles", 0)
+        .eq("rutas.activa", true)
+        .gt("rutas.precio_pasaje", 0)
+        .eq("cooperativas.estado", "ACTIVA")
+        .eq("cooperativas.es_prueba", false)
+        .gt("fecha_hora_salida", ahora);
+      if (origen) consulta = consulta.eq("rutas.ciudad_origen", origen);
+      return consulta.order("fecha_hora_salida", { ascending: true }).limit(limite);
+    };
+
+    let { data, error } = await consultar(COLUMNAS_RESUMEN);
+    if (error) {
+      const fallback = await consultar(COLUMNAS_RESUMEN_BASE);
+      data = fallback.data;
+      error = fallback.error;
+    }
     if (error) {
       console.error("No se pudieron leer las próximas salidas:", error.message);
       return [];
@@ -298,17 +352,21 @@ async function leerViaje(id: string): Promise<ViajePublico | null> {
   const supabase = supabaseSitio();
   if (!supabase) return null;
   try {
-    const { data, error } = await supabase
-      .from("viajes")
-      .select(
-        `estado, id, fecha_hora_salida, fecha_hora_llegada_est, asientos_disponibles, asientos_totales,
-         rutas!inner ( activa, ciudad_origen, ciudad_destino, duracion_estimada_min, precio_pasaje, terminal_origen, terminal_destino ),
-         cooperativas!inner ( id, estado, nombre, calificacion_promedio, logo_url )`
-      )
-      .eq("id", id)
-      // Una cooperativa de prueba no existe para la web pública (ni por enlace directo).
-      .eq("cooperativas.es_prueba", false)
-      .maybeSingle();
+    const consultar = (columnas: string) =>
+      supabase
+        .from("viajes")
+        .select(columnas)
+        .eq("id", id)
+        // Una cooperativa de prueba no existe para la web pública (ni por enlace directo).
+        .eq("cooperativas.es_prueba", false)
+        .maybeSingle();
+
+    let { data, error } = await consultar(COLUMNAS_DETALLE);
+    if (error) {
+      const fallback = await consultar(COLUMNAS_DETALLE_BASE);
+      data = fallback.data;
+      error = fallback.error;
+    }
     if (error) {
       console.error("No se pudo leer el viaje:", error.message);
       return null;
@@ -426,6 +484,37 @@ export async function viajePublico(id: string): Promise<ViajePublico | null> {
     return await cacheViaje(id);
   } catch (err) {
     console.error("No se pudo leer el viaje:", err);
+    return null;
+  }
+}
+
+/**
+ * Números de asientos ocupados (reservados, pagados o usados) de un viaje público, sin caché.
+ * Solo devuelve números de asiento (sin datos de pasajeros) para mostrar el mapa antes del registro.
+ * Llamar después de verificar que el viaje existe con `viajePublico(id)`.
+ */
+export async function asientosOcupadosPublicos(viajeId: string): Promise<string[] | null> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(viajeId)) return null;
+  const supabase = supabaseSitio();
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from("boletos")
+      .select("asiento")
+      .eq("viaje_id", viajeId)
+      .in("estado", ["RESERVADO", "PAGADO", "USADO"]);
+    if (error) {
+      console.error("No se pudieron leer los asientos ocupados:", error.message);
+      return null;
+    }
+    const vistos = new Set<string>();
+    for (const fila of (data ?? []) as Fila[]) {
+      const a = txt(fila.asiento);
+      if (a) vistos.add(a);
+    }
+    return [...vistos].sort((a, b) => a.length - b.length || a.localeCompare(b));
+  } catch (err) {
+    console.error("No se pudieron leer los asientos ocupados:", err);
     return null;
   }
 }

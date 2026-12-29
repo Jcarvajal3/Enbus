@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { WarningCircle } from "@phosphor-icons/react";
 import { CedulaField, TelefonoField } from "@/components/campos";
@@ -18,13 +18,30 @@ interface Props {
   telefonoInicial?: string | null;
   /** Para qué se piden: boletos (por defecto) o encomiendas. Solo cambia el texto de apoyo. */
   contexto?: "boleto" | "envio";
+  /** `id` del <form> cuando el botón de envío vive en la `BarraFlujo` de la página. */
+  idForm?: string;
+  /** Oculta el botón propio (usado junto con `idForm` para mantener un solo botón principal por vista). */
+  ocultarBoton?: boolean;
+  /** Informa cambios de estado de guardado cuando el botón vive fuera. */
+  onPendienteChange?: (pendiente: boolean) => void;
+  /** Bloquea los campos si el padre está ejecutando una acción posterior. */
+  bloqueado?: boolean;
 }
 
 /**
  * Pide en línea la cédula y el teléfono que exige reservar asientos, sin sacar a la persona
  * del flujo. Guarda en `profiles` (server action) y refresca la ruta.
  */
-export function PerfilCompleto({ onListo, cedulaInicial, telefonoInicial, contexto = "boleto" }: Props) {
+export function PerfilCompleto({
+  onListo,
+  cedulaInicial,
+  telefonoInicial,
+  contexto = "boleto",
+  idForm,
+  ocultarBoton = false,
+  onPendienteChange,
+  bloqueado = false,
+}: Props) {
   const router = useRouter();
   const [cedula, setCedula] = useState(cedulaInicial ?? "");
   const [telefono, setTelefono] = useState(telefonoInicial ?? "");
@@ -32,9 +49,15 @@ export function PerfilCompleto({ onListo, cedulaInicial, telefonoInicial, contex
   const [error, setError] = useState<string | null>(null);
   const [pendiente, empezar] = useTransition();
 
+  useEffect(() => {
+    onPendienteChange?.(pendiente);
+  }, [pendiente, onPendienteChange]);
+
+  const ocupado = pendiente || bloqueado;
+
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    if (pendiente) return;
+    if (ocupado) return;
     const faltas = {
       ...(cedulaValida(cedula) ? {} : { cedula: CEDULA_ERROR }),
       ...(telefonoValido(telefono) ? {} : { telefono: TELEFONO_ERROR }),
@@ -60,7 +83,7 @@ export function PerfilCompleto({ onListo, cedulaInicial, telefonoInicial, contex
   };
 
   return (
-    <form onSubmit={enviar} noValidate aria-labelledby="perfil-completo-titulo" className="flex flex-col gap-5">
+    <form id={idForm} onSubmit={enviar} noValidate aria-labelledby="perfil-completo-titulo" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         <h2 id="perfil-completo-titulo" className="text-lg font-semibold">
           Completa tus datos
@@ -91,7 +114,7 @@ export function PerfilCompleto({ onListo, cedulaInicial, telefonoInicial, contex
         error={errores.cedula}
         autoComplete="off"
         enterKeyHint="next"
-        disabled={pendiente}
+        disabled={ocupado}
         required
       />
       <TelefonoField
@@ -104,14 +127,16 @@ export function PerfilCompleto({ onListo, cedulaInicial, telefonoInicial, contex
         error={errores.telefono}
         autoComplete="tel"
         enterKeyHint="done"
-        disabled={pendiente}
+        disabled={ocupado}
         required
       />
 
-      <Button type="submit" size="lg" className="w-full" disabled={pendiente} aria-busy={pendiente || undefined}>
-        {pendiente && <Spinner size="sm" aria-hidden />}
-        {pendiente ? "Guardando…" : "Guardar y continuar"}
-      </Button>
+      {!ocultarBoton && (
+        <Button type="submit" size="lg" className="w-full" disabled={ocupado} aria-busy={ocupado || undefined}>
+          {ocupado && <Spinner size="sm" aria-hidden />}
+          {ocupado ? "Guardando…" : "Guardar y continuar"}
+        </Button>
+      )}
     </form>
   );
 }

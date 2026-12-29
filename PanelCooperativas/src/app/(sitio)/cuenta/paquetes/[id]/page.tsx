@@ -10,10 +10,12 @@ import {
   Users,
 } from "@phosphor-icons/react/dist/ssr";
 import { hora12 } from "@/components/campos";
+import { formatDestinoPaquete } from "@/components/paquetes/helpers";
 import { AccionesPaquete } from "@/components/pasajero/cuenta/acciones-paquete";
 import { CodigoQr } from "@/components/pasajero/cuenta/codigo-qr";
 import { CopiarTexto } from "@/components/pasajero/cuenta/copiar-texto";
 import { EstilosImpresion } from "@/components/pasajero/cuenta/estilos-impresion";
+import type { DatosPaseOffline } from "@/components/pasajero/cuenta/exportar-pase";
 import { aMs, ahoraMs, esUuid } from "@/components/pasajero/cuenta/formato";
 import {
   SELECT_RESERVA_PAQUETE_DETALLE,
@@ -23,6 +25,7 @@ import {
   type ReservaPaqueteDetalle,
 } from "@/components/pasajero/cuenta/paquetes-tipos";
 import { Aviso, ErrorCarga } from "@/components/pasajero/cuenta/piezas";
+import { RefrescoVerificacionVivo } from "@/components/pasajero/cuenta/refresco-verificacion";
 import { ReservaContador } from "@/components/pasajero/cuenta/reserva-contador";
 import { uno } from "@/components/pasajero/cuenta/tipos";
 import { StatusBadge } from "@/components/status-badge";
@@ -123,6 +126,23 @@ export default async function DetalleReservaPaquetePage({
   const montoReembolso = Number(reserva.monto_reembolso) || 0;
   const motivo = reserva.motivo_cancelacion?.trim() ?? "";
 
+  const paseOffline: DatosPaseOffline = {
+    tipo: "paquete",
+    codigo,
+    titulo,
+    subtitulo:
+      paquete?.ciudad_destino || paquete?.estado_destino
+        ? formatDestinoPaquete(paquete.ciudad_destino, paquete.estado_destino)
+        : "Voucher de reserva EnBus",
+    cooperativa: agencia,
+    fechaHora: horaTexto ? `${fechaTexto} · ${horaTexto}` : fechaTexto,
+    puntoSalida: paquete?.punto_encuentro || "Según indicaciones de la agencia",
+    pasajero: reserva.titular_cedula
+      ? `${reserva.titular_nombre} · ${formatCedula(reserva.titular_cedula)}`
+      : reserva.titular_nombre,
+    detalleExtra: `${reserva.cantidad_personas} ${reserva.cantidad_personas === 1 ? "persona" : "personas"}`,
+  };
+
   const hayAlertas =
     (sinPago && Boolean(expira)) ||
     enVerificacion ||
@@ -150,6 +170,7 @@ export default async function DetalleReservaPaquetePage({
 
         <AccionesPaquete
           reservaId={reserva.id}
+          codigo={codigo}
           tituloPaquete={titulo}
           cantidadPersonas={reserva.cantidad_personas}
           pagada={pagada}
@@ -163,6 +184,7 @@ export default async function DetalleReservaPaquetePage({
           totalUsd={totalUsd}
           tasa={tasa}
           pago={puedePagar && metodos.length > 0 ? { metodos, totalUsd } : null}
+          paseOffline={pagada ? paseOffline : null}
           className={vista.accionesCabecera}
         />
       </header>
@@ -182,9 +204,7 @@ export default async function DetalleReservaPaquetePage({
             />
           )}
           {enVerificacion && (
-            <Aviso tono="info" titulo="Pago en verificación">
-              {agencia} está verificando tu pago. Apenas lo apruebe, tu voucher con código QR aparecerá aquí.
-            </Aviso>
+            <RefrescoVerificacionVivo usuarioId={pasajero.id} codigo={codigo} tipo="paquete" />
           )}
           {rechazado && pago?.motivo_rechazo && (
             <Aviso tono="error" titulo="Pago rechazado" vivo>
@@ -267,13 +287,10 @@ export default async function DetalleReservaPaquetePage({
                 <dt>Precio por persona</dt>
                 <dd>{formatMoney({ usd: precioUnitarioUsd, moneda: "USD" }).principal}</dd>
               </div>
-              {paquete?.ciudad_destino && (
+              {(paquete?.ciudad_destino || paquete?.estado_destino) && (
                 <div className={vista.filaDato}>
                   <dt>Destino</dt>
-                  <dd>
-                    {paquete.ciudad_destino}
-                    {paquete.estado_destino ? `, ${paquete.estado_destino}` : ""}
-                  </dd>
+                  <dd>{formatDestinoPaquete(paquete.ciudad_destino, paquete.estado_destino)}</dd>
                 </div>
               )}
             </dl>

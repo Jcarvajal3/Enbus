@@ -278,7 +278,7 @@ export function SelectorFecha({
               data-activo={esOtraActiva || undefined}
               onClick={() => setAbierto((a) => !a)}
             >
-              <CalendarBlank weight="duotone" aria-hidden />
+              <CalendarBlank aria-hidden />
               <span>{esOtraActiva ? etiquetaFechaCorta(value) : "Otra fecha"}</span>
             </button>
           </div>

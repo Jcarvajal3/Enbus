@@ -27,9 +27,10 @@
 .dia {
   display: grid;
   justify-items: center;
+  align-content: center;
   gap: 1px;
-  width: 58px;
-  padding: 8px 0 10px;
+  min-width: 72px;
+  padding: 8px 8px 9px;
   border: 1px solid var(--s-line);
   border-radius: var(--r-md);
   background: var(--s-paper);
@@ -40,8 +41,10 @@
     border-color var(--dur) ease,
     background-color var(--dur) ease;
 }
-a.dia:hover {
-  border-color: var(--s-ink);
+@media (hover: hover) and (pointer: fine) {
+  a.dia:hover {
+    border-color: var(--s-ink);
+  }
 }
 .semana,
 .mes {
@@ -54,10 +57,18 @@ a.dia:hover {
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+.precio {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--s-ok);
+  white-space: nowrap;
+}
 .punto {
   width: 6px;
   height: 6px;
-  margin-top: 4px;
+  margin-top: 6px;
+  margin-bottom: 1px;
   border-radius: var(--r-full);
   background: transparent;
 }
@@ -83,6 +94,9 @@ a.dia:hover {
 .dia[aria-current="date"] .mes,
 .dia[aria-current="date"] .numero {
   color: var(--s-on-night);
+}
+.dia[aria-current="date"] .precio {
+  color: var(--s-sol);
 }
 .dia[aria-current="date"] .punto[data-hay] {
   background: var(--s-sol);

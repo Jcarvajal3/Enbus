@@ -13,17 +13,31 @@ interface Props {
   disabled?: boolean;
   /** Se llama si Google no pudo iniciarse (el aviso lo muestra quien lo usa). */
   onError: () => void;
+  /** Se llama justo antes de redirigir a Google (p. ej. guardar borrador y permitir salir). */
+  onAntes?: () => void;
   texto?: string;
+  /** Posición del separador ("o"): arriba por defecto (en /ingresar y /crear-cuenta). */
+  separador?: "arriba" | "abajo" | "ninguno";
+  textoSeparador?: string;
 }
 
 /** "Continuar con Google": OAuth con retorno al callback del pasajero. */
-export function BotonGoogle({ next, disabled, onError, texto = "Continuar con Google" }: Props) {
+export function BotonGoogle({
+  next,
+  disabled,
+  onError,
+  onAntes,
+  texto = "Continuar con Google",
+  separador = "arriba",
+  textoSeparador = "o",
+}: Props) {
   const [cargando, setCargando] = useState(false);
 
   const iniciar = async () => {
     if (cargando || disabled) return;
     setCargando(true);
     try {
+      onAntes?.();
       const { error } = await createClient().auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo: urlCallback(next) },
@@ -35,11 +49,15 @@ export function BotonGoogle({ next, disabled, onError, texto = "Continuar con Go
     }
   };
 
+  const linea = (
+    <div className={estilos.separador} aria-hidden>
+      {textoSeparador}
+    </div>
+  );
+
   return (
     <>
-      <div className={estilos.separador} aria-hidden>
-        o
-      </div>
+      {separador === "arriba" && linea}
       <Button
         type="button"
         variant="outline"
@@ -52,6 +70,7 @@ export function BotonGoogle({ next, disabled, onError, texto = "Continuar con Go
         {cargando ? <Spinner size="sm" aria-hidden /> : <GoogleLogo aria-hidden />}
         {texto}
       </Button>
+      {separador === "abajo" && linea}
     </>
   );
 }

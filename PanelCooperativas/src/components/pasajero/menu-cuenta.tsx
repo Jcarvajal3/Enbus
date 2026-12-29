@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Buildings, CaretDown, Package, SignOut, Ticket, User, UserGear } from "@phosphor-icons/react";
+import { Buildings, CaretDown, Compass, Lifebuoy, Package, SignOut, Ticket, User, UserGear } from "@phosphor-icons/react";
 import type { AuthChangeEvent, Session, User as UsuarioAuth } from "@supabase/supabase-js";
 import { limpiarBorradoresLocales } from "@/lib/borradores";
 import { INICIO_ADMIN } from "@/lib/admin-navigation";
 import { INICIO } from "@/lib/navigation";
 import { RUTAS_PASAJERO, urlIngresar } from "@/lib/pasajero/rutas";
+import { RUTAS_SITIO } from "@/lib/sitio/urls";
 import { createClient } from "@/lib/supabase/client";
 import estilos from "./menu-cuenta.module.css";
 
@@ -173,6 +174,12 @@ export function MenuCuenta() {
                       </Link>
                     </li>
                     <li>
+                      <Link href={RUTAS_PASAJERO.misPaquetes} className={estilos.item} onClick={() => setAbierto(false)}>
+                        <Compass aria-hidden />
+                        Mis paquetes
+                      </Link>
+                    </li>
+                    <li>
                       <Link href={RUTAS_PASAJERO.misEncomiendas} className={estilos.item} onClick={() => setAbierto(false)}>
                         <Package aria-hidden />
                         Mis encomiendas
@@ -186,6 +193,12 @@ export function MenuCuenta() {
                     </li>
                   </>
                 )}
+                <li>
+                  <Link href={RUTAS_SITIO.ayuda} className={estilos.item} onClick={() => setAbierto(false)}>
+                    <Lifebuoy aria-hidden />
+                    Ayuda
+                  </Link>
+                </li>
                 <li>
                   <button
                     type="button"
@@ -233,6 +246,9 @@ export function CuentaMenuMovil({ alNavegar }: { alNavegar: () => void }) {
         <>
           <Link href={RUTAS_PASAJERO.misBoletos} className={estilos.filaMovil} onClick={alNavegar}>
             Mis boletos
+          </Link>
+          <Link href={RUTAS_PASAJERO.misPaquetes} className={estilos.filaMovil} onClick={alNavegar}>
+            Mis paquetes
           </Link>
           <Link href={RUTAS_PASAJERO.misEncomiendas} className={estilos.filaMovil} onClick={alNavegar}>
             Mis encomiendas

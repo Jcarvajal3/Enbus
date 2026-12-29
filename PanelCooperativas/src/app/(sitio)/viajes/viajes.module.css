@@ -13,6 +13,30 @@
   display: grid;
   gap: 16px;
 }
+.bandaTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+.tasaPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: var(--r-full);
+  background: rgb(255 255 255 / 0.1);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  color: var(--s-on-night);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tasaPill strong {
+  color: var(--s-sol);
+}
 .titulo {
   font-size: clamp(26px, 3vw, 38px);
   font-weight: 700;
@@ -51,6 +75,23 @@
   .rutas {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Encabezado de conteo de salidas */
+.resumenFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.resumenTexto {
+  font-size: 14px;
+  color: var(--s-muted);
+}
+.resumenTexto strong {
+  color: var(--s-ink);
+  font-weight: 700;
 }
 
 /* Herramientas: filtros en pills a la izquierda, orden a la derecha. */
@@ -94,8 +135,10 @@
     background-color var(--dur) ease,
     color var(--dur) ease;
 }
-.pildora:hover {
-  color: var(--s-ink);
+@media (hover: hover) and (pointer: fine) {
+  .pildora:hover {
+    color: var(--s-ink);
+  }
 }
 .pildora[aria-current="true"] {
   background: var(--s-paper);
@@ -112,6 +155,11 @@
 }
 
 /* Estados vacíos */
+.vacioBloque {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
 .vacio {
   display: grid;
   justify-items: center;
@@ -130,8 +178,21 @@
   color: var(--s-muted);
   max-width: 60ch;
 }
+.vacioAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.otrosBloque {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  padding-top: 8px;
+}
 .otrosTitulo {
-  margin-top: 12px;
   font-size: var(--t-small);
   color: var(--s-muted);
 }
@@ -150,5 +211,16 @@
   border-radius: var(--r-sm);
   font-size: 14px;
   text-decoration: none;
+}
+.demandaWrap {
+  width: 100%;
+  max-width: 640px;
+  margin-top: 8px;
+  text-align: left;
+}
+.rutasActivas {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
 }
 

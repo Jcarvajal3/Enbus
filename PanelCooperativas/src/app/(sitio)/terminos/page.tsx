@@ -1,16 +1,18 @@
-import type { Metadata } from "next"
+import type { Metadata } from "next";
+import Link from "next/link";
 
-import { ContactoSoporte, ListaLegal, PaginaLegal, SeccionLegal } from "@/components/sitio/legal"
-import { RUTAS_LEGALES, sitioUrl } from "@/lib/sitio/urls"
+import { ContactoSoporte, ListaLegal, PaginaLegal, SeccionLegal } from "@/components/sitio/legal";
+import { RUTAS_PASAJERO } from "@/lib/pasajero/rutas";
+import { RUTAS_LEGALES, sitioUrl } from "@/lib/sitio/urls";
 
 export const metadata: Metadata = {
   title: "Términos y condiciones",
   description:
     "Cómo funciona EnBus: compra de boletos, pagos en bolívares a la tasa BCV, cancelaciones y reembolsos, y reglas de las encomiendas.",
   ...(sitioUrl() ? { alternates: { canonical: RUTAS_LEGALES.terminos } } : {}),
-}
+};
 
-// Lista referencial de #31 (la misma que muestra la app en "Nueva encomienda").
+// Lista referencial de artículos no permitidos en encomiendas.
 const NO_PERMITIDOS = [
   "Dinero en efectivo, joyas y objetos de valor que no se pueden asegurar.",
   "Armas y municiones, incluidas réplicas, partes de armas y armas blancas.",
@@ -18,13 +20,13 @@ const NO_PERMITIDOS = [
   "Líquidos inflamables o explosivos: gasolina, gas, pinturas con solvente, fuegos artificiales y aerosoles.",
   "Animales vivos, aunque vayan en jaula.",
   "Alimentos perecederos: carne, pescado, lácteos y comida que se daña sin refrigeración.",
-]
+];
 
 export default function TerminosPage() {
   return (
     <PaginaLegal
       titulo="Términos y condiciones"
-      resumen="Las reglas para comprar boletos y enviar encomiendas con EnBus, explicadas sin letra pequeña. Al usar la app o la web aceptas estos términos."
+      resumen="Las reglas para comprar boletos y enviar encomiendas con EnBus, explicadas sin letra pequeña. Al usar la plataforma en enbusve.com aceptas estos términos."
     >
       <SeccionLegal id="que-es" titulo="Qué es EnBus">
         <p>
@@ -35,7 +37,7 @@ export default function TerminosPage() {
         </p>
         <p>
           Solo trabajamos con cooperativas que revisamos antes de publicarlas. Si tienes un problema con un viaje o un
-          envío, escríbele a la cooperativa o a nosotros y te ayudamos a resolverlo.
+          envío, escríbele a la cooperativa o contáctanos y te ayudamos a resolverlo.
         </p>
       </SeccionLegal>
 
@@ -44,7 +46,13 @@ export default function TerminosPage() {
           items={[
             "Para comprar boletos o enviar encomiendas necesitas una cuenta con tu nombre, cédula, teléfono y correo reales. Rastrear un envío no necesita cuenta.",
             "Tu cuenta es personal. Cuida tu contraseña: lo que se haga con tu cuenta se considera hecho por ti.",
-            "Puedes eliminar tu cuenta cuando quieras (ver “Eliminar tu cuenta”).",
+            <>
+              Puedes eliminar tu cuenta cuando quieras (ver{" "}
+              <Link href={RUTAS_LEGALES.eliminarCuenta} className="s-enlace">
+                Eliminar tu cuenta
+              </Link>
+              ).
+            </>,
           ]}
         />
       </SeccionLegal>
@@ -81,7 +89,13 @@ export default function TerminosPage() {
             <>
               <strong>Si la cooperativa cancela el viaje</strong>, te devuelve el <strong>100 %</strong>.
             </>,
-            "El reembolso lo hace la cooperativa, por el mismo medio con que pagaste o el que acuerde contigo. En la app ves cuándo lo envía y su referencia.",
+            <>
+              El reembolso lo hace la cooperativa, por el mismo medio con que pagaste o el que acuerde contigo. En{" "}
+              <Link href={RUTAS_PASAJERO.misBoletos} className="s-enlace">
+                Mis boletos
+              </Link>{" "}
+              ves cuándo lo envía y su referencia.
+            </>,
             "Si la cooperativa cambia la hora de tu viaje, te avisamos. Si la nueva hora no te sirve, escríbele a la cooperativa.",
           ]}
         />
@@ -131,9 +145,9 @@ export default function TerminosPage() {
       <SeccionLegal id="datos" titulo="Tus datos">
         <p>
           Lo que guardamos y para qué está en la{" "}
-          <a href={RUTAS_LEGALES.privacidad} className="s-enlace">
+          <Link href={RUTAS_LEGALES.privacidad} className="s-enlace">
             Política de privacidad
-          </a>
+          </Link>
           .
         </p>
       </SeccionLegal>
@@ -141,16 +155,17 @@ export default function TerminosPage() {
       <SeccionLegal id="cambios" titulo="Cambios a estos términos">
         <p>
           Si cambiamos estos términos, actualizamos la fecha de arriba y, si el cambio es importante, te avisamos en
-          la app.
+          enbusve.com y por correo electrónico.
         </p>
       </SeccionLegal>
 
       <SeccionLegal id="contacto" titulo="Contacto">
-        <ContactoSoporte
-          mensaje="Hola, tengo una pregunta sobre los términos de EnBus."
-          sinCanales={<p>Escríbele a la cooperativa con la que viajas o envías desde la sección Ayuda de la app.</p>}
-        />
+        <p>
+          Si tienes alguna duda sobre estos términos o necesitas ayuda con un viaje o envío, contáctanos por nuestros
+          canales de soporte:
+        </p>
+        <ContactoSoporte mensaje="Hola, tengo una pregunta sobre los términos de EnBus." contexto="terminos" />
       </SeccionLegal>
     </PaginaLegal>
-  )
+  );
 }

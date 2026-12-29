@@ -2,6 +2,7 @@
 // Parseo de los parámetros de /viajes, franjas horarias, orden y filtros. Sin acceso a
 // datos: los tipos vienen de `lib/pasajero/viajes.ts` (solo como tipo).
 
+import { AMENIDADES_BUS, type AmenidadBus } from "@/lib/buses/amenidades";
 import { hoyVE, normalizarCiudad, sumarDiasVE, ZONA_VE } from "@/lib/ve.generated";
 import { RUTAS_PASAJERO } from "@/lib/pasajero/rutas";
 import type { ViajeResumen } from "@/lib/pasajero/viajes";
@@ -27,6 +28,16 @@ export const FRANJAS: { id: Franja; etiqueta: string; rango: string }[] = [
   { id: "noche", etiqueta: "Noche", rango: "6:00 p. m. a 11:59 p. m." },
 ];
 
+export const ETIQUETA_AMENIDAD_CORTA: Record<AmenidadBus, string> = {
+  aire_acondicionado: "A/C",
+  wifi: "Wi-Fi",
+  bano: "Baño",
+  usb: "USB",
+  reclinable: "Reclinable",
+  tv: "TV",
+  equipaje_incluido: "Equipaje",
+};
+
 export interface ParametrosBusqueda {
   origen: string;
   destino: string;
@@ -37,6 +48,7 @@ export interface ParametrosBusqueda {
   orden: Orden;
   cooperativas: string[];
   franjas: Franja[];
+  amenidades: AmenidadBus[];
 }
 
 function primero(v: string | string[] | undefined): string {
@@ -51,7 +63,7 @@ function lista(v: string | string[] | undefined): string[] {
     .filter(Boolean);
 }
 
-/** Lee `origen`, `destino`, `fecha`, `orden`, `coop` y `franja` de la URL; nunca lanza. */
+/** Lee `origen`, `destino`, `fecha`, `orden`, `coop`, `franja` y `amenidad` de la URL; nunca lanza. */
 export function leerParametros(sp: Record<string, string | string[] | undefined>): ParametrosBusqueda {
   const hoy = hoyVE();
   const tope = sumarDiasVE(hoy, DIAS_MAXIMOS);
@@ -59,6 +71,17 @@ export function leerParametros(sp: Record<string, string | string[] | undefined>
   const fechaValida = FECHA_RE.test(f) && f >= hoy && f <= tope && sumarDiasVE(f, 0) === f;
   const orden = primero(sp.orden);
   const franjasValidas = new Set<string>(FRANJAS.map((x) => x.id));
+  const amenidadesValidas = new Set<string>(AMENIDADES_BUS);
+  const amenidadesVistas = new Set<AmenidadBus>();
+  const amenidades: AmenidadBus[] = [];
+  for (const raw of lista(sp.amenidad)) {
+    const clave = raw.toLowerCase();
+    if (amenidadesValidas.has(clave) && !amenidadesVistas.has(clave as AmenidadBus)) {
+      const a = clave as AmenidadBus;
+      amenidadesVistas.add(a);
+      amenidades.push(a);
+    }
+  }
   return {
     origen: normalizarCiudad(primero(sp.origen)),
     destino: normalizarCiudad(primero(sp.destino)),
@@ -67,6 +90,7 @@ export function leerParametros(sp: Record<string, string | string[] | undefined>
     orden: orden === "precio" || orden === "duracion" ? orden : "hora",
     cooperativas: lista(sp.coop),
     franjas: lista(sp.franja).filter((x): x is Franja => franjasValidas.has(x)),
+    amenidades,
   };
 }
 
@@ -85,12 +109,18 @@ export function franjaDe(iso: string): Franja {
 
 export function aplicarFiltros(
   viajes: readonly ViajeResumen[],
-  filtros: { cooperativas: readonly string[]; franjas: readonly Franja[] }
+  filtros: {
+    cooperativas: readonly string[];
+    franjas: readonly Franja[];
+    amenidades?: readonly AmenidadBus[];
+  }
 ): ViajeResumen[] {
+  const amenidades = filtros.amenidades ?? [];
   return viajes.filter(
     (v) =>
       (filtros.cooperativas.length === 0 || filtros.cooperativas.includes(v.cooperativa.id)) &&
-      (filtros.franjas.length === 0 || filtros.franjas.includes(franjaDe(v.salida)))
+      (filtros.franjas.length === 0 || filtros.franjas.includes(franjaDe(v.salida))) &&
+      (amenidades.length === 0 || amenidades.every((a) => v.amenidades.includes(a)))
   );
 }
 
@@ -123,6 +153,7 @@ export function urlBusqueda(base: Partial<Omit<ParametrosBusqueda, "fechaExplici
   if (base.orden && base.orden !== "hora") q.set("orden", base.orden);
   if (base.cooperativas?.length) q.set("coop", base.cooperativas.join(","));
   if (base.franjas?.length) q.set("franja", base.franjas.join(","));
+  if (base.amenidades?.length) q.set("amenidad", base.amenidades.join(","));
   const texto = q.toString();
   return texto ? `${RUTAS_PASAJERO.viajes}?${texto}` : RUTAS_PASAJERO.viajes;
 }

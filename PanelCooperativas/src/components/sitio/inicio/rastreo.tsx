@@ -90,7 +90,8 @@ function Aviso({ estado, id }: { estado: EstadoRastreo; id: string }) {
       break;
     case "no_disponible":
     case "error":
-      texto = "El rastreo no está disponible en este momento. Intenta en unos minutos o revisa el envío en la app.";
+      texto =
+        "El rastreo no está disponible en este momento. Intenta en unos minutos o revisa el envío en tu cuenta en enbusve.com.";
       break;
   }
   if (!texto) return null;
@@ -143,7 +144,7 @@ export function Rastreador() {
           </button>
         </div>
         <p id={`${id}-ayuda`} className={estilos.ayuda}>
-          Está en la guía impresa y en la app. Ej.: EB-261113-04821
+          Está en la guía impresa y en tu sección Mis encomiendas. Ej.: EB-261113-04821
         </p>
       </form>
       <div className={estilos.zona} aria-live="polite">

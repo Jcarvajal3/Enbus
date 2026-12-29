@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { CambiarClave } from "@/components/pasajero/cuenta/clave";
 import { DatosPersonales } from "@/components/pasajero/cuenta/datos-personales";
 import { Notificaciones } from "@/components/pasajero/cuenta/notificaciones";
+import { PasajerosFrecuentes } from "@/components/pasajero/cuenta/pasajeros-frecuentes";
 import { CerrarSesion, EliminarCuenta } from "@/components/pasajero/cuenta/sesion-y-baja";
 import { ErrorCarga } from "@/components/pasajero/cuenta/piezas";
 import estilos from "@/components/pasajero/cuenta/cuenta-ui.module.css";
+import { leerPasajerosFrecuentesServidor } from "@/lib/pasajero/frecuentes";
 import { RUTAS_PASAJERO } from "@/lib/pasajero/rutas";
 import { exigirPasajero } from "@/lib/pasajero/sesion";
 import { createClient } from "@/lib/supabase/server";
@@ -21,13 +23,14 @@ export default async function ConfiguracionPage() {
   const pasajero = await exigirPasajero(RUTAS_PASAJERO.configuracion);
   const supabase = await createClient();
 
-  const [{ data: perfil, error }, { data: usuario }] = await Promise.all([
+  const [{ data: perfil, error }, { data: usuario }, frecuentes] = await Promise.all([
     supabase
       .from("profiles")
       .select("notif_boletos, notif_encomiendas, notif_recordatorios")
       .eq("id", pasajero.id)
       .maybeSingle<FilaPerfil>(),
     supabase.auth.getUser(),
+    leerPasajerosFrecuentesServidor(pasajero.id),
   ]);
 
   if (error) {
@@ -64,6 +67,7 @@ export default async function ConfiguracionPage() {
         telefono={pasajero.telefono ?? ""}
         correo={pasajero.email}
       />
+      <PasajerosFrecuentes inicial={frecuentes} />
       <Notificaciones
         inicial={{
           notif_boletos: perfil?.notif_boletos ?? true,

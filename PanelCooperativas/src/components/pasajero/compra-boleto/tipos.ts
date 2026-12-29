@@ -4,21 +4,24 @@
 
 import type { DetalleEB } from "@/lib/errores";
 
-export const PASOS_COMPRA = ["asientos", "pasajeros", "pago", "listo"] as const;
+export const PASOS_COMPRA = ["asientos", "pasajeros", "cuenta", "pago", "listo"] as const;
 export type PasoCompra = (typeof PASOS_COMPRA)[number];
 
 export const TITULOS_PASO: Record<PasoCompra, string> = {
   asientos: "Elige tus asientos",
   pasajeros: "¿Quién viaja?",
+  cuenta: "Crea tu cuenta para continuar",
   pago: "¿Cómo pagas?",
   listo: "Listo",
 };
 
 /** Nombre corto de cada paso visible, bajo su tramo del indicador. */
 export const ETIQUETAS_PASOS = ["Asiento", "Datos", "Pago"] as const;
+export const ETIQUETAS_PASOS_INVITADO = ["Asiento", "Datos", "Cuenta", "Pago"] as const;
 
 /** Pasos que se muestran en el indicador (el último, "listo", es la confirmación). */
-export const PASOS_VISIBLES: readonly Exclude<PasoCompra, "listo">[] = ["asientos", "pasajeros", "pago"];
+export const PASOS_VISIBLES: readonly Exclude<PasoCompra, "cuenta" | "listo">[] = ["asientos", "pasajeros", "pago"];
+export const PASOS_VISIBLES_INVITADO: readonly Exclude<PasoCompra, "listo">[] = ["asientos", "pasajeros", "cuenta", "pago"];
 
 /** Máximo de asientos por compra (lo mismo que acepta el servidor). */
 export const MAX_ASIENTOS = 10;

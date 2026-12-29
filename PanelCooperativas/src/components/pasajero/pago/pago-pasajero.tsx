@@ -2,7 +2,7 @@
 
 // ─── Pago del pasajero (web) ─────────────────────────────────────────────────
 // Elegir la forma de pago (filas con radio), y con un método elegido dos bloques numerados:
-//   1 · Paga   → los datos de la cuenta, cada uno con su botón de copiar (y "Copiar todo" en Pago Móvil).
+//   1 · Paga   → los datos de la cuenta, cada uno con su botón de copiar (y "Copiar todo").
 //   2 · Reporta → referencia, banco y capture. Fecha (hoy) y monto (el total) ya vienen puestos y se
 //                 pliegan en una línea con "Cambiar": casi nadie los toca.
 // Con `onBarra` (flujo de compra sobre el canvas) los bloques son tarjetas blancas y el total y el botón
@@ -265,17 +265,32 @@ function DatosParaPagar({
   const cedula = metodo.cedulaRif ? formatCedula(metodo.cedulaRif) : null;
   const cedulaVisible = cedula && cedula !== "—" ? cedula : metodo.cedulaRif;
 
-  const todo = movil
+  const lineasTodo = movil
     ? [
         "Pago Móvil",
         banco ? `Banco: ${banco}` : null,
         metodo.numeroCuenta ? `Teléfono: ${sinSeparadores(metodo.numeroCuenta)}` : null,
         metodo.cedulaRif ? `C.I./RIF: ${sinSeparadores(metodo.cedulaRif)}` : null,
-        montoCopia ? `Monto: ${montoCopia}` : null,
+        montoCopia ? `Monto: Bs ${montoCopia}` : montoTexto ? `Monto: ${montoTexto}` : null,
       ]
-        .filter(Boolean)
-        .join("\n")
-    : null;
+    : metodo.tipo === "TRANSFERENCIA_BANCARIA"
+      ? [
+          "Transferencia Bancaria",
+          banco ? `Banco: ${banco}` : null,
+          metodo.numeroCuenta ? `Cuenta: ${sinSeparadores(metodo.numeroCuenta)}` : null,
+          metodo.cedulaRif ? `C.I./RIF: ${sinSeparadores(metodo.cedulaRif)}` : null,
+          metodo.titular ? `Titular: ${metodo.titular}` : null,
+          montoCopia ? `Monto: Bs ${montoCopia}` : montoTexto ? `Monto: ${montoTexto}` : null,
+        ]
+      : [
+          "Zelle",
+          metodo.emailZelle ? `Correo Zelle: ${metodo.emailZelle}` : null,
+          metodo.titular ? `Titular: ${metodo.titular}` : null,
+          montoCopia ? `Monto: USD ${montoCopia}` : montoTexto ? `Monto: ${montoTexto}` : null,
+        ];
+  const partesTodo = lineasTodo.filter((v): v is string => Boolean(v));
+  const todo = partesTodo.length > 1 ? partesTodo.join("\n") : null;
+  const etiquetaMetodo = INFO_METODO[metodo.tipo].titulo;
 
   return (
     <div className="flex flex-col gap-3">
@@ -331,13 +346,18 @@ function DatosParaPagar({
           type="button"
           variant="secondary"
           size="lg"
-          className="mt-2 w-full"
+          className={cn("mt-2 w-full", copiado === "todo" && "text-success-text")}
           onClick={() => copiar("todo", todo)}
-          aria-label={copiado === "todo" ? "Datos del Pago Móvil copiados" : "Copiar todos los datos del Pago Móvil"}
+          aria-label={copiado === "todo" ? `Datos de ${etiquetaMetodo} copiados` : `Copiar todos los datos de ${etiquetaMetodo}`}
         >
           {copiado === "todo" ? <CheckIcon aria-hidden weight="bold" /> : <CopyIcon aria-hidden />}
           {copiado === "todo" ? "¡Copiado!" : "Copiar todo"}
         </Button>
+      )}
+      {montoTexto && (
+        <p className="text-[13px] leading-snug text-muted-foreground">
+          Monto calculado a la tasa BCV oficial vigente durante tu retención de 30 min.
+        </p>
       )}
       {metodo.instrucciones && <p className="text-[13px] text-muted-foreground">{metodo.instrucciones}</p>}
       <p role="status" className="sr-only">

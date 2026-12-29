@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { esUuid } from "@/components/pasajero/cuenta/formato";
 import { exito, falla, fallaDe, fallaDePago, SESION_VENCIDA, type ResultadoAccion } from "@/components/pasajero/cuenta/resultado";
 import { sesionServidor, validarEntradaPago, type EntradaPago } from "@/components/pasajero/cuenta/servidor";
+import { humanizeError } from "@/lib/errores";
 import { RUTAS_PASAJERO, urlBoleto } from "@/lib/pasajero/rutas";
+import { createClient } from "@/lib/supabase/server";
 
 export interface EntradaPagoReserva extends EntradaPago {
   boletoId: string;
@@ -98,5 +100,81 @@ export async function cancelarBoleto(entrada: { boletoId: string; motivo: string
     return exito({ reembolsoUsd: r.reembolso_usd ?? null, reembolsoBsEstimado: r.reembolso_bs_estimado ?? null });
   } catch (err) {
     return fallaDe(err, "cancelar el boleto");
+  }
+}
+
+export interface EntradaCalificacionViaje {
+  boletoId: string;
+  estrellas: number;
+  comentario?: string | null;
+}
+
+/**
+ * Guarda o actualiza la calificación verificada de un viaje ya abordado (`estado === "USADO"`).
+ */
+export async function guardarCalificacionViaje(
+  entrada: EntradaCalificacionViaje
+): Promise<{ success: true } | { success: false; error: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: errAuth,
+  } = await supabase.auth.getUser();
+
+  if (errAuth || !user) {
+    return { success: false, error: SESION_VENCIDA };
+  }
+
+  if (!entrada || !esUuid(entrada.boletoId)) {
+    return { success: false, error: "No encontramos este boleto." };
+  }
+
+  if (!Number.isInteger(entrada.estrellas) || entrada.estrellas < 1 || entrada.estrellas > 5) {
+    return { success: false, error: "Elige una puntuación entre 1 y 5 estrellas." };
+  }
+
+  const comentarioLimpio =
+    typeof entrada.comentario === "string" ? entrada.comentario.trim() : "";
+  if (comentarioLimpio.length > 400) {
+    return { success: false, error: "El comentario no puede superar los 400 caracteres." };
+  }
+
+  try {
+    const { data: boleto, error: errBoleto } = await supabase
+      .from("boletos")
+      .select("id, cooperativa_id, estado")
+      .eq("id", entrada.boletoId)
+      .eq("comprador_id", user.id)
+      .maybeSingle<{ id: string; cooperativa_id: string | null; estado: string }>();
+
+    if (errBoleto) {
+      return { success: false, error: humanizeError(errBoleto, "guardar tu calificación") };
+    }
+    if (!boleto || !boleto.cooperativa_id) {
+      return { success: false, error: "No encontramos este boleto en tu cuenta." };
+    }
+    if (boleto.estado !== "USADO") {
+      return { success: false, error: "Solo puedes calificar viajes que ya realizaste." };
+    }
+
+    const { error: errUpsert } = await supabase.from("calificaciones").upsert(
+      {
+        boleto_id: boleto.id,
+        usuario_id: user.id,
+        cooperativa_id: boleto.cooperativa_id,
+        estrellas: entrada.estrellas,
+        comentario: comentarioLimpio || null,
+      },
+      { onConflict: "boleto_id" }
+    );
+
+    if (errUpsert) {
+      return { success: false, error: humanizeError(errUpsert, "guardar tu calificación") };
+    }
+
+    revalidatePath(urlBoleto(entrada.boletoId));
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: humanizeError(err, "guardar tu calificación") };
   }
 }

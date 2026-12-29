@@ -44,7 +44,7 @@ export default async function IngresarPage({ searchParams }: { searchParams: Pro
     // Una cuenta del panel que llegó al área del pasajero: se le explica (y puede ir a su
     // panel o cerrar sesión) en vez de mandarla al panel sin decir nada.
     if (motivo === MOTIVO_CUENTA_PANEL && cuenta.rol !== "user") {
-      return <AvisoCuentaPanel correo={cuenta.email} />;
+      return <AvisoCuentaPanel correo={cuenta.email} next={next} />;
     }
     const destino = destinoAlIngresar(cuenta, next);
     if (destino) redirect(destino);

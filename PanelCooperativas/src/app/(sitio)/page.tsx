@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { rutasConEnvio } from "@/app/(sitio)/enviar/cotizacion";
 import { Descarga } from "@/components/sitio/inicio/descarga";
 import { Encomiendas } from "@/components/sitio/inicio/encomiendas";
 import { Hero } from "@/components/sitio/inicio/hero";
@@ -8,7 +9,7 @@ import { Preguntas } from "@/components/sitio/inicio/preguntas";
 import { Revelar } from "@/components/sitio/revelar";
 import { destinosConPaquetes, paquetesDestacadosHome } from "@/lib/pasajero/paquetes";
 import { ciudadesConSalidas } from "@/lib/pasajero/viajes";
-import { tasaBCV } from "@/lib/sitio/consultas";
+import { estadisticas, rutasPopulares, tasaBCV } from "@/lib/sitio/consultas";
 import { sitioUrl } from "@/lib/sitio/urls";
 
 const TITULO = "EnBus · Pasajes de bus y encomiendas en Venezuela";
@@ -33,11 +34,14 @@ export const revalidate = 120;
  */
 export default async function Portada() {
   // Cada consulta devuelve null/[] sin configuración o ante un error: la portada se adapta.
-  const [ciudades, tasa, paquetes, destinosPaquetes] = await Promise.all([
+  const [ciudades, rutasEnvio, tasa, paquetes, destinosPaquetes, stats, populares] = await Promise.all([
     ciudadesConSalidas(),
+    rutasConEnvio(),
     tasaBCV(),
     paquetesDestacadosHome(4),
     destinosConPaquetes(),
+    estadisticas(),
+    rutasPopulares(6),
   ]);
 
   const url = sitioUrl();
@@ -61,7 +65,14 @@ export default async function Portada() {
 
   return (
     <>
-      <Hero ciudades={ciudades} destinosPaquetes={destinosPaquetes} />
+      <Hero
+        ciudades={ciudades}
+        rutasEnvio={rutasEnvio}
+        destinosPaquetes={destinosPaquetes}
+        estadisticas={stats}
+        rutasActivas={populares}
+        tasa={tasa}
+      />
       <MasServicios tasa={tasa} paquetes={paquetes} />
       <Encomiendas tasa={tasa} />
       <Preguntas />

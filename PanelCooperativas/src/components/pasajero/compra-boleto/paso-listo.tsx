@@ -7,73 +7,23 @@
 // "Mis boletos" cuando la cooperativa confirma. Las acciones van en la `BarraFlujo` de la página.
 
 import Link from "next/link";
-import {
-  CheckCircleIcon,
-  CheckIcon,
-  ClockIcon,
-  MapPinIcon,
-  QrCodeIcon,
-  ShieldCheckIcon,
-  StorefrontIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+import { CheckCircleIcon, ClockIcon, MapPinIcon } from "@phosphor-icons/react";
 import { IconTile } from "@/components/icon-tile";
 import type { DatosPasajero } from "@/components/boletos/venta/tipos";
+import { EstadoPagoVivo } from "@/components/pasajero/pago/estado-pago-vivo";
 import { formatCiudad } from "@/lib/ciudades";
 import { formatDiaHoraVE } from "@/lib/fechas";
-import { urlBoleto } from "@/lib/pasajero/rutas";
+import { RUTAS_PASAJERO, urlBoleto } from "@/lib/pasajero/rutas";
 import type { ViajePublico } from "@/lib/pasajero/viajes";
-import { cn } from "@/lib/utils";
 import { CuentaRegresiva } from "./cuenta-regresiva";
 import type { ResultadoCompra } from "./tipos";
-
-interface Hito {
-  icono: Icon;
-  texto: string;
-  hecho: boolean;
-}
-
-/** Tres pasos en fila: lo hecho con check, lo que falta apagado. */
-function LineaTiempo({ hitos }: { hitos: Hito[] }) {
-  return (
-    <ol className="m-0 grid list-none grid-cols-3 gap-2 p-0" aria-label="Qué sigue">
-      {hitos.map((h, i) => {
-        const Icono = h.hecho ? CheckIcon : h.icono;
-        return (
-          <li key={h.texto} className="relative flex flex-col items-center gap-2 text-center">
-            {i > 0 && (
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute top-5 right-1/2 h-0.5 w-[calc(100%+0.5rem)]",
-                  hitos[i - 1].hecho && h.hecho ? "bg-success-text" : "bg-surface-dark"
-                )}
-              />
-            )}
-            <span
-              className={cn(
-                "relative z-10 inline-flex size-10 items-center justify-center rounded-full [&_svg]:size-5",
-                h.hecho ? "bg-success-text text-background" : "bg-surface-dark text-muted-foreground"
-              )}
-            >
-              <Icono aria-hidden weight="bold" />
-            </span>
-            <span className={cn("text-[13px] leading-tight font-semibold", h.hecho ? "text-foreground" : "text-muted-foreground")}>
-              {h.texto}
-              <span className="sr-only">{h.hecho ? " (hecho)" : " (pendiente)"}</span>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
 
 export function PasoListo({
   viaje,
   resultado,
   offsetMs,
   pasajeros,
+  compraIdFallback,
   onSalir,
 }: {
   viaje: ViajePublico;
@@ -81,6 +31,8 @@ export function PasoListo({
   offsetMs: number;
   /** Datos de quien viaja por asiento (solo si siguen en memoria: tras recargar no están). */
   pasajeros: Record<string, DatosPasajero>;
+  /** Respaldo del `compra_id` cuando el resumen no trae detalle (pago repetido). */
+  compraIdFallback?: string | null;
   /** Se salió de la pantalla final hacia otra página: limpia lo guardado. */
   onSalir: () => void;
 }) {
@@ -91,18 +43,8 @@ export function PasoListo({
   const destino = formatCiudad(viaje.destino);
   const lugar = viaje.terminalOrigen ?? origen;
   const cantidad = boletos.length;
-
-  const hitos: Hito[] = taquilla
-    ? [
-        { icono: ClockIcon, texto: "Apartado", hecho: true },
-        { icono: StorefrontIcon, texto: "Paga en taquilla", hecho: false },
-        { icono: QrCodeIcon, texto: "Boleto con QR", hecho: false },
-      ]
-    : [
-        { icono: CheckIcon, texto: "Pago enviado", hecho: true },
-        { icono: ShieldCheckIcon, texto: "Lo verifican", hecho: false },
-        { icono: QrCodeIcon, texto: "Boleto con QR", hecho: false },
-      ];
+  const referenciaId = resumen?.compraId || compraIdFallback || "";
+  const hrefDetalle = boletos[0] ? urlBoleto(boletos[0].id) : RUTAS_PASAJERO.misBoletos;
 
   return (
     <div className="flex flex-col gap-6">
@@ -135,9 +77,14 @@ export function PasoListo({
         </div>
       )}
 
-      <div className="rounded-xl bg-card p-5 shadow-card">
-        <LineaTiempo hitos={hitos} />
-      </div>
+      <EstadoPagoVivo
+        tipo="boleto"
+        referenciaId={referenciaId}
+        codigoReferencia={boletos[0]?.codigoBoleto}
+        hrefDetalle={hrefDetalle}
+        modo={taquilla ? "taquilla" : "pago"}
+        onSalir={onSalir}
+      />
 
       {boletos.length > 0 && (
         <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2" aria-label="Tus boletos">

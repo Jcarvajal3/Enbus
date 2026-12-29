@@ -1,13 +1,46 @@
 import { Buscador } from "@/components/pasajero/busqueda/buscador";
+import type { RutasEnvio } from "@/components/pasajero/encomienda/tipos";
+import type { TasaRef } from "@/lib/dinero.generated";
 import type { DestinoPaquete } from "@/lib/pasajero/paquetes";
 import type { CiudadesConSalidas } from "@/lib/pasajero/viajes";
+import type { Estadisticas, RutaPopular } from "@/lib/sitio/consultas";
+import { HeroRutasRapidas } from "./hero-rutas-rapidas";
 import s from "./hero.module.css";
 
-const METRICAS = [
-  { valor: "+45", etiqueta: "Rutas activas", tono: "ink" as const },
-  { valor: "QR", etiqueta: "Boleto digital", tono: "ink" as const },
-  { valor: "BCV", etiqueta: "Tasa del día", tono: "sol" as const },
-] as const;
+interface MetricaHero {
+  valor: string;
+  etiqueta: string;
+  tono: "ink" | "sol";
+}
+
+function construirMetricas(estadisticas?: Estadisticas | null): MetricaHero[] {
+  let primera: MetricaHero;
+  if (estadisticas && estadisticas.rutas > 0) {
+    primera = {
+      valor: String(estadisticas.rutas),
+      etiqueta: estadisticas.rutas === 1 ? "Ruta activa" : "Rutas activas",
+      tono: "ink",
+    };
+  } else if (estadisticas && estadisticas.ciudades > 0) {
+    primera = {
+      valor: String(estadisticas.ciudades),
+      etiqueta: estadisticas.ciudades === 1 ? "Ciudad conectada" : "Ciudades conectadas",
+      tono: "ink",
+    };
+  } else {
+    primera = {
+      valor: "Directo",
+      etiqueta: "Sin intermediarios",
+      tono: "ink",
+    };
+  }
+
+  return [
+    primera,
+    { valor: "QR", etiqueta: "Boleto digital", tono: "ink" },
+    { valor: "BCV", etiqueta: "Tasa del día", tono: "sol" },
+  ];
+}
 
 /**
  * Portada: titular claro a la izquierda con indicadores clave y el buscador protagonista a la
@@ -15,18 +48,28 @@ const METRICAS = [
  */
 export function Hero({
   ciudades,
+  rutasEnvio,
   destinosPaquetes = [],
+  estadisticas = null,
+  rutasActivas = [],
+  tasa = null,
 }: {
   ciudades: CiudadesConSalidas;
+  rutasEnvio?: RutasEnvio;
   destinosPaquetes?: DestinoPaquete[];
+  estadisticas?: Estadisticas | null;
+  rutasActivas?: RutaPopular[];
+  tasa?: TasaRef | null;
 }) {
+  const metricas = construirMetricas(estadisticas);
+
   return (
     <section id="inicio" aria-labelledby="hero-titulo" className={s.hero}>
       <div className={`s-marco ${s.rejilla}`}>
         <div className={s.cabeza}>
           <span className={s.eyebrow}>
-            <span className={s.eyebrowDot} aria-hidden />
-            Plataforma líder de movilidad en Venezuela
+            <span className={s.eyebrowDot} aria-hidden="true" />
+            Compra directo a cooperativas verificadas
           </span>
 
           <h1 id="hero-titulo" className={s.titulo}>
@@ -37,16 +80,15 @@ export function Hero({
           </h1>
 
           <p className={`${s.bajada} ${s.bajadaMovil}`}>
-            Pasajes, traslados y encomiendas en toda Venezuela.
+            Pasajes, paquetes turísticos y encomiendas en toda Venezuela a tasa BCV.
           </p>
           <p className={`${s.bajada} ${s.bajadaEscritorio}`}>
-            Compra pasajes interurbanos, cotiza encomiendas, reserva traslados ejecutivos al
-            aeropuerto y descubre paquetes turísticos y posadas aliadas con cálculo automático a
-            tasa BCV.
+            Compra pasajes interurbanos directo a cooperativas verificadas, reserva paquetes
+            turísticos y cotiza encomiendas con cálculo automático a tasa BCV.
           </p>
 
           <ul className={s.metricas} aria-label="Ventajas de EnBus">
-            {METRICAS.map((m) => (
+            {metricas.map((m) => (
               <li key={m.etiqueta} className={s.metrica}>
                 <strong className={`${s.metricaValor} s-num`} data-tono={m.tono}>
                   {m.valor}
@@ -58,7 +100,13 @@ export function Hero({
         </div>
 
         <div id="buscador" className={s.buscador}>
-          <Buscador ciudades={ciudades} destinosPaquetes={destinosPaquetes} modo="hero" />
+          <Buscador
+            ciudades={ciudades}
+            rutasEnvio={rutasEnvio}
+            destinosPaquetes={destinosPaquetes}
+            modo="hero"
+          />
+          {rutasActivas.length > 0 && <HeroRutasRapidas rutas={rutasActivas} tasa={tasa} />}
         </div>
       </div>
     </section>

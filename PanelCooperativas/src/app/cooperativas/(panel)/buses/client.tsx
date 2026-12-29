@@ -2,8 +2,9 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowCounterClockwise, DotsThree, Info, PencilSimple, Plus, Prohibit, Trash } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Check, DotsThree, Info, PencilSimple, Plus, Prohibit, Trash } from "@phosphor-icons/react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -28,15 +29,46 @@ import { requireOnline } from "@/components/connectivity-banner";
 import { avisarError, avisarExito } from "@/lib/avisos";
 import { humanizeError } from "@/lib/errores";
 import { formatTelefono } from "@/lib/ve";
+import {
+  AMENIDADES_BUS,
+  ETIQUETA_AMENIDAD_BUS,
+  ETIQUETA_TIPO_UNIDAD,
+  TIPOS_UNIDAD,
+  type AmenidadBus,
+  type TipoUnidad,
+} from "@/lib/buses/amenidades";
 import { ICONO_SECCION } from "@/lib/navigation";
 import type { Bus } from "@/lib/types/operacion";
 import { cn } from "@/lib/utils";
 import { cambiarActivoBus, eliminarBus, guardarBus, revisarViajesBus, type CampoBus } from "./actions";
 
+export type BusConDetalles = Bus & {
+  tipo_unidad: TipoUnidad;
+  amenidades: AmenidadBus[];
+  politica_equipaje: string | null;
+};
+
 const ASIENTOS_MAX = 80;
+const POLITICA_EQUIPAJE_MAX = 160;
 
 /** Campos que muestran su propio error bajo el campo (el resto va en el aviso de arriba). */
-const CAMPOS_CON_ERROR_PROPIO: readonly string[] = ["unidad", "placa", "asientos", "telefono"];
+const CAMPOS_CON_ERROR_PROPIO: readonly string[] = [
+  "unidad",
+  "placa",
+  "asientos",
+  "telefono",
+  "politica_equipaje",
+];
+
+const ETIQUETA_AMENIDAD_CORTA: Record<AmenidadBus, string> = {
+  aire_acondicionado: "A/C",
+  wifi: "Wi-Fi",
+  bano: "Baño",
+  usb: "USB",
+  reclinable: "Reclinable",
+  tv: "TV",
+  equipaje_incluido: "Equipaje",
+};
 
 /** Nombre del bus en títulos y avisos: su número de unidad. */
 function nombreBus(bus: Pick<Bus, "numero_unidad">) {
@@ -47,7 +79,7 @@ function plural(n: number, uno: string, varios: string) {
   return n === 1 ? uno : varios.replace("{n}", String(n));
 }
 
-function CeldaUnidad({ bus }: { bus: Bus }) {
+function CeldaUnidad({ bus }: { bus: BusConDetalles }) {
   return (
     <span className="flex flex-col">
       <span>{bus.numero_unidad}</span>
@@ -56,13 +88,46 @@ function CeldaUnidad({ bus }: { bus: Bus }) {
   );
 }
 
-export function BusesClient({ buses, errorCarga }: { buses: Bus[]; errorCarga: string | null }) {
+function CeldaServicio({ bus }: { bus: BusConDetalles }) {
+  const visibles = bus.amenidades.slice(0, 3);
+  const restantes = bus.amenidades.length - visibles.length;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge variant="secondary">{ETIQUETA_TIPO_UNIDAD[bus.tipo_unidad]}</Badge>
+        {visibles.map((a) => (
+          <Badge key={a} variant="outline" title={ETIQUETA_AMENIDAD_BUS[a]}>
+            {ETIQUETA_AMENIDAD_CORTA[a]}
+          </Badge>
+        ))}
+        {restantes > 0 && (
+          <Badge
+            variant="outline"
+            title={bus.amenidades
+              .slice(3)
+              .map((a) => ETIQUETA_AMENIDAD_BUS[a])
+              .join(", ")}
+          >
+            +{restantes}
+          </Badge>
+        )}
+      </div>
+      {bus.politica_equipaje && (
+        <span className="max-w-[260px] truncate text-[12px] text-muted-foreground" title={bus.politica_equipaje}>
+          {bus.politica_equipaje}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function BusesClient({ buses, errorCarga }: { buses: BusConDetalles[]; errorCarga: string | null }) {
   const router = useRouter();
   const uid = useId();
   const { visibles, pagina, paginas, ir } = usePaginacion(buses);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editando, setEditando] = useState<Bus | null>(null);
+  const [editando, setEditando] = useState<BusConDetalles | null>(null);
   const [isPending, startTransition] = useTransition();
   /** Fila con una revisión en curso (desactivar o eliminar). */
   const [revisandoId, setRevisandoId] = useState<string | null>(null);
@@ -73,14 +138,17 @@ export function BusesClient({ buses, errorCarga }: { buses: Bus[]; errorCarga: s
   const [asientos, setAsientos] = useState("");
   const [chofer, setChofer] = useState("");
   const [telefono, setTelefono] = useState("");
+  const [tipoUnidad, setTipoUnidad] = useState<TipoUnidad>("ESTANDAR");
+  const [amenidades, setAmenidades] = useState<AmenidadBus[]>([]);
+  const [politicaEquipaje, setPoliticaEquipaje] = useState("");
   const [activo, setActivo] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const [errorCampo, setErrorCampo] = useState<CampoBus | null>(null);
 
   // Desactivar un bus con viajes programados (con confirmación)
-  const [desactivar, setDesactivar] = useState<{ bus: Bus; programados: number } | null>(null);
+  const [desactivar, setDesactivar] = useState<{ bus: BusConDetalles; programados: number } | null>(null);
   // Eliminar (solo sin viajes)
-  const [eliminar, setEliminar] = useState<Bus | null>(null);
+  const [eliminar, setEliminar] = useState<BusConDetalles | null>(null);
 
   function abrirCrear() {
     setEditando(null);
@@ -89,23 +157,35 @@ export function BusesClient({ buses, errorCarga }: { buses: Bus[]; errorCarga: s
     setAsientos("");
     setChofer("");
     setTelefono("");
+    setTipoUnidad("ESTANDAR");
+    setAmenidades([]);
+    setPoliticaEquipaje("");
     setActivo(true);
     setFormError(null);
     setErrorCampo(null);
     setIsModalOpen(true);
   }
 
-  function abrirEditar(bus: Bus) {
+  function abrirEditar(bus: BusConDetalles) {
     setEditando(bus);
     setUnidad(bus.numero_unidad);
     setPlaca(bus.placa ?? "");
     setAsientos(String(bus.asientos));
     setChofer(bus.chofer_nombre ?? "");
     setTelefono(bus.chofer_telefono ?? "");
+    setTipoUnidad(bus.tipo_unidad);
+    setAmenidades(bus.amenidades);
+    setPoliticaEquipaje(bus.politica_equipaje ?? "");
     setActivo(bus.activo);
     setFormError(null);
     setErrorCampo(null);
     setIsModalOpen(true);
+  }
+
+  function alternarAmenidad(valor: AmenidadBus) {
+    setAmenidades((actual) =>
+      actual.includes(valor) ? actual.filter((item) => item !== valor) : [...actual, valor]
+    );
   }
 
   const limpiarError = (campo: CampoBus) => {
@@ -125,8 +205,14 @@ export function BusesClient({ buses, errorCarga }: { buses: Bus[]; errorCarga: s
       document.getElementById(`${uid}-asientos`)?.focus();
       return;
     }
-    // El Switch controlado no entra solo en el FormData.
+    // Controles manejados por estado React se añaden explícitamente al FormData.
     formData.set("activo", activo ? "on" : "off");
+    formData.set("tipo_unidad", tipoUnidad);
+    formData.delete("amenidades");
+    for (const a of amenidades) {
+      formData.append("amenidades", a);
+    }
+    formData.set("politica_equipaje", politicaEquipaje);
     startTransition(async () => {
       try {
         const res = await requireOnline(() => guardarBus(formData, editando?.id))();
@@ -144,7 +230,7 @@ export function BusesClient({ buses, errorCarga }: { buses: Bus[]; errorCarga: s
     });
   }
 
-  function alternarActivo(bus: Bus) {
+  function alternarActivo(bus: BusConDetalles) {
     if (!bus.activo) {
       startTransition(async () => {
         try {
@@ -192,7 +278,7 @@ export function BusesClient({ buses, errorCarga }: { buses: Bus[]; errorCarga: s
     return { ok: true };
   }
 
-  function pedirEliminar(bus: Bus) {
+  function pedirEliminar(bus: BusConDetalles) {
     setRevisandoId(bus.id);
     startTransition(async () => {
       try {
@@ -281,7 +367,15 @@ export function BusesClient({ buses, errorCarga }: { buses: Bus[]; errorCarga: s
                 title={bus.numero_unidad}
                 subtitle={[bus.placa ? `Placa ${bus.placa}` : null, bus.chofer_nombre || "Sin chofer"].filter(Boolean).join(" · ")}
                 badge={<StatusBadge status={bus.activo ? "ACTIVO" : "INACTIVO"} dominio="recurso" />}
-                meta={`${bus.asientos} asientos`}
+                meta={[
+                  `${bus.asientos} asientos`,
+                  ETIQUETA_TIPO_UNIDAD[bus.tipo_unidad],
+                  bus.amenidades.length > 0
+                    ? plural(bus.amenidades.length, "1 amenidad", "{n} amenidades")
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               />
             )}
             tabla={() => (
@@ -290,6 +384,7 @@ export function BusesClient({ buses, errorCarga }: { buses: Bus[]; errorCarga: s
               <TableRow>
                 <TableHead>Unidad</TableHead>
                 <TableHead className="text-right">Asientos</TableHead>
+                <TableHead>Servicio</TableHead>
                 <TableHead>Chofer</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead className="text-right">
@@ -308,6 +403,9 @@ export function BusesClient({ buses, errorCarga }: { buses: Bus[]; errorCarga: s
                     <CeldaUnidad bus={bus} />
                   </CeldaEnlace>
                   <TableCell className="text-right tabular-nums">{bus.asientos}</TableCell>
+                  <TableCell className="whitespace-normal">
+                    <CeldaServicio bus={bus} />
+                  </TableCell>
                   <TableCell className="whitespace-normal">
                     {bus.chofer_nombre ? (
                       <span className="flex flex-col">
@@ -437,6 +535,81 @@ export function BusesClient({ buses, errorCarga }: { buses: Bus[]; errorCarga: s
                 }}
                 error={errorCampo === "asientos" ? formError : null}
                 ayuda={`Los que se venden en cada viaje de este bus (1 a ${ASIENTOS_MAX}).`}
+              />
+
+              <fieldset className="grid gap-2">
+                <legend className="text-[13px] font-medium text-foreground">Tipo de unidad</legend>
+                <div role="radiogroup" aria-label="Tipo de unidad" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {TIPOS_UNIDAD.map((tipo) => {
+                    const seleccionado = tipoUnidad === tipo;
+                    return (
+                      <button
+                        key={tipo}
+                        type="button"
+                        role="radio"
+                        aria-checked={seleccionado}
+                        onClick={() => {
+                          setTipoUnidad(tipo);
+                          limpiarError("tipo_unidad");
+                        }}
+                        className={cn(
+                          "min-h-10 rounded-md border px-3 py-2 text-center text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          seleccionado
+                            ? "border-primary bg-primary text-primary-foreground font-semibold"
+                            : "border-border bg-card text-foreground hover:bg-muted"
+                        )}
+                      >
+                        {ETIQUETA_TIPO_UNIDAD[tipo]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset className="grid gap-2">
+                <legend className="text-[13px] font-medium text-foreground">Amenidades a bordo (opcional)</legend>
+                <div className="flex flex-wrap gap-2">
+                  {AMENIDADES_BUS.map((amenidad) => {
+                    const activa = amenidades.includes(amenidad);
+                    return (
+                      <button
+                        key={amenidad}
+                        type="button"
+                        aria-pressed={activa}
+                        onClick={() => alternarAmenidad(amenidad)}
+                        className={cn(
+                          "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          activa
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-card text-foreground hover:bg-muted"
+                        )}
+                      >
+                        {activa && <Check className="size-3.5 shrink-0" weight="bold" aria-hidden />}
+                        {ETIQUETA_AMENIDAD_BUS[amenidad]}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[13px] text-muted-foreground">
+                  Los pasajeros las ven al comparar salidas y pueden filtrar por ellas.
+                </p>
+              </fieldset>
+
+              <Campo
+                id={`${uid}-politica_equipaje`}
+                name="politica_equipaje"
+                label="Política de equipaje"
+                opcional
+                maxLength={POLITICA_EQUIPAJE_MAX}
+                placeholder="Ej. 1 maleta de 20 kg + bolso de mano"
+                enterKeyHint="next"
+                value={politicaEquipaje}
+                onChange={(v) => {
+                  setPoliticaEquipaje(v);
+                  limpiarError("politica_equipaje");
+                }}
+                error={errorCampo === "politica_equipaje" ? formError : null}
+                ayuda="Se muestra de forma breve en los resultados de búsqueda (máx. 160 caracteres)."
               />
 
               <fieldset className="grid gap-4">
