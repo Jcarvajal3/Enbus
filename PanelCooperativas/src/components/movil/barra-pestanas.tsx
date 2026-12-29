@@ -21,6 +21,8 @@ const TONO_GRUPO: Record<string, IconTileTone> = {
   boletos: "sky",
   encomiendas: "coral",
   paquetes: "mint",
+  reservas: "sky",
+  pagos: "mint",
   cooperativas: "sky",
   operacion: "coral",
 };

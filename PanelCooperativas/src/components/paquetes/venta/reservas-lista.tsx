@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, Plus, X } from "@phosphor-icons/react";
+import { CalendarCheck, Plus, Users, X } from "@phosphor-icons/react";
 import { BarraFiltros, TabsUrl } from "@/components/barra-filtros";
 import { EmptyState } from "@/components/empty-state";
 import { EntityCard } from "@/components/entity-card";
@@ -25,6 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useCambiarParams, useParamUrl } from "@/hooks/use-param-url";
+import { formatUsd } from "@/lib/dinero";
 import { formatFechaCalendario } from "@/lib/fechas";
 import { normalizarTextoBusqueda } from "@/components/paquetes/helpers";
 import { ReservaDetalleSheet } from "./reserva-detalle-sheet";
@@ -54,8 +55,9 @@ export function ReservasLista({
   const [estadoUrl] = useParamUrl("estado", TAB_TODAS);
   const [queryUrl] = useParamUrl("q", "");
   const [paqueteUrl] = useParamUrl("paquete", "");
+  const [fechaUrl] = useParamUrl("fecha", "");
+  const [reservaUrl, setReservaUrl] = useParamUrl("reserva", "");
   const cambiarParams = useCambiarParams();
-  const [seleccionadaId, setSeleccionadaId] = useState<string | null>(null);
 
   const tabActivo: TabEstadoReserva = useMemo(() => {
     if (
@@ -90,10 +92,27 @@ export function ReservasLista({
     return reservas.filter((r) => {
       if (tabActivo !== TAB_TODAS && r.estado !== tabActivo) return false;
       if (paqueteUrl && r.paquete_id !== paqueteUrl) return false;
+      if (fechaUrl && r.salida?.fecha_inicio !== fechaUrl) return false;
       if (termino && !textoBuscableReserva(r).includes(termino)) return false;
       return true;
     });
-  }, [reservas, tabActivo, paqueteUrl, queryUrl]);
+  }, [reservas, tabActivo, paqueteUrl, fechaUrl, queryUrl]);
+
+  const resumenFiltrado = useMemo(() => {
+    let personas = 0;
+    let totalUsd = 0;
+    for (const r of filtradas) {
+      if (r.estado !== "CANCELADA" && r.estado !== "EXPIRADA") {
+        personas += r.cantidad_personas;
+        totalUsd += r.total_usd;
+      }
+    }
+    return {
+      cantidad: filtradas.length,
+      personas,
+      totalUsd: Math.round(totalUsd * 100) / 100,
+    };
+  }, [filtradas]);
 
   const { visibles, pagina, paginas, ir } = usePaginacion(filtradas);
 
@@ -114,13 +133,16 @@ export function ReservasLista({
   );
 
   const reservaSeleccionada = useMemo(
-    () => reservas.find((r) => r.id === seleccionadaId) ?? null,
-    [reservas, seleccionadaId]
+    () => (reservaUrl ? (reservas.find((r) => r.id === reservaUrl) ?? null) : null),
+    [reservas, reservaUrl]
   );
 
   const mostrarPrincipalEnHeader = !errorCarga && reservas.length > 0;
   const hayFiltrosActivos =
-    tabActivo !== TAB_TODAS || queryUrl.trim().length > 0 || paqueteUrl.trim().length > 0;
+    tabActivo !== TAB_TODAS ||
+    queryUrl.trim().length > 0 ||
+    paqueteUrl.trim().length > 0 ||
+    fechaUrl.trim().length > 0;
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
@@ -181,7 +203,24 @@ export function ReservasLista({
                   ]
                 : undefined
             }
+            fechas={[{ param: "fecha", etiqueta: "Fecha de salida" }]}
           />
+
+          {filtradas.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-card px-4 py-3 text-[13px] text-muted-foreground shadow-card tabular-nums">
+              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                <CalendarCheck className="size-4 text-muted-foreground" aria-hidden />
+                {resumenFiltrado.cantidad} {resumenFiltrado.cantidad === 1 ? "reserva" : "reservas"}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Users className="size-4 text-muted-foreground" aria-hidden />
+                {textoPersonas(resumenFiltrado.personas)} activas
+              </span>
+              <span className="ml-auto font-semibold text-foreground">
+                Total activo: {formatUsd(resumenFiltrado.totalUsd)}
+              </span>
+            </div>
+          )}
 
           <Card className="gap-0 overflow-hidden p-0 max-md:overflow-visible max-md:bg-transparent max-md:shadow-none">
             <ListaResponsive
@@ -201,7 +240,7 @@ export function ReservasLista({
                           type="button"
                           variant="outline"
                           size="lg"
-                          onClick={() => cambiarParams({ estado: null, q: null, paquete: null })}
+                          onClick={() => cambiarParams({ estado: null, q: null, paquete: null, fecha: null })}
                         >
                           <X aria-hidden />
                           Limpiar filtros
@@ -232,7 +271,7 @@ export function ReservasLista({
                         <TableRow
                           key={r.id}
                           className="relative cursor-pointer"
-                          onClick={() => setSeleccionadaId(r.id)}
+                          onClick={() => setReservaUrl(r.id)}
                         >
                           <TableCell>
                             <button
@@ -240,7 +279,7 @@ export function ReservasLista({
                               aria-label={`Ver detalle de reserva ${r.codigo_reserva}`}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setSeleccionadaId(r.id);
+                                setReservaUrl(r.id);
                               }}
                               className="rounded-sm font-mono text-[15px] font-semibold text-foreground tabular-nums outline-none after:absolute after:inset-0 focus-visible:ring-[3px] focus-visible:ring-accent-strong/30"
                             >
@@ -271,7 +310,7 @@ export function ReservasLista({
                             {r.cantidad_personas}
                           </TableCell>
                           <TableCell className="text-right">
-                            <Monto usd={r.total_usd} size="sm" align="right" />
+                            <Monto usd={r.total_usd} size="sm" align="right" compacto />
                           </TableCell>
                           <TableCell>
                             <StatusBadge status={estadoUi} dominio="reserva_paquete" />
@@ -289,11 +328,12 @@ export function ReservasLista({
 
                 return (
                   <EntityCard
-                    onClick={() => setSeleccionadaId(r.id)}
+                    onClick={() => setReservaUrl(r.id)}
                     leading={<IconTile icon={CalendarCheck} tone="sky" size="md" />}
                     title={r.titular_nombre}
                     subtitle={`${tituloPaquete} · ${fechaTxt}`}
-                    adorno={<Monto usd={r.total_usd} size="sm" align="right" />}
+                    lineasSubtitulo={2}
+                    adorno={<Monto usd={r.total_usd} tasa={null} size="sm" align="right" />}
                     badge={<StatusBadge status={estadoUi} dominio="reserva_paquete" />}
                     meta={`${r.codigo_reserva} · ${textoPersonas(r.cantidad_personas)}`}
                   />
@@ -309,7 +349,7 @@ export function ReservasLista({
         reserva={reservaSeleccionada}
         open={reservaSeleccionada !== null}
         onOpenChange={(abierta) => {
-          if (!abierta) setSeleccionadaId(null);
+          if (!abierta) setReservaUrl(null);
         }}
         onActualizado={() => router.refresh()}
       />

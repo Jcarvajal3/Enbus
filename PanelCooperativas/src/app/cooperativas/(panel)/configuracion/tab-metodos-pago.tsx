@@ -6,7 +6,6 @@ import {
   Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BarraAccionFija } from "@/components/barra-accion-fija";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -162,10 +161,13 @@ function filasPasajero(m: {
 
 interface MetodosPagoTabProps {
   metodos: MetodoPagoCooperativa[];
+  soloAgencia?: boolean;
   errorCarga?: string | null;
 }
 
-export function MetodosPagoTab({ metodos: initialMetodos, errorCarga = null }: MetodosPagoTabProps) {
+export function MetodosPagoTab({ metodos: initialMetodos, soloAgencia = false, errorCarga = null }: MetodosPagoTabProps) {
+  const persona = soloAgencia ? "cliente" : "pasajero";
+  const personas = soloAgencia ? "clientes" : "pasajeros";
   const router = useRouter();
   const uid = useId();
   const id = (s: string) => `${uid}-${s}`;
@@ -317,7 +319,7 @@ export function MetodosPagoTab({ metodos: initialMetodos, errorCarga = null }: M
     <Card>
       <CardHeader>
         <CardTitle>Métodos de pago</CardTitle>
-        <CardDescription>Los pasajeros solo ven los activos.</CardDescription>
+        <CardDescription>Los {personas} solo ven los activos.</CardDescription>
         {!showForm && metodos.length > 0 && (
           <CardAction anchoMovil>
             <Button size="lg" onClick={openCreate}>
@@ -417,7 +419,7 @@ export function MetodosPagoTab({ metodos: initialMetodos, errorCarga = null }: M
                     onChange={(v) => setField("email_zelle", v)}
                     type="email"
                     inputMode="email"
-                    placeholder="Ej. pagos@tucooperativa.com"
+                    placeholder={soloAgencia ? "Ej. pagos@tuagencia.com" : "Ej. pagos@tucooperativa.com"}
                     maxLength={120}
                     error={errores.email_zelle}
                     disabled={guardando}
@@ -442,7 +444,7 @@ export function MetodosPagoTab({ metodos: initialMetodos, errorCarga = null }: M
                     label="Titular"
                     value={form.titular}
                     onChange={(v) => setField("titular", v)}
-                    placeholder="Ej. Transporte Los Andes C.A."
+                    placeholder={soloAgencia ? "Ej. Viajes Mérida C.A." : "Ej. Transporte Los Andes C.A."}
                     maxLength={120}
                     error={errores.titular}
                     disabled={guardando}
@@ -452,7 +454,7 @@ export function MetodosPagoTab({ metodos: initialMetodos, errorCarga = null }: M
 
                 <div className="flex flex-col gap-2 md:col-span-2">
                   <Label htmlFor={id("instrucciones")}>
-                    {form.tipo === "EFECTIVO" ? "Instrucciones (opcional)" : "Instrucciones para el pasajero (opcional)"}
+                    {form.tipo === "EFECTIVO" ? "Instrucciones (opcional)" : `Instrucciones para el ${persona} (opcional)`}
                   </Label>
                   <Textarea
                     id={id("instrucciones")}
@@ -463,8 +465,12 @@ export function MetodosPagoTab({ metodos: initialMetodos, errorCarga = null }: M
                     disabled={guardando}
                     placeholder={
                       form.tipo === "EFECTIVO"
-                        ? "Ej. Paga en la taquilla antes de abordar."
-                        : "Ej. En el concepto escribe tu número de boleto."
+                        ? soloAgencia
+                          ? "Ej. Paga en nuestra oficina antes de la salida."
+                          : "Ej. Paga en la taquilla antes de abordar."
+                        : soloAgencia
+                          ? "Ej. En el concepto escribe tu código de reserva."
+                          : "Ej. En el concepto escribe tu número de boleto."
                     }
                   />
                 </div>
@@ -472,12 +478,12 @@ export function MetodosPagoTab({ metodos: initialMetodos, errorCarga = null }: M
 
               {/* Vista previa */}
               <section
-                aria-label="Así lo verá el pasajero"
+                aria-label={`Así lo verá el ${persona}`}
                 className="flex flex-col gap-2 self-start rounded-md bg-surface p-4 text-[15px]"
               >
                 <p className="flex items-center gap-2 font-medium text-foreground">
                   <Eye className="size-4" aria-hidden />
-                  Así lo verá el pasajero
+                  Así lo verá el {persona}
                 </p>
                 <p className="text-[13px] text-muted-foreground">{METODO_PAGO[form.tipo]}</p>
                 {form.tipo === "EFECTIVO" ? (
@@ -502,15 +508,15 @@ export function MetodosPagoTab({ metodos: initialMetodos, errorCarga = null }: M
 
             {errorGeneral && <AvisoError>{errorGeneral}</AvisoError>}
 
-            <BarraAccionFija>
-              <Button type="button" variant="outline" onClick={closeForm} disabled={guardando}>
+            <div className="flex flex-col-reverse gap-2 pt-2 md:flex-row md:justify-end md:gap-3">
+              <Button type="button" variant="outline" size="lg" onClick={closeForm} disabled={guardando} className="max-md:w-full">
                 Cancelar
               </Button>
-              <Button type="submit" disabled={guardando} aria-busy={guardando || undefined}>
+              <Button type="submit" size="lg" disabled={guardando} aria-busy={guardando || undefined} className="max-md:w-full">
                 {guardando && <Spinner size="sm" aria-hidden />}
                 {guardando ? "Guardando…" : editingId ? "Guardar cambios" : "Agregar método"}
               </Button>
-            </BarraAccionFija>
+            </div>
           </form>
         )}
 

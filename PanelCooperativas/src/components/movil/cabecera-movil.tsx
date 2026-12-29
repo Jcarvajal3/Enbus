@@ -14,12 +14,14 @@ import { MenuUsuario } from "@/components/app-sidebar";
 export function CabeceraMovil({
   seccion,
   extra,
+  contexto,
   nombre,
   rol,
   login,
 }: {
   seccion: { item: { title: string; tituloPagina?: string; href: string } } | null;
   extra?: React.ReactNode;
+  contexto?: string;
   nombre: string;
   rol: string;
   login: string;
@@ -39,9 +41,14 @@ export function CabeceraMovil({
           <ArrowLeft aria-hidden className="size-6" />
         </Link>
       )}
-      <p className={cn("min-w-0 flex-1 truncate text-[17px] font-semibold tracking-tight", !conVolver && "pl-2")}>
-        {titulo}
-      </p>
+      <div className={cn("flex min-w-0 flex-1 flex-col leading-tight", !conVolver && "pl-2")}>
+        <p className="truncate text-[16px] font-semibold tracking-tight text-foreground">
+          {titulo}
+        </p>
+        {contexto && (
+          <p className="truncate text-[12px] text-muted-foreground">{contexto}</p>
+        )}
+      </div>
       {extra && <div className="flex shrink-0 items-center gap-1.5">{extra}</div>}
       <MenuUsuario variante="avatar" nombre={nombre} rol={rol} login={login} />
     </header>

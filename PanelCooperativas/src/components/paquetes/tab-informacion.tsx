@@ -69,11 +69,30 @@ function inicializarCiudadSalida(ciudadRaw: string | null): ValorCiudad {
   return { estado: "", ciudad: normalizarCiudad(ciudadRaw) || ciudadRaw };
 }
 
+const SUGERENCIAS_INCLUYE = [
+  "Transporte ida y vuelta",
+  "Almuerzo",
+  "Guía turístico",
+  "Hidratación",
+  "Traslado en lancha",
+  "Desayuno",
+  "Hospedaje",
+  "Seguro de viaje",
+] as const;
+
+const SUGERENCIAS_NO_INCLUYE = [
+  "Bebidas alcohólicas",
+  "Propinas",
+  "Gastos personales",
+  "Comidas no especificadas",
+] as const;
+
 function ListaTextosEditor({
   id,
   label,
   descripcion,
   placeholder,
+  sugerencias = [],
   items,
   max,
   disabled,
@@ -84,6 +103,7 @@ function ListaTextosEditor({
   label: string;
   descripcion: string;
   placeholder: string;
+  sugerencias?: readonly string[];
   items: string[];
   max: number;
   disabled: boolean;
@@ -93,15 +113,18 @@ function ListaTextosEditor({
   const [borrador, setBorrador] = useState("");
   const alcanzadoLimite = items.length >= max;
 
+  const agregarTexto = (texto: string) => {
+    const limpio = texto.trim();
+    if (!limpio || disabled || alcanzadoLimite) return;
+    const existe = items.some((i) => i.toLowerCase() === limpio.toLowerCase());
+    if (existe) return;
+    onChange([...items, limpio]);
+  };
+
   const agregar = () => {
     const limpio = borrador.trim();
     if (!limpio || disabled || alcanzadoLimite) return;
-    const existe = items.some((i) => i.toLowerCase() === limpio.toLowerCase());
-    if (existe) {
-      setBorrador("");
-      return;
-    }
-    onChange([...items, limpio]);
+    agregarTexto(limpio);
     setBorrador("");
   };
 
@@ -116,12 +139,33 @@ function ListaTextosEditor({
     onChange(items.filter((_, idx) => idx !== indice));
   };
 
+  const sugerenciasDisponibles = sugerencias.filter(
+    (s) => !items.some((i) => i.toLowerCase() === s.toLowerCase())
+  );
+
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <FieldDescription>
         {descripcion} ({items.length} / {max})
       </FieldDescription>
+      {!disabled && sugerenciasDisponibles.length > 0 && !alcanzadoLimite && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Sugerencias rápidas para ${label}`}>
+          {sugerenciasDisponibles.map((sug) => (
+            <Button
+              key={sug}
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => agregarTexto(sug)}
+              className="h-8 rounded-full px-3 text-[13px] font-medium"
+            >
+              <Plus className="size-3.5" aria-hidden />
+              {sug}
+            </Button>
+          ))}
+        </div>
+      )}
       {!disabled && (
         <div className="flex gap-2">
           <Input
@@ -225,7 +269,7 @@ export function TabInformacion({
   const [politicaCancelacion, setPoliticaCancelacion] = useState(
     paquete?.politica_cancelacion ?? ""
   );
-  const [publicarAlCrear, setPublicarAlCrear] = useState(modo === "crear");
+  const [publicarAlCrear, setPublicarAlCrear] = useState(false);
 
   const [errores, setErrores] = useState<Partial<Record<string, string>>>({});
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
@@ -305,6 +349,20 @@ export function TabInformacion({
     if (!validacion.valido) {
       setErrores(validacion.errores);
       avisarError("Revisa los campos marcados antes de guardar.");
+      const mapaFoco: Record<string, string> = {
+        titulo: id("titulo"),
+        estado_destino: id("estado-destino"),
+        ciudad_destino: id("ciudad-destino"),
+        duracion_dias: id("dias"),
+        duracion_noches: id("noches"),
+        precio_usd: id("precio-usd"),
+        descripcion_corta: id("desc-corta"),
+        descripcion: id("desc-completa"),
+      };
+      const primeraClave = Object.keys(validacion.errores).find((k) => mapaFoco[k]);
+      if (primeraClave) {
+        document.getElementById(mapaFoco[primeraClave])?.focus();
+      }
       return;
     }
 
@@ -362,11 +420,14 @@ export function TabInformacion({
         <CardContent>
           <FieldGroup className="gap-5">
             <Field>
-              <FieldLabel htmlFor={id("titulo")}>Título del paquete</FieldLabel>
+              <FieldLabel htmlFor={id("titulo")}>
+                Título del paquete <span className="text-destructive-text" aria-hidden>*</span>
+              </FieldLabel>
               <Input
                 id={id("titulo")}
                 value={titulo}
                 disabled={bloqueado}
+                required
                 maxLength={LIMITES_PAQUETE.MAX_TITULO}
                 placeholder="Ej. Full day Parque Nacional Morrocoy"
                 aria-invalid={errores.titulo ? true : undefined}
@@ -381,102 +442,110 @@ export function TabInformacion({
               {errores.titulo && <FieldError>{errores.titulo}</FieldError>}
             </Field>
 
-            <Field>
-              <FieldLabel htmlFor={id("estado-destino")}>Estado de destino</FieldLabel>
-              <Select
-                value={estadoDestino || null}
-                disabled={bloqueado}
-                items={ITEMS_ESTADOS}
-                onValueChange={(v) => {
-                  const nuevo = v ? String(v) : "";
-                  setEstadoDestino(nuevo);
-                  setCiudadDestino("");
-                  limpiarError("estado_destino");
-                  limpiarError("ciudad_destino");
-                }}
-              >
-                <SelectTrigger
-                  id={id("estado-destino")}
-                  className="w-full"
-                  aria-invalid={errores.estado_destino ? true : undefined}
+            <div className="grid gap-5 md:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor={id("estado-destino")}>
+                  Estado de destino <span className="text-destructive-text" aria-hidden>*</span>
+                </FieldLabel>
+                <Select
+                  value={estadoDestino || null}
+                  disabled={bloqueado}
+                  items={ITEMS_ESTADOS}
+                  onValueChange={(v) => {
+                    const nuevo = v ? String(v) : "";
+                    setEstadoDestino(nuevo);
+                    setCiudadDestino("");
+                    limpiarError("estado_destino");
+                    limpiarError("ciudad_destino");
+                  }}
                 >
-                  <SelectValue placeholder="Elige el estado de destino" />
-                </SelectTrigger>
-                <SelectContent>
-                  {ESTADOS_VENEZUELA.map((e) => (
-                    <SelectItem key={e.value} value={e.value}>
-                      {e.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errores.estado_destino && <FieldError>{errores.estado_destino}</FieldError>}
-            </Field>
+                  <SelectTrigger
+                    id={id("estado-destino")}
+                    className="w-full"
+                    aria-invalid={errores.estado_destino ? true : undefined}
+                  >
+                    <SelectValue placeholder="Elige el estado de destino" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ESTADOS_VENEZUELA.map((e) => (
+                      <SelectItem key={e.value} value={e.value}>
+                        {e.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errores.estado_destino && <FieldError>{errores.estado_destino}</FieldError>}
+              </Field>
 
-            <Field>
-              <FieldLabel htmlFor={id("ciudad-destino")}>Ciudad de destino</FieldLabel>
-              <Select
-                value={ciudadDestino || null}
-                disabled={bloqueado || !estadoDestino}
-                items={itemsCiudades}
-                onValueChange={(v) => {
-                  setCiudadDestino(v ? String(v) : "");
-                  limpiarError("ciudad_destino");
-                }}
-              >
-                <SelectTrigger
-                  id={id("ciudad-destino")}
-                  className="w-full"
-                  aria-invalid={errores.ciudad_destino ? true : undefined}
+              <Field>
+                <FieldLabel htmlFor={id("ciudad-destino")}>
+                  Ciudad de destino <span className="text-destructive-text" aria-hidden>*</span>
+                </FieldLabel>
+                <Select
+                  value={ciudadDestino || null}
+                  disabled={bloqueado || !estadoDestino}
+                  items={itemsCiudades}
+                  onValueChange={(v) => {
+                    setCiudadDestino(v ? String(v) : "");
+                    limpiarError("ciudad_destino");
+                  }}
                 >
-                  <SelectValue
-                    placeholder={
-                      estadoDestino
-                        ? "Elige la ciudad de destino"
-                        : "Primero elige el estado"
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {opcionesCiudades.map((c) => (
-                    <SelectItem key={c.value} value={c.value}>
-                      {c.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errores.ciudad_destino && <FieldError>{errores.ciudad_destino}</FieldError>}
-            </Field>
+                  <SelectTrigger
+                    id={id("ciudad-destino")}
+                    className="w-full"
+                    aria-invalid={errores.ciudad_destino ? true : undefined}
+                  >
+                    <SelectValue
+                      placeholder={
+                        estadoDestino
+                          ? "Elige la ciudad de destino"
+                          : "Primero elige el estado"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {opcionesCiudades.map((c) => (
+                      <SelectItem key={c.value} value={c.value}>
+                        {c.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errores.ciudad_destino && <FieldError>{errores.ciudad_destino}</FieldError>}
+              </Field>
+            </div>
 
-            <CiudadField
-              id={id("ciudad-salida")}
-              label="Ciudad de salida"
-              value={ciudadSalida}
-              opcional
-              disabled={bloqueado}
-              placeholder="Ej. Caracas"
-              ayuda="Desde dónde sale el grupo habitualmente."
-              onChange={(valor) => setCiudadSalida(valor)}
-            />
-
-            <Field>
-              <FieldLabel htmlFor={id("punto-encuentro")}>
-                Punto de encuentro <span className="font-normal text-muted-foreground">(opcional)</span>
-              </FieldLabel>
-              <Input
-                id={id("punto-encuentro")}
-                value={puntoEncuentro}
+            <div className="grid gap-5 md:grid-cols-2">
+              <CiudadField
+                id={id("ciudad-salida")}
+                label="Ciudad de salida"
+                value={ciudadSalida}
+                opcional
                 disabled={bloqueado}
-                maxLength={LIMITES_PAQUETE.MAX_PUNTO_ENCUENTRO}
-                placeholder="Ej. Plaza Venezuela, entrada del Torre Previsora"
-                aria-invalid={errores.punto_encuentro ? true : undefined}
-                onChange={(e) => {
-                  setPuntoEncuentro(e.target.value);
-                  limpiarError("punto_encuentro");
-                }}
+                placeholder="Ej. Caracas"
+                ayuda="Desde dónde sale el grupo habitualmente."
+                onChange={(valor) => setCiudadSalida(valor)}
               />
-              {errores.punto_encuentro && <FieldError>{errores.punto_encuentro}</FieldError>}
-            </Field>
+
+              <Field>
+                <FieldLabel htmlFor={id("punto-encuentro")}>
+                  Punto de encuentro <span className="font-normal text-muted-foreground">(opcional)</span>
+                </FieldLabel>
+                <Input
+                  id={id("punto-encuentro")}
+                  value={puntoEncuentro}
+                  disabled={bloqueado}
+                  maxLength={LIMITES_PAQUETE.MAX_PUNTO_ENCUENTRO}
+                  placeholder="Ej. Plaza Venezuela, entrada del Torre Previsora"
+                  aria-invalid={errores.punto_encuentro ? true : undefined}
+                  onChange={(e) => {
+                    setPuntoEncuentro(e.target.value);
+                    limpiarError("punto_encuentro");
+                  }}
+                />
+                {errores.punto_encuentro && <FieldError>{errores.punto_encuentro}</FieldError>}
+              </Field>
+            </div>
           </FieldGroup>
         </CardContent>
       </Card>
@@ -549,10 +618,11 @@ export function TabInformacion({
 
             <MontoField
               id={id("precio-usd")}
-              label="Precio base por persona"
+              label="Precio base por persona *"
               moneda="USD"
               value={precioTexto}
               disabled={bloqueado}
+              required
               error={errores.precio_usd}
               ayuda={
                 precioBs !== null && tasa
@@ -643,6 +713,7 @@ export function TabInformacion({
               label="Qué incluye"
               descripcion="Se muestra con marca de incluido en la ficha pública."
               placeholder="Ej. Transporte ida y vuelta"
+              sugerencias={SUGERENCIAS_INCLUYE}
               items={incluye}
               max={LIMITES_PAQUETE.MAX_INCLUYE}
               disabled={bloqueado}
@@ -658,6 +729,7 @@ export function TabInformacion({
               label="No incluye"
               descripcion="Evita malentendidos indicando gastos adicionales."
               placeholder="Ej. Bebidas alcohólicas"
+              sugerencias={SUGERENCIAS_NO_INCLUYE}
               items={noIncluye}
               max={LIMITES_PAQUETE.MAX_NO_INCLUYE}
               disabled={bloqueado}

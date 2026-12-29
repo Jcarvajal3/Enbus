@@ -12,6 +12,7 @@ import Image from "next/image";
 import { actualizarDatosCooperativa, uploadLogo } from "@/app/cooperativas/(panel)/configuracion/actions";
 import type { CooperativaData } from "@/lib/types/configuracion";
 import { requireOnline } from "@/components/connectivity-banner";
+import { ETIQUETA_TIPO_ALIADO_CORTO, type TipoAliado } from "@/lib/aliados";
 import { humanizeError } from "@/lib/errores";
 import { normalizeRif, RIF_AYUDA } from "@/lib/rif";
 import { Campo, RifField } from "@/components/campos";
@@ -19,8 +20,9 @@ import { telefonoWhatsApp } from "@/lib/ve";
 
 interface DatosCooperativaTabProps {
   cooperativa: CooperativaData;
-  /** Estado de la cooperativa: en PENDIENTE o RECHAZADA se pueden corregir el nombre y el RIF. */
+  /** Estado del aliado: en PENDIENTE o RECHAZADA se pueden corregir el nombre y el RIF. */
   estado: string | null;
+  tipoAliado?: TipoAliado | null;
 }
 
 const LOGO_MAX_BYTES = 2 * 1024 * 1024;
@@ -32,9 +34,11 @@ function enlaceSoporte(texto: string): string | null {
   return numero ? `https://wa.me/${numero}?text=${encodeURIComponent(texto)}` : null;
 }
 
-export function DatosCooperativaTab({ cooperativa, estado }: DatosCooperativaTabProps) {
+export function DatosCooperativaTab({ cooperativa, estado, tipoAliado }: DatosCooperativaTabProps) {
   const router = useRouter();
   const uid = useId();
+  const aliadoMin = ETIQUETA_TIPO_ALIADO_CORTO[tipoAliado ?? "COOPERATIVA"].toLowerCase();
+  const esAgencia = tipoAliado === "AGENCIA_VIAJES";
   const [logoUrl, setLogoUrl] = useState(cooperativa.logo_url);
   const [isPending, startTransition] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -99,7 +103,7 @@ export function DatosCooperativaTab({ cooperativa, estado }: DatosCooperativaTab
     if (guardando) return;
     setErrorCampo(null);
     if (nombre.trim().length < 3) {
-      setErrorCampo({ campo: "nombre", mensaje: "Escribe el nombre de la cooperativa (mínimo 3 caracteres)." });
+      setErrorCampo({ campo: "nombre", mensaje: `Escribe el nombre de la ${aliadoMin} (mínimo 3 caracteres).` });
       return;
     }
     if (!normalizeRif(rif)) {
@@ -118,23 +122,27 @@ export function DatosCooperativaTab({ cooperativa, estado }: DatosCooperativaTab
       avisarExito("Datos guardados.");
       router.refresh();
     } catch (err) {
-      setErrorCampo({ mensaje: humanizeError(err, "guardar los datos de la cooperativa") });
+      setErrorCampo({ mensaje: humanizeError(err, `guardar los datos de la ${aliadoMin}`) });
     } finally {
       setGuardando(false);
     }
   }
 
   const soporte = enlaceSoporte(
-    `Hola, soy administrador de ${cooperativa.nombre} (RIF ${cooperativa.rif ?? "sin RIF"}) y necesito cambiar el nombre o el RIF de la cooperativa.`
+    `Hola, soy administrador de ${cooperativa.nombre} (RIF ${cooperativa.rif ?? "sin RIF"}) y necesito cambiar el nombre o el RIF de la ${aliadoMin}.`
   );
   const cambiado = nombre.trim() !== cooperativa.nombre || (normalizeRif(rif) ?? rif) !== (cooperativa.rif ?? "");
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Datos de la cooperativa</CardTitle>
+        <CardTitle>Datos de la {aliadoMin}</CardTitle>
         <CardDescription>
-          {editable ? "Puedes corregir el nombre y el RIF mientras te revisamos." : "Los pasajeros los ven en la app y en sus boletos."}
+          {editable
+            ? "Puedes corregir el nombre y el RIF mientras te revisamos."
+            : esAgencia
+              ? "Los clientes los ven en el catálogo web y en sus reservas."
+              : "Los pasajeros los ven en la app y en sus boletos."}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6 md:gap-8">
@@ -185,7 +193,7 @@ export function DatosCooperativaTab({ cooperativa, estado }: DatosCooperativaTab
             <div className="grid w-full gap-5 md:grid-cols-2">
               <Campo
                 id={`${uid}-nombre`}
-                label="Nombre de la cooperativa"
+                label={`Nombre de la ${aliadoMin}`}
                 value={nombre}
                 onChange={setNombre}
                 maxLength={120}
@@ -212,7 +220,7 @@ export function DatosCooperativaTab({ cooperativa, estado }: DatosCooperativaTab
         ) : (
           <div className="flex flex-col gap-3">
             <dl className="grid gap-4 md:grid-cols-2">
-              <ReadOnlyField label="Nombre de la cooperativa" value={cooperativa.nombre} />
+              <ReadOnlyField label={`Nombre de la ${aliadoMin}`} value={cooperativa.nombre} />
               <ReadOnlyField label="RIF" value={cooperativa.rif ? (normalizeRif(cooperativa.rif) ?? cooperativa.rif) : "—"} />
             </dl>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">

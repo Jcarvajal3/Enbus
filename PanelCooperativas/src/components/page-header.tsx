@@ -167,8 +167,39 @@ function SecundariasEscritorio({ acciones }: { acciones: AccionSecundaria[] }) {
   );
 }
 
-/** < md: un solo botón "Más" con todas las secundarias. */
+/** < md: si hay 1 acción secundaria se muestra directa (evita 2 toques); con 2+ se agrupa en "Más". */
 function MenuMas({ acciones }: { acciones: AccionSecundaria[] }) {
+  if (acciones.length === 1) {
+    const a = acciones[0];
+    const Icono = a.icono;
+    const contenido = (
+      <>
+        {a.cargando ? <Spinner size="sm" aria-hidden /> : Icono && <Icono aria-hidden />}
+        {a.etiqueta}
+      </>
+    );
+    return a.href && !a.deshabilitada ? (
+      <Link
+        href={a.href}
+        className={cn(buttonVariants({ variant: "outline", size: "lg" }), "md:hidden")}
+      >
+        {contenido}
+      </Link>
+    ) : (
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        disabled={a.deshabilitada || a.cargando}
+        aria-busy={a.cargando || undefined}
+        onClick={a.onClick}
+        className={cn("md:hidden", a.destructiva && "text-destructive-text hover:text-destructive-text")}
+      >
+        {contenido}
+      </Button>
+    );
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={cn(buttonVariants({ variant: "outline", size: "lg" }), "md:hidden")}>

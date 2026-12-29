@@ -96,7 +96,7 @@ export function FormularioIngresar({ next, aviso, cerrarSesion = false }: Props)
   return (
     <TarjetaAuth
       titulo="Ingresa a tu cuenta"
-      descripcion="Para comprar boletos y enviar encomiendas, o para entrar al panel de tu cooperativa."
+      descripcion="Para viajar, reservar paquetes o entrar al panel de tu agencia o cooperativa."
       pie={
         <div className="flex flex-col gap-2">
           <p>
@@ -106,7 +106,7 @@ export function FormularioIngresar({ next, aviso, cerrarSesion = false }: Props)
             </Link>
           </p>
           <p>
-            ¿Tienes una cooperativa?{" "}
+            ¿Tienes una agencia o cooperativa?{" "}
             <Link href={RUTAS_PANEL.registro} className="s-enlace">
               Regístrala
             </Link>

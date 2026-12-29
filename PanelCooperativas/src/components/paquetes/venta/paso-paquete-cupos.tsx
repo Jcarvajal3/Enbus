@@ -29,6 +29,7 @@ import {
   precioEfectivoSalida,
   textoDuracionPaquete,
 } from "@/lib/types/paquetes";
+import { cn } from "@/lib/utils";
 import {
   textoCuposDisponibles,
   textoPersonas,
@@ -215,51 +216,83 @@ export function PasoPaqueteCupos({
           <CardHeader>
             <CardTitle>Cantidad de personas</CardTitle>
             <CardDescription>
-              Máximo {maxPersonas} {maxPersonas === 1 ? "persona" : "personas"} para esta salida.
+              {salidaSeleccionada.cupos_disponibles > LIMITES_PAQUETE.MAX_PERSONAS_RESERVA
+                ? `Hasta ${LIMITES_PAQUETE.MAX_PERSONAS_RESERVA} personas por reserva (${textoCuposDisponibles(salidaSeleccionada.cupos_disponibles)}).`
+                : `Máximo ${maxPersonas} ${maxPersonas === 1 ? "persona" : "personas"} para esta salida.`}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-4 rounded-md bg-surface p-4">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[15px] font-medium text-foreground">
-                  Cupos a reservar
-                </span>
-                <span className="text-[13px] text-muted-foreground tabular-nums">
-                  {textoCuposDisponibles(salidaSeleccionada.cupos_disponibles)}
-                </span>
+            <div className="flex flex-col gap-3 rounded-md bg-surface p-4">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[15px] font-medium text-foreground">
+                    Cupos a reservar
+                  </span>
+                  <span className="text-[13px] text-muted-foreground tabular-nums">
+                    {textoCuposDisponibles(salidaSeleccionada.cupos_disponibles)}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-lg"
+                    aria-label="Restar una persona"
+                    disabled={bloqueado || cantidadPersonas <= 1}
+                    onClick={() => onCambiarPersonas(Math.max(1, cantidadPersonas - 1))}
+                  >
+                    <Minus aria-hidden />
+                  </Button>
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="min-w-10 text-center text-[24px] font-semibold text-foreground tabular-nums"
+                  >
+                    {cantidadPersonas}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-lg"
+                    aria-label="Sumar una persona"
+                    disabled={bloqueado || cantidadPersonas >= maxPersonas}
+                    onClick={() =>
+                      onCambiarPersonas(Math.min(maxPersonas, cantidadPersonas + 1))
+                    }
+                  >
+                    <Plus aria-hidden />
+                  </Button>
+                </div>
               </div>
 
-              <div className="flex items-center gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-lg"
-                  aria-label="Restar una persona"
-                  disabled={bloqueado || cantidadPersonas <= 1}
-                  onClick={() => onCambiarPersonas(Math.max(1, cantidadPersonas - 1))}
-                >
-                  <Minus aria-hidden />
-                </Button>
-                <span
-                  role="status"
-                  aria-live="polite"
-                  className="min-w-10 text-center text-[24px] font-semibold text-foreground tabular-nums"
-                >
-                  {cantidadPersonas}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-lg"
-                  aria-label="Sumar una persona"
-                  disabled={bloqueado || cantidadPersonas >= maxPersonas}
-                  onClick={() =>
-                    onCambiarPersonas(Math.min(maxPersonas, cantidadPersonas + 1))
-                  }
-                >
-                  <Plus aria-hidden />
-                </Button>
-              </div>
+              {maxPersonas >= 2 && (
+                <div className="flex flex-wrap gap-2 border-t border-border pt-3" role="group" aria-label="Cantidades rápidas">
+                  {[1, 2, 3, 4, 6]
+                    .filter((n) => n <= maxPersonas)
+                    .map((n) => {
+                      const activo = cantidadPersonas === n;
+                      return (
+                        <Button
+                          key={n}
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={bloqueado}
+                          aria-pressed={activo}
+                          className={cn(
+                            "h-9 rounded-full px-3.5 tabular-nums",
+                            activo &&
+                              "border-accent-strong bg-accent-strong text-accent-strong-foreground hover:bg-accent-strong/90"
+                          )}
+                          onClick={() => onCambiarPersonas(n)}
+                        >
+                          {textoPersonas(n)}
+                        </Button>
+                      );
+                    })}
+                </div>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface p-4">

@@ -25,6 +25,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { solicitarRevision } from "@/app/cooperativas/(panel)/configuracion/actions";
+import { ETIQUETA_TIPO_ALIADO_CORTO } from "@/lib/aliados";
 import { humanizeError } from "@/lib/errores";
 import { telefonoWhatsApp } from "@/lib/ve";
 import { cn } from "@/lib/utils";
@@ -63,7 +64,9 @@ export function EstadoCooperativaBanner() {
   const estado = user.cooperativa_estado;
   const motivo = user.cooperativa_motivo_estado?.trim() || null;
   const esAdmin = user.role === "admin_cooperativa";
-  const cooperativa = user.cooperativa_nombre || "tu cooperativa";
+  const aliadoMin = ETIQUETA_TIPO_ALIADO_CORTO[user.cooperativa_tipo ?? "COOPERATIVA"].toLowerCase();
+  const esAgencia = user.cooperativa_tipo === "AGENCIA_VIAJES";
+  const cooperativa = user.cooperativa_nombre || `tu ${aliadoMin}`;
 
   let tono: Tono;
   let icono: Icon;
@@ -76,7 +79,7 @@ export function EstadoCooperativaBanner() {
       icono = Clock;
       mensaje = (
         <>
-          <strong className="font-semibold">Tu cooperativa está en revisión</strong> (24 a 48 horas hábiles). Mientras
+          <strong className="font-semibold">Tu {aliadoMin} está en revisión</strong> (24 a 48 horas hábiles). Mientras
           tanto, deja tu panel listo para vender.
         </>
       );
@@ -100,7 +103,7 @@ export function EstadoCooperativaBanner() {
           {motivo ? `: ${conPunto(motivo)}` : "."}{" "}
           {esAdmin
             ? "Corrige tus datos en Configuración y pide una nueva revisión."
-            : "Avísale al administrador de tu cooperativa."}
+            : `Avísale al administrador de tu ${aliadoMin}.`}
         </>
       );
       acciones = esAdmin ? (
@@ -129,12 +132,15 @@ export function EstadoCooperativaBanner() {
       icono = WarningCircle;
       mensaje = (
         <>
-          <strong className="font-semibold">Tu cooperativa está suspendida</strong>
-          {motivo ? `: ${conPunto(motivo)}` : "."} Los pasajeros no pueden comprarte boletos en la app. Escríbenos
-          para resolverlo.
+          <strong className="font-semibold">Tu {aliadoMin} está suspendida</strong>
+          {motivo ? `: ${conPunto(motivo)}` : "."}{" "}
+          {esAgencia
+            ? "Los clientes no pueden reservar tus paquetes en EnBus."
+            : "Los pasajeros no pueden comprarte boletos en la app."}{" "}
+          Escríbenos para resolverlo.
         </>
       );
-      const whatsapp = enlaceSoporte(`Hola, soy de ${cooperativa}. Nuestra cooperativa está suspendida y queremos resolverlo.`);
+      const whatsapp = enlaceSoporte(`Hola, soy de ${cooperativa}. Nuestra ${aliadoMin} está suspendida y queremos resolverlo.`);
       acciones = whatsapp ? (
         <a
           href={whatsapp}
@@ -154,7 +160,7 @@ export function EstadoCooperativaBanner() {
       icono = Prohibit;
       mensaje = (
         <>
-          <strong className="font-semibold">Tu cooperativa fue desactivada</strong>
+          <strong className="font-semibold">Tu {aliadoMin} fue desactivada</strong>
           {motivo ? `: ${conPunto(motivo)}` : "."} Ya no puede operar en EnBus.
         </>
       );
