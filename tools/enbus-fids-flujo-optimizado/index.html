@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EnBus · Monitor de Salidas en Vivo (FIDS) &amp; Reserva Ultra-Clara</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;700;800&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Official EnBus SVG Logo Symbol (defined once, reused everywhere) -->
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="enbus-logo" viewBox="240 281 938 278">
+      <path d="M358.788 283.496C364.392 282.988 370.036 283.808 375.266 285.888C380.171 287.871 388.726 293.209 393.516 296.002L422.23 312.599L449.794 328.522L460.154 334.471C462.509 335.829 465.221 337.319 467.421 338.865C474.931 344.166 480.06 352.201 481.706 361.244C482.257 364.408 482.226 368.011 482.234 371.243L482.194 383.238L482.185 418.63L482.183 456.702L482.166 467.695C482.158 470.946 482.221 474.077 481.808 477.314C481.087 482.66 479.088 487.755 475.979 492.165C474.62 494.064 472.899 495.675 470.914 496.906C465.93 500.014 459.575 502.936 454.408 505.717L428.335 520.66L384.831 545.929C378.402 549.718 373.52 553.024 365.913 554.275C355.582 555.669 349.179 551.973 341.266 547.372L273.491 507.562C267.914 504.32 262.055 501.393 256.602 497.852C246.978 491.686 244.548 486.307 243.275 482.499C241.698 477.321 241.872 471.563 241.868 466.24L241.834 410.547L241.846 379.126C242.08 359.11 244.967 350.861 249.249 345.749C251.194 343.427 253.966 340.621 256.456 339.031L301.118 312.975L332.26 295.037C341.254 289.884 348.052 284.466 358.788 283.496Z" fill="#002245"/>
+      <path d="M275.394 475.244C272.672 471.935 272.573 469.226 272.346 465.054L271.588 442.276L272.114 387.287C272.922 364.8 276.08 362.953 282.136 359.31L355.177 316.951C359.402 316.127 361.285 317.012 361.479 317.679C362.336 320.625 362.021 328.015 362.021 330.779L361.994 427.442L442.97 470.302C446.205 473.405 446.363 474.71 446.137 475.821C445.87 477.123 443.271 478.57 442.102 479.145L366.204 522.021C363.618 522.914 361.795 522.911 359.147 522.086L286.393 483.101C282.846 481.1 277.408 478.809 275.394 475.244Z" fill="#EA8E1E"/>
+      <path d="M380.388 324.921C383.645 324.844 386.345 327.306 389.092 328.887L447.105 362.206C450.262 364.125 451.302 367.212 451.611 370.753L451.84 407.578C451.853 410.925 452.128 415.47 451.477 418.776C451.26 419.872 450.013 420.67 449.03 421.159C445.906 421.589 440.951 417.843 438.079 416.297L380.715 383.892C378.799 382.705 377.806 380.781 377.699 378.552L377.551 338.74C377.651 327.326 377.846 325.704 380.388 324.921Z" fill="#FFFFFF"/>
+      <path d="M595.301 382.727C607.711 381.1 627.988 382.64 640.16 387.201C662.892 395.835 665.816 424.173 661.552 444.667C660.599 449.25 637.507 447.892 632.973 447.885L573.924 448.364L573.191 450.013C575.245 475.707 616.962 469.352 635.94 469.294L651.829 469.25C659.826 470.601 659.034 492.374 650.499 491.633C625.498 489.447 584.129 497.363 563.275 481.88C542.148 466.186 541.151 417.833 557.591 398.334C567.79 386.242 580.598 384.208 595.301 382.727ZM594.923 405.915C604.722 404.957 625.623 403.599 633.004 410.832C638.003 415.734 637.446 422.386 637.393 428.85L574.908 428.501C570.594 428.262 575.868 415.444 577.172 413.621C581.359 407.782 588.439 406.903 594.923 405.915Z" fill="#002245" fill-rule="evenodd"/>
+      <path d="M729.083 382.727C733.447 382.204 738.609 382.393 742.721 382.487C800.819 383.881 796.503 426.01 795.655 469.904C795.568 474.399 796.526 486.723 793.836 490.086C789.054 492.337 778.25 491.589 772.872 490.979C760.512 482.076 788.815 412.103 748.199 407.063L747.267 406.954C691.575 402.923 707.077 435.321 704.717 476.28C704.465 480.667 705.426 485.728 703.636 489.781C700.856 492.526 683.86 492.148 680.556 490.195C679.824 489.214 679.264 488.437 679.335 487.145C681.893 440.266 664.155 387.687 729.083 382.727Z" fill="#002245"/>
+      <path d="M821.838 345.028C828.592 344.846 832.388 344.963 839.087 345.624C840.452 355.587 839.69 378.704 839.908 390.272C877.855 372.741 929.047 382.509 928.387 432.51C928.14 451.545 928.815 465.234 914.879 479.962C905.939 486.048 888.654 494.836 843.867 489.309C804.286 478.655 816.64 420.593 814.711 391.26L815.785 346.437C818.058 344.803 818.527 345.319 821.838 345.028ZM866.453 405.959C893.092 404.884 903.484 411.936 903.099 439.773C902.831 459.119 897.304 466.738 877.637 469.468C862.764 470.049 841.389 469.962 840.234 449.787C838.851 425.64 836.932 408.254 866.453 405.959Z" fill="#FF8C00" fill-rule="evenodd"/>
+      <path d="M946.317 384.07C950.798 383.867 964.234 382.204 967.356 385.748C971.017 389.917 968.831 432.743 969.056 441.24C969.266 449.119 970.392 457.507 976.587 463.063C983.457 469.214 993.77 469.679 1002.54 469.294C1009.5 468.989 1017.84 467.645 1022.73 462.199C1035.38 448.088 1023.06 392.444 1030.19 384.731L1043.23 383.417C1057.58 382.516 1054.04 399.343 1053.93 409.757C1053.97 429.351 1056.52 455.612 1046.77 472.954C1041.69 482.01 1028.79 489.331 1018.58 491.146C989.594 496.208 952.57 493.1 946.092 457.689C942.744 439.373 945.301 420.418 944.153 401.841C943.863 397.048 943.732 388.036 946.317 384.07Z" fill="#FF8C00"/>
+      <path d="M1103.01 384.143C1112.04 383.591 1162.66 382.799 1167.85 384.927C1169.62 388.805 1170.18 399.234 1168.81 403.061C1167.11 404.913 1165.25 405.494 1162.82 405.901L1104.41 406.649C1095.36 413.033 1095.03 417.158 1095.69 420.055C1098.79 433.672 1143.58 420.208 1163.29 433.948C1169.37 438.182 1172.66 444.45 1173.69 451.697C1175.01 460.986 1173.87 472.838 1167.79 480.289C1160.46 489.265 1147.58 490.95 1136.79 491.902L1070.1 490.892C1069.17 482.925 1068.89 478.343 1070.29 470.42L1138.75 469.446C1141.28 469.069 1145.65 467.384 1146.85 464.871C1157.22 443.106 1124.18 447.384 1114.55 447.333C1096.86 447.776 1072.23 446.483 1070.31 423.476C1068.16 397.789 1078.43 387.2 1103.01 384.143Z" fill="#FF8C00"/>
+    </symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <svg viewBox="0 0 938 278" height="28" width="94" role="img" aria-label="EnBus">
+          <use href="#enbus-logo" width="938" height="278" />
+        </svg>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Flujos">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="pasajes" type="button">Pasajes (Monitor FIDS)</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="paquetes" type="button">
+          Paquetes Turísticos <span id="navPkgCount" class="nav-pill-count">6</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="encomiendas" type="button">Encomiendas</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="ayuda" type="button">/ayuda y Cuenta</button>
+      </nav>
+
+      <div class="tasa-badge">Tasa BCV: <strong id="tasaHeaderVal">Bs 948,97</strong> / USD</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== VIEW 1: 3 FIELDS + FIDS MONITOR ==================== -->
+    <section id="view-pasajes" role="tabpanel">
+      <div class="hero-compact">
+        <div>
+          <h1>¿Hacia dónde <span>viajas hoy?</span></h1>
+          <p>Escribe o elige solo <strong>Origen</strong>, <strong>Destino</strong> o <strong>Fecha</strong> y el tablero de salidas se filtra automáticamente en tiempo real.</p>
+        </div>
+      </div>
+
+      <div class="search-bar-3" role="search" aria-label="Filtro directo de salidas">
+        <div class="filter-box">
+          <label for="fOrigin">
+            <span>Origen</span>
+            <button id="clrOrigin" class="clear-mini" type="button" data-clear-field="fOrigin">Limpiar</button>
+          </label>
+          <input id="fOrigin" list="dlOrigen" placeholder="Ej: Mérida, Barinas, Caracas..." autocomplete="off" />
+          <datalist id="dlOrigen">
+            <option value="Mérida"></option>
+            <option value="Barinas"></option>
+            <option value="Valencia"></option>
+            <option value="Caracas"></option>
+          </datalist>
+        </div>
+
+        <div class="filter-box">
+          <label for="fDest">
+            <span>Destino</span>
+            <button id="clrDest" class="clear-mini" type="button" data-clear-field="fDest">Limpiar</button>
+          </label>
+          <input id="fDest" list="dlDestino" placeholder="Ej: Valencia, Maracay, Barquisimeto..." autocomplete="off" />
+          <datalist id="dlDestino">
+            <option value="Valencia"></option>
+            <option value="Maracay"></option>
+            <option value="Barquisimeto"></option>
+            <option value="Acarigua"></option>
+            <option value="Guanare"></option>
+            <option value="Mérida"></option>
+            <option value="Maracaibo"></option>
+          </datalist>
+        </div>
+
+        <div class="filter-box">
+          <label for="fDate">
+            <span>Fecha (opcional)</span>
+            <button id="clrDate" class="clear-mini" type="button" data-clear-field="fDate">Todas</button>
+          </label>
+          <input id="fDate" type="date" />
+        </div>
+      </div>
+
+      <div class="fids-board">
+        <div class="fids-topbar">
+          <div class="fids-title-wrap">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <div>
+              <div class="fids-heading">TABLERO DE SALIDAS EN VIVO · ENBUS FIDS</div>
+              <div id="fidsFilterLabel" class="fids-filter-pill">Mostrando todas las próximas salidas disponibles</div>
+            </div>
+          </div>
+          <div class="fids-right-meta">
+            <span id="fidsCountBadge" class="fids-count mono">8 SALIDAS</span>
+            <span id="fidsClock" class="fids-clock mono">--:-- VE</span>
+          </div>
+        </div>
+
+        <div id="fidsWrap" class="fids-table-wrap">
+          <table class="fids-table" aria-label="Monitor de salidas de autobuses">
+            <thead>
+              <tr>
+                <th>Salida</th>
+                <th>Ruta (Origen → Destino)</th>
+                <th>Operador / Unidad</th>
+                <th>Estado</th>
+                <th>Asientos</th>
+                <th>Tarifa (BCV)</th>
+                <th style="text-align:right;">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="fidsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="cross-promo-strip">
+        <div>
+          <span class="tag tag-gold">NUEVO · ENBUS EXPERIENCIAS</span>
+          <h3 style="font-size:17px;font-weight:800;margin-top:6px;">¿Prefieres una escapada todo incluido con bus ida y vuelta?</h3>
+          <p style="font-size:13px;color:var(--muted);margin-top:2px;">Explora 6 paquetes verificados a Morrocoy, Choroní, Mérida, Coro y Guayana pagando en Bs a tasa BCV.</p>
+        </div>
+        <button class="btn-navy" type="button" data-switch-tab="paquetes">Explorar Paquetes Turísticos →</button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ENCOMIENDAS ==================== -->
+    <section id="view-encomiendas" class="hidden" role="tabpanel">
+      <div class="hero-compact">
+        <div>
+          <h1>Envío de encomiendas <span>sin callejones sin salida</span></h1>
+          <p>Cotiza en vivo. Si la ruta no tiene cobertura activa (ej. Mérida → Valencia), se activa recuperación automática en 1 clic.</p>
+        </div>
+      </div>
+      <div class="search-bar-3">
+        <div class="filter-box">
+          <label for="eOrigin">Origen</label>
+          <select id="eOrigin">
+            <option value="merida" selected>Mérida, Mérida</option>
+            <option value="barinas">Barinas, Barinas</option>
+          </select>
+        </div>
+        <div class="filter-box">
+          <label for="eDest">Destino</label>
+          <select id="eDest">
+            <option value="valencia" selected>Valencia, Carabobo (Sin cobertura · Probar recuperación)</option>
+            <option value="barquisimeto">Barquisimeto, Lara (Con cobertura)</option>
+            <option value="acarigua">Acarigua, Portuguesa (Con cobertura)</option>
+          </select>
+        </div>
+        <div class="filter-box">
+          <label for="eSize">Tamaño / Peso</label>
+          <select id="eSize">
+            <option value="sobre">Sobre / Documentos (hasta 1 kg)</option>
+            <option value="caja_s" selected>Caja Pequeña (1 – 5 kg)</option>
+            <option value="caja_m">Caja Mediana (5 – 15 kg)</option>
+          </select>
+        </div>
+      </div>
+      <div id="encomiendaOutput"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: PAQUETES TURÍSTICOS ==================== -->
+    <section id="view-paquetes" class="hidden" role="tabpanel">
+      <div class="hero-compact">
+        <div>
+          <h1>Paquetes turísticos en Venezuela <span>todo resuelto</span></h1>
+          <p>Bus ida y vuelta, guías verificados, itinerario transparente y pago en bolívares a tasa BCV sin recargos escondidos.</p>
+        </div>
+        <div class="pkg-trust-bar">
+          <span>✓ Cancelación gratis 24h</span>
+          <span>✓ Operadores verificados</span>
+          <span>✓ Boleto Viral 9:16 incluido</span>
+        </div>
+      </div>
+
+      <div class="search-bar-4" role="search" aria-label="Buscador en vivo de paquetes turísticos">
+        <div class="filter-box">
+          <label for="pOriginInput">
+            <span>Tu ciudad o municipio de origen</span>
+            <button id="clrPOrigin" class="clear-mini" type="button">Limpiar</button>
+          </label>
+          <input id="pOriginInput" list="dlMunicipiosVE" placeholder="Ej: Mérida, Ejido, Valencia, Naguanagua..." autocomplete="off" />
+          <datalist id="dlMunicipiosVE">
+            <option value="Mérida (Mun. Libertador)"></option>
+            <option value="Ejido (Mun. Campo Elías)"></option>
+            <option value="El Vigía (Mun. Alberto Adriani)"></option>
+            <option value="Valencia (Carabobo)"></option>
+            <option value="Naguanagua (Carabobo)"></option>
+            <option value="San Diego (Carabobo)"></option>
+            <option value="Maracay (Mun. Girardot)"></option>
+            <option value="Caracas (Mun. Libertador)"></option>
+            <option value="Chacao (Miranda)"></option>
+            <option value="Barquisimeto (Mun. Iribarren)"></option>
+            <option value="Barinas (Mun. Barinas)"></option>
+            <option value="San Cristóbal (Táchira)"></option>
+            <option value="Maracaibo (Zulia)"></option>
+            <option value="Puerto Ordaz (Caroní)"></option>
+          </datalist>
+        </div>
+        <div class="filter-box">
+          <label for="pSearch">
+            <span>¿A dónde quieres ir?</span>
+            <button id="clrPSearch" class="clear-mini" type="button">Limpiar</button>
+          </label>
+          <input id="pSearch" type="text" placeholder="Ej: Morrocoy, Choroní, Mérida, Coro..." autocomplete="off" />
+        </div>
+        <div class="filter-box">
+          <label for="pDur">Duración</label>
+          <select id="pDur">
+            <option value="">Todas las duraciones</option>
+            <option value="FULL_DAY">Full Day (Ida y vuelta)</option>
+            <option value="VARIOS_DIAS">Escapada (2D/1N o 3D/2N)</option>
+          </select>
+        </div>
+        <div class="filter-box">
+          <label for="pSort">Ordenar por</label>
+          <select id="pSort">
+            <option value="popular">Más populares</option>
+            <option value="price_asc">Menor precio</option>
+            <option value="rating_desc">Mejor valorados</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="pkgCatBar" class="pkg-cat-bar" role="tablist" aria-label="Categorías de experiencia">
+        <button class="pkg-cat-chip active" role="tab" aria-selected="true" type="button" data-cat="all">✨ Todas (6)</button>
+        <button class="pkg-cat-chip" role="tab" aria-selected="false" type="button" data-cat="playa">🏖️ Playa y Cayos</button>
+        <button class="pkg-cat-chip" role="tab" aria-selected="false" type="button" data-cat="montana">🏔️ Montaña y Andes</button>
+        <button class="pkg-cat-chip" role="tab" aria-selected="false" type="button" data-cat="aventura">🌿 Aventura y Selva</button>
+        <button class="pkg-cat-chip" role="tab" aria-selected="false" type="button" data-cat="cultura">🏛️ Cultura y Dunas</button>
+        <button class="pkg-cat-chip" role="tab" aria-selected="false" type="button" data-cat="fullday">⚡ Solo Full Day</button>
+      </div>
+
+      <div class="pkg-results-meta">
+        <strong id="pkgCountLabel" style="color:var(--ink);">Mostrando 6 experiencias verificadas</strong>
+        <span>Precios transparentes anclados en USD · Tasa BCV: <strong id="pkgTasaVal">Bs 948,97</strong></span>
+      </div>
+
+      <div id="pkgGrid" class="grid-3"></div>
+
+      <div style="margin-top:34px;">
+        <div style="margin-bottom:12px;">
+          <h2 style="font-size:18px;font-weight:800;">Próximos módulos del ecosistema EnBus</h2>
+          <p style="font-size:12.5px;color:var(--muted);">Disponibilidad transparente antes del clic, sin precios falsos ni callejones sin salida.</p>
+        </div>
+        <div class="grid-3">
+          <div class="coming-card">
+            <div>
+              <span class="tag tag-coral">PRÓXIMAMENTE · POSADAS ALIADAS</span>
+              <h3 style="margin-top:8px;font-size:16px;font-weight:800;">Posadas verificadas en Mérida y Morrocoy</h3>
+              <p style="margin-top:5px;font-size:13px;color:var(--muted);">Reserva hospedaje verificado pagando en Bs a tasa BCV junto con tu pasaje.</p>
+            </div>
+            <button class="btn-navy" type="button" data-toast="✓ Te avisaremos por WhatsApp al abrir Posadas.">Avísame cuando abra</button>
+          </div>
+          <div class="coming-card">
+            <div>
+              <span class="tag tag-coral">PRÓXIMAMENTE · TRASLADOS EJECUTIVOS</span>
+              <h3 style="margin-top:8px;font-size:16px;font-weight:800;">Traslados privados al aeropuerto</h3>
+              <p style="margin-top:5px;font-size:13px;color:var(--muted);">Conexiones verificadas Maiquetía ↔ Caracas y El Vigía ↔ Mérida.</p>
+            </div>
+            <button class="btn-navy" type="button" data-toast="✓ Te avisaremos por WhatsApp al abrir Traslados.">Avísame cuando abra</button>
+          </div>
+          <div class="coming-card coming-card-dark">
+            <div>
+              <span class="tag" style="background:rgba(255,199,87,0.2);color:var(--gold);">¿SOLO BUSCAS PASAJE EN BUS?</span>
+              <h3 style="margin-top:8px;font-size:16px;font-weight:800;color:#fff;">Consulta el Monitor de Salidas FIDS</h3>
+              <p style="margin-top:5px;font-size:13px;color:#cbd5e1;">Filtra origen, destino o fecha en vivo y elige tu asiento sin iniciar sesión.</p>
+            </div>
+            <button class="btn-gold" type="button" data-switch-tab="pasajes">Ir al Monitor FIDS →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: /ayuda & CUENTA WEB ==================== -->
+    <section id="view-ayuda" class="hidden" role="tabpanel">
+      <div class="hero-compact">
+        <div>
+          <h1>Centro de <span>/ayuda</span> y Gestión de Cuenta 100% Web</h1>
+          <p>Elimina el 404 técnico en inglés y permite gestionar o dar de baja tu cuenta desde la web sin depender de la app móvil.</p>
+        </div>
+      </div>
+      <div class="ayuda-grid">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <h2 style="font-size:17px;font-weight:800;">Respuestas rápidas (/ayuda)</h2>
+            <a class="btn-wa" href="https://wa.me/584121234567?text=Hola%20soporte%20EnBus%2C%20necesito%20ayuda." target="_blank" rel="noopener noreferrer">WhatsApp Soporte</a>
+          </div>
+          <div id="faqList"></div>
+        </div>
+        <div class="card">
+          <span class="tag tag-blue">100% WEB · SLA 24–48 H</span>
+          <h2 style="font-size:17px;font-weight:800;margin-top:10px;">Eliminar mi cuenta desde la web</h2>
+          <p style="font-size:13px;color:var(--muted);margin:6px 0 12px;">Sin exigir app móvil ni textos en revisión legal.</p>
+          <form id="deleteAccountForm" novalidate style="display:flex;flex-direction:column;gap:10px;">
+            <div class="field">
+              <label for="delEmail">Correo de tu cuenta EnBus</label>
+              <input id="delEmail" type="email" required placeholder="tu.correo@ejemplo.com" />
+              <div id="delEmailErr" class="field-err hidden">Ingresa un correo electrónico válido.</div>
+            </div>
+            <button type="submit" class="btn-navy btn-danger">Solicitar eliminación definitiva</button>
+          </form>
+          <div id="deleteReceipt" class="hidden" style="margin-top:12px;background:var(--bg);padding:12px;border-radius:12px;font-size:12.5px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= PACKAGE DETAIL MODAL ================= -->
+  <div id="pkgDetailBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pdTitle">
+    <div class="booking-modal">
+      <div class="bm-header">
+        <div class="bm-route-meta">
+          <div class="bm-eyebrow">
+            <span id="pdCategoryTag">ENBUS EXPERIENCIAS · PAQUETE VERIFICADO</span>
+            <span id="pdRatingTag" class="bm-timer">★ 4.9 (218 opiniones)</span>
+          </div>
+          <h2 id="pdTitle" class="bm-title">Full Day Cayo Sombrero — P.N. Morrocoy</h2>
+          <div id="pdSub" class="bm-sub">Tucacas, Falcón · Salida desde Valencia</div>
+        </div>
+        <button id="btnClosePkgDetail" class="bm-close" type="button" aria-label="Cerrar detalle">✕</button>
+      </div>
+
+      <div class="bm-body">
+        <div class="pkg-detail-grid">
+          <div>
+            <div class="pkg-gallery">
+              <img id="pdImgMain" src="" alt="Foto principal del paquete" />
+              <div class="pkg-gallery-side">
+                <img id="pdImgSub1" src="" alt="Foto galería 1" />
+                <img id="pdImgSub2" src="" alt="Foto galería 2" />
+              </div>
+            </div>
+
+            <div id="pdQuickFacts" class="pkg-quick-facts"></div>
+
+            <div class="card" style="margin-bottom:14px;padding:16px 18px;">
+              <h3 style="font-size:15.5px;font-weight:800;">Itinerario paso a paso</h3>
+              <p style="font-size:12px;color:var(--muted);margin-top:2px;">Horarios y paradas claras para que sepas exactamente cómo será tu viaje.</p>
+              <div id="pdItinerary" class="itinerary-list"></div>
+            </div>
+
+            <div class="card" style="margin-bottom:14px;padding:16px 18px;">
+              <h3 style="font-size:15.5px;font-weight:800;">Qué incluye y qué no incluye</h3>
+              <div class="inc-exc-grid">
+                <div class="inc-box">
+                  <strong style="color:var(--green);">✓ Incluido en tu tarifa</strong>
+                  <ul id="pdIncludes"></ul>
+                </div>
+                <div class="exc-box">
+                  <strong style="color:var(--red);">✕ No incluido</strong>
+                  <ul id="pdExcludes"></ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:16px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <div style="font-size:11px;font-weight:800;color:var(--blue);text-transform:uppercase;">📍 Punto de salida exacto</div>
+                <div id="pdMeetingPoint" style="font-size:14px;font-weight:800;margin-top:3px;"></div>
+                <div id="pdMeetingNote" style="font-size:12px;color:var(--muted);margin-top:2px;"></div>
+              </div>
+              <button id="btnPkgToFids" class="btn-ghost" type="button" style="font-size:12px;">¿Solo quieres el bus? Ver FIDS →</button>
+            </div>
+          </div>
+
+          <div class="pkg-sticky-book">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;">
+              <div>
+                <div class="pkg-price-label">Precio por persona</div>
+                <div id="pdPriceUsd" class="pkg-price-usd mono">USD 45,00</div>
+                <div id="pdPriceBs" class="pkg-price-bs mono">≈ Bs 42.703,65 (tasa BCV)</div>
+              </div>
+              <span class="tag tag-green">Sin recargos</span>
+            </div>
+
+            <div style="margin-top:14px;">
+              <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">1. Tu ciudad o municipio de origen</div>
+              <div class="field" style="margin-top:6px;">
+                <input id="pdOriginInput" list="dlMunicipiosVE" type="text" placeholder="Ej: Mérida, Ejido, Valencia, Naguanagua..." autocomplete="off" aria-label="Tu ciudad o municipio de origen" />
+              </div>
+              <div id="pdOriginHint" style="font-size:11px;color:var(--green);font-weight:700;margin-top:4px;"></div>
+            </div>
+
+            <div style="margin-top:14px;">
+              <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">2. Elige tu fecha de salida</div>
+              <div id="pdDateList" class="date-chip-grid"></div>
+            </div>
+
+            <div style="margin-top:14px;">
+              <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">3. ¿Cuántas personas viajan?</div>
+              <div class="qty-stepper">
+                <button id="btnQtyMinus" class="qty-btn" type="button" aria-label="Restar viajero">−</button>
+                <div style="text-align:center;" aria-live="polite">
+                  <strong id="pdQtyNum" class="mono" style="font-size:18px;">2</strong>
+                  <div id="pdQtySub" style="font-size:11px;color:var(--muted);font-weight:700;">viajeros</div>
+                </div>
+                <button id="btnQtyPlus" class="qty-btn" type="button" aria-label="Sumar viajero">+</button>
+              </div>
+            </div>
+
+            <div style="margin-top:14px;">
+              <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">4. Modalidad de pago</div>
+              <div class="plan-switch" role="tablist" aria-label="Modalidad de pago del paquete">
+                <button id="btnPlanFull" class="plan-btn active" role="tab" aria-selected="true" type="button">Pago completo</button>
+                <button id="btnPlanCuotas" class="plan-btn" role="tab" aria-selected="false" type="button">En cuotas (Sem. / Quinc.)</button>
+              </div>
+
+              <!-- Stable DOM container: input is never destroyed while typing -->
+              <div id="pdCuotasBox" class="cuotas-box hidden">
+                <div id="pdCuotasIneligible" class="hidden" style="font-size:12px;color:var(--coral-text);font-weight:700;"></div>
+                <div id="pdCuotasEligible">
+                  <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;">Frecuencia de cuotas</div>
+                  <div class="plan-switch" role="tablist" aria-label="Frecuencia de cuotas" style="margin-top:5px;margin-bottom:10px;">
+                    <button id="btnFreqSemanal" type="button" class="plan-btn" role="tab" aria-selected="false">Semanales (7 días)</button>
+                    <button id="btnFreqQuincenal" type="button" class="plan-btn active" role="tab" aria-selected="true">Quincenales (15 días)</button>
+                  </div>
+
+                  <div class="field">
+                    <label for="pdInicialUsdInput" style="display:flex;justify-content:space-between;gap:8px;">
+                      <span id="pdInicialMinLabel">Inicial en USD</span>
+                      <span id="pdInicialPctLabel" style="color:var(--blue);">30% del total</span>
+                    </label>
+                    <div class="inicial-input-row">
+                      <input id="pdInicialUsdInput" class="mono" type="number" step="0.5" inputmode="decimal" />
+                      <button id="btnInicialMin" type="button" class="pct-pill">Mín.</button>
+                      <button id="btnInicialHalf" type="button" class="pct-pill">50%</button>
+                    </div>
+                    <div id="pdInicialFeedback" class="field-err hidden"></div>
+                  </div>
+
+                  <div id="pdCuotasSummaryText" style="font-size:11.5px;font-weight:700;color:var(--ink);margin-top:10px;"></div>
+                  <div id="pdCuotaSchedule" class="cuota-schedule"></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:16px;padding-top:14px;border-top:1.5px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;">
+              <span id="pdTotalLabel" style="font-size:13.5px;font-weight:800;">Total transparente</span>
+              <div style="text-align:right;">
+                <div id="pdTotalUsd" class="mono" style="font-size:19px;font-weight:800;">USD 90,00</div>
+                <div id="pdTotalBs" class="mono" style="font-size:11.5px;color:var(--muted);">≈ Bs 85.407,30 (BCV)</div>
+              </div>
+            </div>
+
+            <button id="btnStartPkgCheckout" class="btn-gold" type="button" style="width:100%;margin-top:14px;padding:14px 18px;font-size:14.5px;">
+              Reservar 2 cupos ahora →
+            </button>
+
+            <div style="margin-top:12px;text-align:center;">
+              <button class="contract-link-btn" type="button" data-open-contract="1">📄 Ver Contrato de Términos y Condiciones</button>
+            </div>
+
+            <div style="margin-top:10px;font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px;">
+              <span>✓ Sin login obligatorio · Datos en 30 segundos</span>
+              <span>✓ Última cuota siempre mínimo 7 días antes del viaje</span>
+              <span>✓ Recibes tu Boleto Viral EnBus 9:16 al instante</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= UNIFIED BOOKING MODAL ================= -->
+  <div id="bookingBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bmTitle">
+    <div class="booking-modal">
+      <div class="bm-header">
+        <div class="bm-route-meta">
+          <div class="bm-eyebrow">
+            <span>COMPRA SIN LOGIN · CERO FRICCIÓN</span>
+            <span id="bmTimer" class="bm-timer mono hidden">⏱ Asientos protegidos: 29:59</span>
+          </div>
+          <h2 id="bmTitle" class="bm-title">Mérida (MRD) → Valencia (VLN)</h2>
+          <div id="bmSub" class="bm-sub">Transporte Barinas C.A.</div>
+        </div>
+
+        <div class="bm-stepper" aria-label="Progreso de reserva">
+          <div id="st1" class="bm-step active" aria-current="step"><span class="bm-step-num">1</span> Asiento y Pasajero</div>
+          <div id="st2" class="bm-step"><span class="bm-step-num">2</span> Pago</div>
+          <div id="st3" class="bm-step"><span class="bm-step-num">3</span> Tu Boleto</div>
+        </div>
+
+        <button id="btnCloseModal" class="bm-close" type="button" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="bm-body">
+        <!-- STEP 1 -->
+        <div id="modalStep1">
+          <div id="step1Grid" class="step1-grid">
+            <div id="busShell" class="bus-shell">
+              <div class="seat-legend">
+                <span class="legend-item"><span class="legend-dot ld-free"></span> Libre</span>
+                <span class="legend-item"><span class="legend-dot ld-sel"></span> Tu selección</span>
+                <span class="legend-item"><span class="legend-dot ld-taken"></span> Ocupado</span>
+              </div>
+              <div class="bus-front">
+                <span>🛞 CHOFER · FRENTE</span>
+                <span style="color:var(--gold);">PUERTA ▸</span>
+              </div>
+              <div class="bus-col-labels">
+                <span>VENTANA</span><span>PASILLO</span><span>FILA</span><span>PASILLO</span><span>VENTANA</span>
+              </div>
+              <div id="seatGrid" class="seat-grid"></div>
+              <p style="margin-top:12px;font-size:11.5px;color:var(--muted);text-align:center;">
+                Toca hasta 4 asientos. Se apartan automáticamente por 30 min al pasar al pago.
+              </p>
+            </div>
+
+            <div class="pax-panel">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <div>
+                  <h3 style="font-size:17px;font-weight:800;">¿Quién viaja?</h3>
+                  <p style="font-size:12.5px;color:var(--muted);">Solo nombre y cédula (V, E o P), igual que en taquilla. Sin crear cuenta.</p>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button id="btnAddPkgTraveler" class="quick-fill-chip hidden" type="button">+ Agregar viajero</button>
+                  <button id="btnAutoFillDemo" class="quick-fill-chip" type="button">⚡ Rellenar ejemplo rápido</button>
+                </div>
+              </div>
+
+              <div id="paxCardsContainer"></div>
+
+              <div id="contactBox" class="card hidden" style="padding:14px 16px;">
+                <div class="form-row-2" style="align-items:end;">
+                  <div class="field">
+                    <label for="buyerPhone">WhatsApp para recibir tu boleto QR (opcional)</label>
+                    <input id="buyerPhone" type="tel" placeholder="Ej: 0414-1234567" />
+                    <div id="buyerPhoneErr" class="field-err hidden">Ingresa un WhatsApp venezolano válido (ej: 0414-1234567).</div>
+                  </div>
+                  <div style="font-size:12px;color:var(--muted);padding-bottom:6px;">
+                    ✓ Solo 1 número por compra. Te enviamos el boleto y el andén de salida.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div id="modalStep2" class="hidden">
+          <div class="step2-grid">
+            <div>
+              <h3 style="font-size:17px;font-weight:800;margin-bottom:4px;">Elige cómo deseas pagar</h3>
+              <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">Pagas directo a la cooperativa a tasa oficial BCV, sin recargos escondidos.</p>
+
+              <div class="pay-methods" role="radiogroup" aria-label="Métodos de pago">
+                <button class="pay-method-btn active" role="radio" aria-checked="true" type="button" data-pay="pagomovil">
+                  <div class="pm-title">Pago Móvil (Bs)</div>
+                  <div class="pm-sub">Tasa BCV · Confirmación rápida</div>
+                </button>
+                <button class="pay-method-btn" role="radio" aria-checked="false" type="button" data-pay="zelle">
+                  <div class="pm-title">Zelle (USD)</div>
+                  <div class="pm-sub">Sin comisión adicional</div>
+                </button>
+                <button class="pay-method-btn" role="radio" aria-checked="false" type="button" data-pay="taquilla">
+                  <div class="pm-title">Pagar en taquilla</div>
+                  <div class="pm-sub">Aparta 30 min · 0 campos extra</div>
+                </button>
+              </div>
+
+              <div id="payPanelPagoMovil">
+                <div class="bank-box">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <div>
+                      <div style="font-size:11px;font-weight:800;color:var(--gold);letter-spacing:0.05em;">DATOS PAGO MÓVIL · OPERADOR VERIFICADO</div>
+                      <div id="pmExactBs" class="mono" style="font-size:22px;font-weight:800;margin-top:3px;">Bs 28.469,10</div>
+                    </div>
+                    <button id="btnCopyPM" class="btn-gold" type="button" style="padding:9px 14px;font-size:12px;">📋 Copiar todo en 1 clic</button>
+                  </div>
+                  <div class="bank-grid">
+                    <div class="bank-kv"><span>Banco</span><strong>Mercantil (0105)</strong></div>
+                    <div class="bank-kv"><span>Teléfono</span><strong class="mono">0414-7428810</strong></div>
+                    <div class="bank-kv"><span>RIF / Cédula</span><strong class="mono">J-30491822-1</strong></div>
+                    <div class="bank-kv"><span>Titular</span><strong id="pmTitular">Transporte Barinas C.A.</strong></div>
+                  </div>
+                </div>
+
+                <div class="card" style="padding:16px;">
+                  <div class="form-row-2">
+                    <div class="field">
+                      <label for="payBank">Tu banco emisor</label>
+                      <select id="payBank">
+                        <option value="Banesco">Banesco (0134)</option>
+                        <option value="Mercantil">Mercantil (0105)</option>
+                        <option value="Provincial">BBVA Provincial (0108)</option>
+                        <option value="BDV">Banco de Venezuela (0102)</option>
+                        <option value="BNC">BNC (0191)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="payRef">Últimos 6 dígitos de referencia</label>
+                      <input id="payRef" class="mono" type="text" inputmode="numeric" maxlength="12" placeholder="Ej: 849201" />
+                      <div id="payRefErr" class="field-err hidden">Ingresa entre 4 y 12 dígitos numéricos de referencia.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="payPanelZelle" class="hidden">
+                <div class="bank-box">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <div>
+                      <div style="font-size:11px;font-weight:800;color:var(--gold);letter-spacing:0.05em;">DATOS ZELLE · OPERADOR VERIFICADO</div>
+                      <div id="zelleExactUsd" class="mono" style="font-size:22px;font-weight:800;margin-top:3px;">USD 30,00</div>
+                    </div>
+                    <button id="btnCopyZelle" class="btn-gold" type="button" style="padding:9px 14px;font-size:12px;">📋 Copiar correo Zelle</button>
+                  </div>
+                  <div class="bank-grid">
+                    <div class="bank-kv"><span>Correo Zelle</span><strong class="mono">pagos@transportebarinas.com</strong></div>
+                    <div class="bank-kv"><span>Titular</span><strong id="zelleTitular">Transporte Barinas C.A.</strong></div>
+                  </div>
+                </div>
+                <div class="card" style="padding:16px;">
+                  <div class="field">
+                    <label for="zelleRef">Correo o código de confirmación Zelle</label>
+                    <input id="zelleRef" type="text" placeholder="Ej: alejandra@gmail.com o #Z9921" />
+                    <div id="zelleRefErr" class="field-err hidden">Ingresa tu correo emisor o código de confirmación Zelle.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="payPanelTaquilla" class="hidden">
+                <div class="taquilla-box">
+                  <span id="taqBadge" class="tag tag-gold" style="background:#fff;margin-bottom:8px;">APARTADO DIRECTO · 30 MINUTOS</span>
+                  <h4 id="taqHeading" style="font-size:16px;font-weight:800;color:var(--ink);">No necesitas pagar ahora</h4>
+                  <p style="font-size:13px;margin-top:6px;line-height:1.5;">
+                    Apartamos tu reserva durante <strong>30 minutos</strong> para que pagues en efectivo, punto de venta o Pago Móvil directo en la taquilla de <strong id="taqTerminal">Terminal de Mérida</strong>.
+                  </p>
+                  <p style="font-size:12px;margin-top:8px;font-weight:700;">✓ 0 campos adicionales · Solo acepta el contrato y presiona el botón de abajo.</p>
+                </div>
+              </div>
+
+              <div id="termsAcceptBox" class="terms-accept-box">
+                <input id="chkAcceptTerms" type="checkbox" />
+                <div>
+                  <span style="font-weight:600;color:var(--ink);">
+                    <label for="chkAcceptTerms" style="cursor:pointer;">He leído y acepto el </label><button class="contract-link-btn" type="button" data-open-contract="1">Contrato de Términos y Condiciones</button><label for="chkAcceptTerms" style="cursor:pointer;"> de EnBus (incluyendo políticas de cancelación y cronograma de cuotas si aplica).</label>
+                  </span>
+                  <div id="termsErr" class="field-err hidden">Debes aceptar el Contrato de Términos y Condiciones para emitir tu boleto.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="summary-box">
+              <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Resumen de tu viaje</div>
+              <div class="summary-row"><span>Ruta / Origen</span><strong id="sumRoute">Mérida → Valencia</strong></div>
+              <div class="summary-row"><span>Salida</span><strong id="sumDate">HOY · 18:00</strong></div>
+              <div class="summary-row"><span>Operador</span><strong id="sumOp">Transporte Barinas C.A.</strong></div>
+              <div class="summary-row"><span id="sumSeatsLabel">Asiento(s)</span><strong id="sumSeats" class="mono">2A</strong></div>
+              <div class="summary-row"><span>Pasajero(s)</span><strong id="sumPax" style="text-align:right;max-width:190px;">Alejandra Mendoza</strong></div>
+              <div class="summary-row"><span>Recargos EnBus</span><strong style="color:var(--green);">Bs 0,00 (Gratis)</strong></div>
+              <div id="sumPlanRow" class="summary-row hidden"><span>Modalidad</span><strong id="sumPlanVal" style="color:var(--blue);">Plan de Cuotas</strong></div>
+              <div id="sumCuotasSchedule" class="hidden" style="margin-top:8px;padding:10px;background:var(--bg);border-radius:12px;font-size:11.5px;"></div>
+              <div style="margin-top:12px;padding-top:12px;border-top:2px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;">
+                <span id="sumTotalLabel" style="font-size:14px;font-weight:800;">Total a pagar</span>
+                <div style="text-align:right;">
+                  <div id="sumTotalUsd" class="mono" style="font-size:19px;font-weight:800;">USD 30,00</div>
+                  <div id="sumTotalBs" class="mono" style="font-size:12px;color:var(--muted);">≈ Bs 28.469,10 (BCV)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div id="modalStep3" class="hidden">
+          <div class="step3-grid">
+            <div class="step3-controls">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:46px;height:46px;border-radius:14px;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;flex-shrink:0;">✓</div>
+                <div>
+                  <h3 id="confirmHeadline" style="font-size:22px;font-weight:800;line-height:1.15;">¡Listo! Tu boleto EnBus está emitido</h3>
+                  <p id="confirmSub" style="font-size:13px;color:var(--muted);margin-top:3px;">Envía o comparte tu tarjeta de embarque viral en Instagram Stories.</p>
+                </div>
+              </div>
+
+              <div id="confirmTimeline" class="timeline-3"></div>
+              <div id="confirmInstallmentCard" class="confirm-installment-card hidden"></div>
+
+              <div id="paxSwitcherWrap" class="hidden">
+                <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Ver boleto por pasajero:</div>
+                <div id="paxSwitcher" class="pax-switcher"></div>
+              </div>
+
+              <div class="mode-switch">
+                <button id="btnModeStory" class="mode-btn active" type="button">Historia IG (Mano + Collage)</button>
+                <button id="btnModeTicket" class="mode-btn" type="button">Solo Boleto Operativo</button>
+              </div>
+
+              <label class="toggle-row" for="bpPrivacyToggle">
+                <span><strong>Modo Privacidad al Compartir:</strong> oculta el QR y código de abordaje para subirlo a tus historias de Instagram.</span>
+                <input id="bpPrivacyToggle" type="checkbox" />
+              </label>
+
+              <div style="display:flex;flex-direction:column;gap:9px;">
+                <a id="btnShareWa" class="btn-wa" href="#" target="_blank" rel="noopener noreferrer">📲 Enviar mi boleto por WhatsApp</a>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+                  <button id="btnPrintTicket" class="btn-navy" type="button">🖨️ Guardar / Imprimir</button>
+                  <button id="btnBackToFids" class="btn-ghost" type="button">← Volver al Monitor FIDS</button>
+                </div>
+              </div>
+
+              <div class="card" style="margin-top:14px;padding:14px 16px;">
+                <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Detalles para abordar sin estrés</div>
+                <div id="boardingNotes" style="font-size:12.5px;color:var(--ink);line-height:1.5;"></div>
+              </div>
+            </div>
+
+            <!-- Viral 9:16 Boarding Pass -->
+            <div id="storyStageOuter" class="story-stage-outer">
+              <div id="storyStage" class="story-stage">
+                <img id="imgBaseMockup" class="base-photo-layer" src="" alt="Mano sosteniendo boleto" />
+
+                <div class="dynamic-collage-layer">
+                  <div class="dyn-top-backdrop">
+                    <img id="imgTopBackdrop" src="" alt="Paisaje panorámico del destino" />
+                  </div>
+                  <div class="dyn-right-backdrop">
+                    <img id="imgRightBackdrop" src="" alt="Vista del destino" />
+                  </div>
+                  <div class="dyn-polaroid pol-origin">
+                    <div class="dyn-polaroid-img"><img id="imgPolOrigin" src="" alt="Origen" /></div>
+                    <div id="capPolOrigin" class="dyn-polaroid-cap">Mérida</div>
+                  </div>
+                  <div class="dyn-polaroid pol-dest-mid">
+                    <div class="dyn-polaroid-img"><img id="imgPolDestMid" src="" alt="Destino" /></div>
+                    <div id="capPolDestMid" class="dyn-polaroid-cap">Valencia</div>
+                  </div>
+                  <div id="journalNote" class="dyn-journal-note">A Valencia</div>
+                  <div class="dyn-polaroid pol-dest-bot">
+                    <div class="dyn-polaroid-img"><img id="imgPolDestBot" src="" alt="Llegada" /></div>
+                    <div id="capPolDestBot" class="dyn-polaroid-cap">Valencia, llegada</div>
+                  </div>
+                </div>
+
+                <div id="ticketCard" class="ticket-card">
+                  <div class="ticket-header">
+                    <div class="brand-row">
+                      <svg viewBox="0 0 938 278" height="27" width="91" role="img" aria-label="EnBus">
+                        <use href="#enbus-logo" width="938" height="278" />
+                      </svg>
+                    </div>
+                    <div class="ticket-title">TARJETA DE EMBARQUE · BOARDING PASS</div>
+                    <div class="ticket-sub">SERVICIO INTERURBANO · GRAN TURISMO</div>
+                  </div>
+
+                  <div class="art-wrap">
+                    <div class="art-label left">
+                      <div id="lblOriginName" class="art-city">MÉRIDA</div>
+                      <div id="lblOriginCode" class="art-code">(MRD)</div>
+                    </div>
+                    <div class="art-label right">
+                      <div id="lblDestName" class="art-city">VALENCIA</div>
+                      <div id="lblDestCode" class="art-code">(VLN)</div>
+                    </div>
+                    <div id="splitIllustration"></div>
+                  </div>
+
+                  <div id="routeStrip" class="route-strip">512 KM · RUTA MÉRIDA (MRD) → VALENCIA (VLN)</div>
+
+                  <div class="ticket-body">
+                    <div>
+                      <div class="lbl-xs">Pasajero:</div>
+                      <div id="outPax" class="pax-name">ALEJANDRA MENDOZA</div>
+                    </div>
+
+                    <div class="meta-4">
+                      <div class="meta-cell">
+                        <div class="lbl-xs">Fecha:</div>
+                        <div id="outDate" class="meta-val">28 DIC</div>
+                      </div>
+                      <div class="meta-cell">
+                        <div class="lbl-xs">Hora:</div>
+                        <div id="outTime" class="meta-val">06:00 PM</div>
+                      </div>
+                      <div class="meta-cell">
+                        <div class="lbl-xs">Asiento:</div>
+                        <div id="outSeat" class="meta-val">2A</div>
+                      </div>
+                      <div class="meta-cell">
+                        <div class="lbl-xs">Andén:</div>
+                        <div id="outGate" class="meta-val">04</div>
+                      </div>
+                    </div>
+
+                    <div class="stats-4">
+                      <div class="stat-pill"><div id="statKm" class="stat-v">512 KM</div><div class="stat-k">Ruta</div></div>
+                      <div class="stat-pill"><div id="statAlt" class="stat-v">1.630m → 479m</div><div class="stat-k">Desnivel</div></div>
+                      <div class="stat-pill"><div id="statTemp" class="stat-v">18°C → 29°C</div><div id="statClimate" class="stat-k">Cálido</div></div>
+                      <div class="stat-pill"><div id="statDur" class="stat-v">8H 30M</div><div class="stat-k">Tiempo Est.</div></div>
+                    </div>
+
+                    <div id="outTagline" class="tagline">“Dejando las montañas de Mérida rumbo a la vibrante Valencia. ¡Feliz viaje!”</div>
+                  </div>
+
+                  <div class="tear-row"><div class="tear-line"></div></div>
+                  <div class="stub-caption">TALÓN DE EMBARQUE · BOARDING STUB / CORTE AQUÍ · TEAR HERE</div>
+
+                  <div class="stub-grid">
+                    <div class="barcode"></div>
+                    <div class="qr-box">
+                      <svg viewBox="0 0 25 25" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true">
+                        <rect width="25" height="25" fill="#fff"/>
+                        <path fill="#0c1730" d="M1,1h7v7h-7z M2,2v5h5v-5z M3,3h3v3h-3z M17,1h7v7h-7z M18,2v5h5v-5z M19,3h3v3h-3z M1,17h7v7h-7z M2,18v5h5v-5z M3,19h3v3h-3z M10,1h2v2h-2z M13,2h2v3h-2z M10,5h3v2h-3z M1,10h3v2h-3z M5,10h2v4h-2z M9,9h3v3h-3z M13,9h2v2h-2z M16,10h3v2h-3z M21,10h3v3h-3z M10,14h2v3h-2z M14,13h3v3h-3z M18,14h2v2h-2z M22,15h2v3h-2z M10,19h4v2h-4z M16,18h3v3h-3z M21,20h3v4h-3z M12,22h3v2h-3z"/>
+                        <rect x="10.5" y="10.5" width="4" height="4" fill="#EA8E1E" rx="0.8"/>
+                      </svg>
+                    </div>
+                    <div class="code-col">
+                      <div class="lbl-xs">Código de Abordaje:</div>
+                      <div id="outCode" class="code-val mono">EB-2812-402</div>
+                      <div class="holo-seal" aria-hidden="true">
+                        <svg width="13" height="13" viewBox="0 0 100 100">
+                          <polygon points="50,8 88,30 88,70 50,92 12,70 12,30" fill="#002245" opacity="0.85"/>
+                          <polygon points="24,48 50,64 50,80 24,64" fill="#ffc757"/>
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="privacy-banner">
+                    <div>
+                      <div class="p-title">QR protegido para redes sociales</div>
+                      <div class="p-sub" id="privacyDestText">¡Nos vemos en Valencia! Compra en Bs a tasa BCV</div>
+                    </div>
+                    <div class="privacy-pill">enbusve.com</div>
+                  </div>
+
+                  <div class="ticket-footer">enbusve.com · @enbus.ve · 0412-1234567</div>
+                </div>
+
+                <div class="hand-foreground-layer">
+                  <img id="imgHandForeground" src="" alt="" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="bmFoot" class="bm-foot">
+        <div>
+          <div id="bmFootLabel" style="font-size:12px;font-weight:700;color:var(--muted);">Elige al menos 1 asiento en el mapa</div>
+          <div id="bmFootTotal" class="mono" style="font-size:17px;font-weight:800;">USD 0,00 · Bs 0,00</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <button id="btnStepBack" class="btn-ghost hidden" type="button">← Volver</button>
+          <button id="btnStepNext" class="btn-gold" type="button" disabled>Continuar al pago →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CONTRACT MODAL ================= -->
+  <div id="contractBackdrop" class="modal-backdrop modal-backdrop-top" role="dialog" aria-modal="true" aria-labelledby="contractTitle">
+    <div class="contract-modal">
+      <div class="bm-header" style="padding:16px 22px;">
+        <div>
+          <div class="bm-eyebrow">DOCUMENTO LEGAL · ENBUS EXPERIENCIAS VENEZUELA</div>
+          <h3 id="contractTitle" style="font-size:17px;font-weight:800;margin-top:2px;">Contrato de Términos y Condiciones de Servicio</h3>
+        </div>
+        <button id="btnCloseContract" class="bm-close" type="button" aria-label="Cerrar contrato">✕</button>
+      </div>
+      <div id="contractBody" class="contract-body">
+        <div class="contract-clause">
+          <h4>1. Objeto del Contrato y Operador Verificado</h4>
+          <p>El presente contrato regula la contratación de servicios turísticos y/o transporte terrestre interurbano a través de la plataforma <strong>EnBus (enbusve.com)</strong>, actuando como intermediario tecnológico con cooperativas y operadores turísticos legalmente verificados en la República Bolivariana de Venezuela.</p>
+        </div>
+        <div class="contract-clause">
+          <h4>2. Precios Anclados en USD y Tasa Oficial BCV</h4>
+          <p>Todas las tarifas están expresadas en dólares estadounidenses (USD) y pueden cancelarse en bolívares (Bs) calculados estrictamente a la <strong>tasa oficial vigente del Banco Central de Venezuela (BCV)</strong> al momento de reportar cada pago o abono, sin recargos ocultos al pasajero.</p>
+        </div>
+        <div class="contract-clause">
+          <h4>3. Modalidad de Pago en Cuotas (Plan de Abonos)</h4>
+          <p>En los paquetes turísticos con salida superior a 14 días calendario, el cliente podrá apartar sus cupos abonando una <strong>inicial mínima del 30%</strong> del valor total. El saldo restante se divide automáticamente en cuotas iguales cuya <strong>última cuota vence obligatoriamente mínimo siete (7) días calendario antes de la fecha de salida</strong>. El viaje queda 100% confirmado al liquidar la totalidad del saldo antes de dicha fecha límite. En caso de retraso mayor a 48 horas tras la fecha de la última cuota, el operador podrá liberar los cupos aplicando el saldo abonado como crédito para una fecha posterior según disponibilidad.</p>
+        </div>
+        <div class="contract-clause">
+          <h4>4. Cancelación Gratis y Reprogramación</h4>
+          <p>Los paquetes <strong>Full Day</strong> gozan de cancelación o reprogramación gratuita hasta <strong>24 horas antes</strong> de la salida. Las escapadas de <strong>2D/1N o 3D/2N</strong> permiten reprogramación sin penalidad hasta <strong>7 días antes</strong> del viaje. Si el cliente no se presenta en el punto y hora de encuentro (<em>No-Show</em>), el boleto se considera consumido.</p>
+        </div>
+        <div class="contract-clause">
+          <h4>5. Punto de Salida, Documentación y Equipaje</h4>
+          <p>Cada pasajero debe presentarse con al menos <strong>20–30 minutos de anticipación</strong> en el punto de salida indicado en su tarjeta de embarque digital, portando cédula de identidad laminada o pasaporte vigente. Para menores de edad es obligatorio permiso de viaje según la LOPNNA cuando viajen sin ambos representantes.</p>
+        </div>
+        <div class="contract-clause">
+          <h4>6. Seguridad, Clima y Fuerza Mayor</h4>
+          <p>EnBus y el operador verificado incluyen seguro básico de pasajero en tránsito. Ante condiciones climáticas adversas o causas de fuerza mayor que impidan la navegación o el traslado seguro, se reprogramará la experiencia sin costo adicional o se reintegrará el monto correspondiente.</p>
+        </div>
+      </div>
+      <div class="bm-foot" style="padding:14px 22px;">
+        <span style="font-size:12px;color:var(--muted);">Versión vigente 2026 · enbusve.com/terminos</span>
+        <div style="display:flex;gap:8px;">
+          <button id="btnCloseContractFoot" class="btn-ghost" type="button">Cerrar</button>
+          <button id="btnAcceptContract" class="btn-gold" type="button">✓ Entendido y Aceptar Contrato</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
