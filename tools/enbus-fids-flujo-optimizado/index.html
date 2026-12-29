@@ -7,1883 +7,47 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;700;800&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #f6f4ef;
-      --bg-2: #edeae2;
-      --surface: #ffffff;
-      --ink: #0c1730;
-      --ink-2: #152344;
-      --ink-3: #1f3159;
-      --navy: #002245;
-      --muted: #566278;
-      --line: #e8e4da;
-      --line-strong: #d6d0c3;
-      --gold: #ffc757;
-      --gold-hover: #ffbd3d;
-      --gold-soft: #fff4d6;
-      --gold-text: #8a5a00;
-      --coral: #ff7648;
-      --coral-soft: #ffe9df;
-      --coral-text: #a83a12;
-      --orange: #ff8c00;
-      --blue: #2a62e0;
-      --blue-soft: #e6eeff;
-      --green: #15803d;
-      --green-bright: #4ade80;
-      --green-soft: #dcfce7;
-      --red: #b91c1c;
-      --red-soft: #fee2e2;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Onest', system-ui, -apple-system, sans-serif;
-      background:
-        radial-gradient(65% 45% at 0% 0%, #fff4d6 0%, transparent 55%),
-        radial-gradient(50% 45% at 100% 0%, #e6eeff 0%, transparent 60%),
-        var(--bg);
-      color: var(--ink);
-      min-height: 100vh;
-      line-height: 1.45;
-    }
-
-    .mono {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* ================= TOP BAR ================= */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(246, 244, 239, 0.92);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--line);
-    }
-
-    .topbar-inner {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 12px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brand-group { display: flex; align-items: center; gap: 12px; }
-
-    .nav-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      background: var(--bg-2);
-      padding: 4px;
-      border-radius: 12px;
-    }
-
-    .nav-tab {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 700;
-      padding: 7px 13px;
-      border-radius: 9px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .nav-tab.active {
-      background: var(--ink);
-      color: #fff;
-      box-shadow: 0 2px 8px rgba(12, 23, 48, 0.18);
-    }
-
-    .tasa-badge {
-      font-size: 12px;
-      font-weight: 700;
-      background: #fff;
-      border: 1px solid var(--line);
-      padding: 6px 12px;
-      border-radius: 999px;
-      color: var(--ink);
-    }
-
-    /* ================= MAIN ================= */
-    .container {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 24px 20px 80px;
-    }
-
-    .hero-compact {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .hero-compact h1 {
-      font-size: clamp(26px, 3.4vw, 38px);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.08;
-    }
-
-    .hero-compact h1 span { color: var(--coral); }
-    .hero-compact p { font-size: 14px; color: var(--muted); margin-top: 6px; }
-
-    /* ================= ONLY 3 CLEAN FILTER BOXES ================= */
-    .search-bar-3 {
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      padding: 16px 18px;
-      box-shadow: 0 10px 28px -14px rgba(12, 23, 48, 0.14);
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    @media (max-width: 780px) {
-      .search-bar-3 { grid-template-columns: 1fr; }
-    }
-
-    .filter-box {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .filter-box label {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .clear-mini {
-      border: none;
-      background: transparent;
-      color: var(--coral);
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      display: none;
-    }
-
-    .clear-mini.visible { display: inline; }
-
-    .filter-box input,
-    .filter-box select {
-      width: 100%;
-      padding: 12px 14px;
-      border: 1.5px solid var(--line-strong);
-      border-radius: 13px;
-      font-family: inherit;
-      font-size: 14.5px;
-      font-weight: 700;
-      color: var(--ink);
-      background: #faf8f4;
-      outline: none;
-      transition: all 0.15s;
-    }
-
-    .filter-box input:focus,
-    .filter-box select:focus {
-      background: #fff;
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(42, 98, 224, 0.13);
-    }
-
-    /* ================= ENBUS FIDS MONITOR ================= */
-    .fids-board {
-      background:
-        radial-gradient(48% 80% at 100% 0%, rgba(42, 98, 224, 0.22) 0%, transparent 65%),
-        radial-gradient(35% 60% at 0% 100%, rgba(255, 199, 87, 0.10) 0%, transparent 60%),
-        var(--ink);
-      border: 1px solid #1e3157;
-      border-radius: 24px;
-      overflow: hidden;
-      color: #f6f4ef;
-      box-shadow: 0 22px 50px -18px rgba(12, 23, 48, 0.45);
-    }
-
-    .fids-topbar {
-      padding: 16px 22px;
-      background: rgba(8, 15, 34, 0.65);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .fids-title-wrap { display: flex; align-items: center; gap: 12px; }
-
-    .pulse-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--green-bright);
-      box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.22);
-      animation: pulse 2s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.22); }
-      50% { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0.04); }
-    }
-
-    .fids-heading {
-      font-size: 13.5px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--gold);
-    }
-
-    .fids-filter-pill { font-size: 12px; font-weight: 600; color: #b9c3d6; }
-
-    .fids-right-meta { display: flex; align-items: center; gap: 14px; }
-
-    .fids-count {
-      font-size: 12px;
-      font-weight: 700;
-      background: rgba(255, 199, 87, 0.14);
-      color: var(--gold);
-      border: 1px solid rgba(255, 199, 87, 0.3);
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
-
-    .fids-clock {
-      font-size: 13px;
-      font-weight: 700;
-      color: #e2e8f0;
-      background: rgba(255, 255, 255, 0.06);
-      padding: 5px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .fids-table-wrap { overflow-x: auto; transition: opacity 0.15s ease; }
-    .fids-table-wrap.filtering { opacity: 0.55; }
-
-    .fids-table {
-      width: 100%;
-      min-width: 900px;
-      border-collapse: collapse;
-      text-align: left;
-    }
-
-    .fids-table thead th {
-      padding: 11px 16px;
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: #8fa1c4;
-      background: rgba(255, 255, 255, 0.03);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .fids-table tbody tr {
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      transition: background 0.14s ease;
-    }
-
-    .fids-table tbody tr:last-child { border-bottom: none; }
-    .fids-table tbody tr:hover { background: rgba(255, 255, 255, 0.055); }
-    .fids-table td { padding: 14px 16px; vertical-align: middle; }
-
-    .fids-time { font-size: 18px; font-weight: 800; color: var(--gold); letter-spacing: 0.02em; line-height: 1.1; }
-    .fids-date { font-size: 10.5px; font-weight: 700; color: #94a3b8; margin-top: 3px; text-transform: uppercase; }
-    .fids-route-main { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: #fff; }
-    .fids-code { font-size: 11px; font-weight: 800; background: rgba(255, 255, 255, 0.11); color: #e2e8f0; padding: 2px 6px; border-radius: 5px; }
-    .fids-arrow { color: var(--coral); font-weight: 800; }
-    .fids-terminals { font-size: 11.5px; color: #94a3b8; margin-top: 3px; }
-    .fids-operator { font-size: 13.5px; font-weight: 700; color: #f8fafc; }
-    .fids-amenities { font-size: 11.5px; color: #94a3b8; margin-top: 2px; }
-
-    .fids-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      padding: 4px 9px;
-      border-radius: 7px;
-      text-transform: uppercase;
-    }
-
-    .st-ok { background: rgba(74, 222, 128, 0.14); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.28); }
-    .st-warn { background: rgba(255, 199, 87, 0.15); color: var(--gold); border: 1px solid rgba(255, 199, 87, 0.34); }
-
-    .fids-seats { font-size: 13px; font-weight: 700; color: #e2e8f0; }
-    .fids-seats small { display: block; font-size: 11px; font-weight: 500; color: #94a3b8; }
-    .fids-price-usd { font-size: 16px; font-weight: 800; color: #fff; }
-    .fids-price-bs { font-size: 11px; color: #94a3b8; margin-top: 2px; }
-
-    .btn-fids {
-      border: none;
-      background: var(--gold);
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 800;
-      padding: 10px 15px;
-      border-radius: 11px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s;
-    }
-
-    .btn-fids:hover { background: var(--gold-hover); transform: translateY(-1px); }
-
-    .fids-empty {
-      padding: 28px 24px;
-      display: grid;
-      grid-template-columns: 1.3fr 1fr;
-      gap: 20px;
-      align-items: center;
-    }
-
-    @media (max-width: 780px) { .fids-empty { grid-template-columns: 1fr; } }
-
-    .fids-empty-card {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .fids-empty-card input {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(12, 23, 48, 0.7);
-      color: #fff;
-      font-family: inherit;
-      font-size: 13px;
-    }
-
-    .chip-dark {
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.07);
-      color: #f6f4ef;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 7px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-
-    .chip-dark:hover { border-color: var(--gold); color: var(--gold); }
-
-    /* ================= SHARED BUTTONS & CARDS ================= */
-    .card {
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 20px;
-      box-shadow: 0 8px 24px -14px rgba(12, 23, 48, 0.12);
-    }
-
-    .btn-gold {
-      border: none;
-      background: var(--gold);
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 800;
-      padding: 12px 20px;
-      border-radius: 12px;
-      cursor: pointer;
-      transition: all 0.15s;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .btn-gold:hover:not(:disabled) { background: var(--gold-hover); transform: translateY(-1px); }
-    .btn-gold:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .btn-navy {
-      border: none;
-      background: var(--ink);
-      color: #fff;
-      font-family: inherit;
-      font-size: 13.5px;
-      font-weight: 700;
-      padding: 11px 16px;
-      border-radius: 12px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .btn-ghost {
-      border: 1.5px solid var(--line-strong);
-      background: #fff;
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      padding: 10px 14px;
-      border-radius: 11px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .btn-ghost:hover { background: var(--bg); }
-
-    .btn-wa {
-      border: none;
-      background: #16a34a;
-      color: #fff;
-      font-family: inherit;
-      font-size: 13.5px;
-      font-weight: 800;
-      padding: 11px 16px;
-      border-radius: 12px;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-    }
-
-    .tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
-    .tag-green { background: var(--green-soft); color: var(--green); }
-    .tag-coral { background: var(--coral-soft); color: var(--coral-text); }
-    .tag-blue { background: var(--blue-soft); color: var(--blue); }
-    .tag-gold { background: var(--gold-soft); color: var(--gold-text); }
-
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    @media (max-width: 860px) { .grid-3 { grid-template-columns: 1fr; } }
-
-    .pkg-card { background: #fff; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
-    .coming-card { background: linear-gradient(180deg, #fff 0%, #faf8f4 100%); border: 1.5px dashed var(--line-strong); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
-
-    /* ================= ULTRA-CLEAR BOOKING MODAL (POST-FIDS) ================= */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(12, 23, 48, 0.68);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .booking-modal {
-      width: 100%;
-      max-width: 1040px;
-      max-height: 94vh;
-      background: var(--bg);
-      border-radius: 26px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 32px 80px rgba(8, 15, 34, 0.52);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-    }
-
-    .bm-header {
-      background: var(--ink);
-      color: #fff;
-      padding: 16px 24px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-    }
-
-    .bm-route-meta {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .bm-eyebrow {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--gold);
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .bm-timer {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: rgba(255, 199, 87, 0.16);
-      border: 1px solid rgba(255, 199, 87, 0.35);
-      color: var(--gold);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .bm-title {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .bm-sub {
-      font-size: 12.5px;
-      color: #b9c3d6;
-    }
-
-    /* Minimal 3-step Progress Stepper */
-    .bm-stepper {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(255, 255, 255, 0.06);
-      padding: 5px;
-      border-radius: 14px;
-    }
-
-    .bm-step {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #94a3b8;
-    }
-
-    .bm-step-num {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.12);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .bm-step.active {
-      background: var(--gold);
-      color: var(--ink);
-    }
-
-    .bm-step.active .bm-step-num {
-      background: var(--ink);
-      color: var(--gold);
-    }
-
-    .bm-step.done {
-      color: var(--green-bright);
-    }
-
-    .bm-step.done .bm-step-num {
-      background: var(--green);
-      color: #fff;
-    }
-
-    .bm-close {
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .bm-close:hover { background: rgba(255, 255, 255, 0.18); }
-
-    .bm-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 22px 24px;
-    }
-
-    /* STEP 1: SPLIT BUS MAP + PASSENGER CARDS */
-    .step1-grid {
-      display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 22px;
-      align-items: start;
-    }
-
-    @media (max-width: 860px) {
-      .step1-grid { grid-template-columns: 1fr; }
-    }
-
-    .bus-shell {
-      background: #fff;
-      border: 1.5px solid var(--line);
-      border-radius: 22px;
-      padding: 18px;
-      box-shadow: 0 8px 24px -14px rgba(12, 23, 48, 0.12);
-    }
-
-    .seat-legend {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 14px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--line);
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-
-    .legend-item { display: flex; align-items: center; gap: 6px; }
-    .legend-dot { width: 16px; height: 16px; border-radius: 5px; display: inline-block; }
-    .ld-free { background: #fff; border: 1.5px solid var(--line-strong); }
-    .ld-sel { background: var(--gold); border: 1.5px solid #d99b18; }
-    .ld-taken { background: #e2e8f0; border: 1.5px solid #cbd5e1; }
-
-    .bus-front {
-      background: var(--ink);
-      color: #fff;
-      border-radius: 14px 14px 6px 6px;
-      padding: 9px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      margin-bottom: 10px;
-    }
-
-    .bus-col-labels {
-      display: grid;
-      grid-template-columns: 1fr 1fr 30px 1fr 1fr;
-      text-align: center;
-      font-size: 9.5px;
-      font-weight: 800;
-      color: var(--muted);
-      letter-spacing: 0.04em;
-      margin-bottom: 8px;
-    }
-
-    .seat-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr 30px 1fr 1fr;
-      gap: 8px;
-    }
-
-    .seat {
-      height: 44px;
-      border-radius: 11px;
-      border: 1.5px solid var(--line-strong);
-      background: #fff;
-      color: var(--ink);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.14s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .seat:hover:not(:disabled) {
-      border-color: var(--blue);
-      background: var(--blue-soft);
-      transform: translateY(-1px);
-    }
-
-    .seat.selected {
-      background: var(--gold);
-      border-color: #d99b18;
-      color: var(--ink);
-      box-shadow: 0 4px 12px rgba(255, 199, 87, 0.45);
-    }
-
-    .seat.taken {
-      background: #e2e8f0;
-      border-color: #cbd5e1;
-      color: #94a3b8;
-      cursor: not-allowed;
-      text-decoration: line-through;
-    }
-
-    .aisle-num {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10.5px;
-      font-weight: 700;
-      color: #94a3b8;
-    }
-
-    /* Passenger panel */
-    .pax-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .pax-guide-empty {
-      background: #fff;
-      border: 1.5px dashed var(--line-strong);
-      border-radius: 20px;
-      padding: 36px 24px;
-      text-align: center;
-    }
-
-    .pax-card {
-      background: #fff;
-      border: 1.5px solid var(--line);
-      border-radius: 18px;
-      padding: 16px;
-      transition: border-color 0.15s;
-    }
-
-    .pax-card.has-error { border-color: var(--red); background: #fffafb; }
-
-    .pax-card-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .seat-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 800;
-    }
-
-    .seat-badge-num {
-      background: var(--ink);
-      color: var(--gold);
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 13px;
-    }
-
-    .quick-fill-chip {
-      border: 1px solid #bfdbfe;
-      background: var(--blue-soft);
-      color: var(--blue);
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-
-    .quick-fill-chip:hover { background: #dbeafe; }
-
-    .form-row-2 {
-      display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 10px;
-    }
-
-    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
-
-    .field label {
-      display: block;
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 4px;
-    }
-
-    .field input,
-    .field select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1.5px solid var(--line-strong);
-      border-radius: 11px;
-      font-family: inherit;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--ink);
-      background: #fff;
-      outline: none;
-    }
-
-    .field input:focus,
-    .field select:focus {
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(42, 98, 224, 0.13);
-    }
-
-    .field-err {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--red);
-      margin-top: 4px;
-    }
-
-    .cedula-group {
-      display: grid;
-      grid-template-columns: 62px 1fr;
-      gap: 6px;
-    }
-
-    /* STEP 2: PAYMENT ULTRA-CLEAR */
-    .step2-grid {
-      display: grid;
-      grid-template-columns: 1.35fr 0.95fr;
-      gap: 22px;
-      align-items: start;
-    }
-
-    @media (max-width: 860px) { .step2-grid { grid-template-columns: 1fr; } }
-
-    .pay-methods {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    @media (max-width: 620px) { .pay-methods { grid-template-columns: 1fr; } }
-
-    .pay-method-btn {
-      border: 1.5px solid var(--line-strong);
-      background: #fff;
-      border-radius: 15px;
-      padding: 12px;
-      text-align: left;
-      cursor: pointer;
-      font-family: inherit;
-      transition: all 0.15s;
-    }
-
-    .pay-method-btn.active {
-      border-color: var(--ink);
-      background: var(--gold-soft);
-      box-shadow: 0 0 0 2px var(--ink);
-    }
-
-    .pm-title { font-size: 13.5px; font-weight: 800; color: var(--ink); }
-    .pm-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
-
-    .bank-box {
-      background: var(--ink);
-      color: #fff;
-      border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-
-    .bank-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .bank-kv span { display: block; font-size: 10.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700; }
-    .bank-kv strong { font-size: 13.5px; color: #fff; }
-
-    .taquilla-box {
-      background: var(--gold-soft);
-      border: 1.5px solid #f0cb6e;
-      border-radius: 18px;
-      padding: 18px;
-      color: #5c3c00;
-    }
-
-    .summary-box {
-      background: #fff;
-      border: 1.5px solid var(--line);
-      border-radius: 20px;
-      padding: 18px;
-    }
-
-    .summary-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--line);
-      font-size: 13px;
-    }
-
-    .summary-row:last-child { border-bottom: none; }
-
-    /* STEP 3: CONFIRMATION + VIRAL 9:16 BOARDING PASS */
-    .step3-grid {
-      display: grid;
-      grid-template-columns: 1fr 390px;
-      gap: 24px;
-      align-items: start;
-    }
-
-    @media (max-width: 900px) {
-      .step3-grid { grid-template-columns: 1fr; justify-items: center; }
-    }
-
-    .timeline-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 14px 10px;
-      text-align: center;
-      margin: 14px 0;
-    }
-
-    .tl-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .tl-dot {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      font-weight: 800;
-    }
-    .tl-done .tl-dot { background: var(--green); color: #fff; }
-    .tl-pend .tl-dot { background: var(--bg-2); color: var(--muted); }
-    .tl-label { font-size: 11.5px; font-weight: 700; color: var(--ink); }
-    .tl-pend .tl-label { color: var(--muted); }
-
-    .mode-switch {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: var(--bg-2);
-      padding: 5px;
-      border-radius: 12px;
-      margin: 12px 0;
-    }
-
-    .mode-btn {
-      border: none;
-      background: transparent;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      cursor: pointer;
-    }
-
-    .mode-btn.active {
-      background: var(--ink);
-      color: #fff;
-      box-shadow: 0 2px 6px rgba(12, 23, 48, 0.2);
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: #fff4d6;
-      border: 1px solid #f5d88b;
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-bottom: 14px;
-      font-size: 12px;
-      color: #6b4600;
-      cursor: pointer;
-    }
-
-    .toggle-row input { width: 18px; height: 18px; accent-color: var(--ink); }
-
-    .pax-switcher {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-
-    .pax-pill-btn {
-      border: 1.5px solid var(--line-strong);
-      background: #fff;
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-
-    .pax-pill-btn.active {
-      background: var(--ink);
-      color: var(--gold);
-      border-color: var(--ink);
-    }
-
-    /* ================= EXACT 9:16 VIRAL BOARDING PASS (SCALED CLEANLY TO 378x672) ================= */
-    .story-stage-outer {
-      width: 378px;
-      height: 672px;
-      position: relative;
-      flex-shrink: 0;
-    }
-
-    .story-stage-outer.ticket-only-outer {
-      width: 340px;
-      height: auto;
-    }
-
-    /* Native 468x832 stage scaled to 0.8077 so every coordinate matches pixel-perfect */
-    .story-stage {
-      position: relative;
-      width: 468px;
-      height: 832px;
-      border-radius: 28px;
-      overflow: hidden;
-      box-shadow: 0 28px 60px -16px rgba(12, 23, 48, 0.42);
-      background: #e6dcc8;
-      user-select: none;
-      transform-origin: top left;
-      transform: scale(0.8077);
-    }
-
-    .story-stage.ticket-only {
-      width: 340px;
-      height: auto;
-      padding: 0;
-      background: transparent;
-      box-shadow: none;
-      overflow: visible;
-      transform: none;
-    }
-
-    .story-stage.ticket-only .base-photo-layer,
-    .story-stage.ticket-only .dynamic-collage-layer,
-    .story-stage.ticket-only .hand-foreground-layer {
-      display: none;
-    }
-
-    .story-stage.ticket-only .ticket-card {
-      position: relative;
-      left: 0;
-      top: 0;
-      width: 100%;
-      height: auto;
-    }
-
-    .base-photo-layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
-    .dynamic-collage-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-
-    .dyn-top-backdrop {
-      position: absolute; top: 0; left: 0; width: 100%; height: 27.5%; overflow: hidden;
-      -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
-    }
-    .dyn-top-backdrop img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-    .dyn-right-backdrop {
-      position: absolute; top: 23.8%; right: 0; width: 22.5%; height: 25.5%; overflow: hidden;
-      box-shadow: -2px 4px 12px rgba(12, 23, 48, 0.25);
-    }
-    .dyn-right-backdrop img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-    .dyn-polaroid {
-      position: absolute;
-      background: #fbfaf7;
-      padding: 6px 6px 22px;
-      border-radius: 2px;
-      box-shadow: 0 8px 20px rgba(12, 23, 48, 0.28);
-    }
-    .dyn-polaroid::before {
-      content: "";
-      position: absolute;
-      top: -9px; left: 50%;
-      transform: translateX(-50%) rotate(-3deg);
-      width: 38px; height: 15px;
-      background: rgba(242, 231, 199, 0.82);
-      border: 1px solid rgba(165, 145, 105, 0.25);
-    }
-    .dyn-polaroid-img { width: 100%; height: 100%; overflow: hidden; background: #cbd5e1; }
-    .dyn-polaroid-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .dyn-polaroid-cap {
-      position: absolute; left: 4px; right: 4px; bottom: 3px;
-      font-family: 'Caveat', cursive; font-size: 13px; font-weight: 700; color: #2c2a26;
-      text-align: center; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-
-    .pol-origin { left: 0.6%; top: 25.0%; width: 24.8%; height: 16.4%; transform: rotate(-6.8deg); }
-    .pol-origin .dyn-polaroid-cap { text-align: left; padding-left: 8px; font-size: 13.5px; }
-
-    .pol-dest-mid { right: -0.5%; top: 49.4%; width: 24.5%; height: 16.8%; transform: rotate(3.8deg); }
-    .pol-dest-mid .dyn-polaroid-cap { text-align: right; padding-right: 10px; font-size: 13px; }
-
-    .pol-dest-bot { right: 2.0%; top: 78.6%; width: 31.2%; height: 19.6%; transform: rotate(4.2deg); padding: 6px 6px 26px; }
-    .pol-dest-bot .dyn-polaroid-cap { font-size: 12.2px; line-height: 1.04; white-space: normal; bottom: 3px; }
-
-    .dyn-journal-note {
-      position: absolute; right: 0; top: 67.6%; width: 21.5%; height: 10.6%;
-      background: linear-gradient(135deg, #e7dbc4 0%, #ded0b5 100%);
-      display: flex; align-items: center; justify-content: flex-end;
-      padding: 4px 10px 4px 24px;
-      font-family: 'Caveat', cursive; font-size: 13.5px; font-weight: 700; color: #2f2a22; text-align: right; line-height: 1.05;
-    }
-
-    .ticket-card {
-      position: absolute; left: 18.8%; top: 19.0%; width: 62.4%; height: 66.8%; z-index: 3;
-      background: #ffffff; border-radius: 17px; box-shadow: 0 16px 34px -8px rgba(12, 23, 48, 0.34);
-      overflow: hidden; display: flex; flex-direction: column; color: var(--ink);
-    }
-
-    .ticket-header { padding: 11px 14px 7px; background: #ffffff; }
-    .brand-row { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
-    .ticket-title { font-size: 10.6px; font-weight: 800; letter-spacing: 0.015em; color: var(--ink); }
-    .ticket-sub { font-size: 8.5px; font-weight: 600; letter-spacing: 0.05em; color: var(--muted); margin-top: 1px; }
-
-    .art-wrap { position: relative; width: 100%; height: 178px; background: #0c1730; overflow: hidden; flex-shrink: 0; }
-    .art-split-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-    .art-split-left { left: 0; width: 58%; clip-path: polygon(0 0, 96.5% 0, 76% 100%, 0 100%); -webkit-clip-path: polygon(0 0, 96.5% 0, 76% 100%, 0 100%); }
-    .art-split-right { left: auto; right: 0; width: 58%; clip-path: polygon(24% 0, 100% 0, 100% 100%, 3.5% 100%); -webkit-clip-path: polygon(24% 0, 100% 0, 100% 100%, 3.5% 100%); }
-    .art-top-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12, 23, 48, 0.48) 0%, rgba(12, 23, 48, 0.08) 38%, rgba(12, 23, 48, 0.05) 72%, rgba(12, 23, 48, 0.88) 100%); pointer-events: none; z-index: 2; }
-    .art-overlay-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
-    .art-label { position: absolute; top: 8px; z-index: 4; color: #fff; text-shadow: 0 2px 8px rgba(12, 23, 48, 0.72); }
-    .art-label.left { left: 11px; text-align: left; }
-    .art-label.right { right: 11px; text-align: right; }
-    .art-city { font-size: 13.5px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.05; text-transform: uppercase; }
-    .art-code { font-size: 10.5px; font-weight: 700; opacity: 0.94; }
-
-    .route-strip { background: #0c1730; color: #f6f4ef; text-align: center; font-size: 8.5px; font-weight: 700; letter-spacing: 0.045em; padding: 5px 8px; flex-shrink: 0; }
-    .ticket-body { padding: 10px 14px 6px 20px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-    .lbl-xs { font-size: 7.5px; font-weight: 700; letter-spacing: 0.05em; color: var(--muted); text-transform: uppercase; }
-    .pax-name { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; margin: 1px 0 7px; text-transform: uppercase; }
-
-    .meta-4 { display: grid; grid-template-columns: 1.05fr 1.25fr 0.85fr 0.72fr; gap: 4px; padding: 6px 0; border-top: 1px solid #ece8df; border-bottom: 1px solid #ece8df; margin-bottom: 7px; }
-    .meta-cell { border-right: 1px solid #ece8df; padding-right: 4px; }
-    .meta-cell:last-child { border-right: none; padding-right: 0; }
-    .meta-val { font-size: 11px; font-weight: 800; margin-top: 1px; white-space: nowrap; }
-
-    .stats-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 7px; }
-    .stat-pill { background: #f6f4ef; border: 1px solid #eae5da; border-radius: 6px; padding: 4px 2px; text-align: center; }
-    .stat-v { font-size: 7.8px; font-weight: 800; color: var(--ink); line-height: 1.1; }
-    .stat-k { font-size: 6.4px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-top: 1px; }
-    .tagline { text-align: center; font-size: 9.5px; font-style: italic; font-weight: 600; color: #2b3a55; line-height: 1.2; }
-
-    .tear-row { position: relative; display: flex; align-items: center; margin: 5px 0 4px; }
-    .tear-row::before, .tear-row::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #e5dac3; position: absolute; top: 50%; transform: translateY(-50%); }
-    .tear-row::before { left: -6px; }
-    .tear-row::after { right: -6px; }
-    .tear-line { width: 100%; border-top: 1.2px dashed #cfc8b8; margin: 0 10px; }
-    .stub-caption { text-align: center; font-size: 6.5px; font-weight: 700; letter-spacing: 0.05em; color: #7c879b; margin-bottom: 5px; }
-
-    .stub-grid { padding: 0 14px 8px; display: grid; grid-template-columns: 1fr 0.72fr 1.15fr; align-items: center; gap: 8px; }
-    .barcode { height: 40px; background: repeating-linear-gradient(90deg, #0c1730 0px, #0c1730 1.8px, #fff 1.8px, #fff 3.4px, #0c1730 3.4px, #0c1730 4.4px, #fff 4.4px, #fff 6.8px, #0c1730 6.8px, #0c1730 9.4px, #fff 9.4px, #fff 11px); }
-    .qr-box { width: 44px; height: 44px; margin: 0 auto; border: 1px solid #e2ddd2; border-radius: 4px; padding: 2px; background: #fff; }
-    .code-col { position: relative; }
-    .code-val { font-size: 11.5px; font-weight: 800; color: var(--ink); margin-top: 1px; }
-    .holo-seal { position: absolute; right: -2px; bottom: -12px; width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(from 40deg, #93c5fd, #fbcfe8, #fde68a, #a7f3d0, #c4b5fd, #93c5fd); display: flex; align-items: center; justify-content: center; border: 1px solid #fff; box-shadow: 0 2px 5px rgba(12, 23, 48, 0.2); }
-
-    .privacy-banner { display: none; margin: 0 14px 8px; background: linear-gradient(135deg, #0c1730 0%, #1d3566 100%); color: #f6f4ef; border-radius: 10px; padding: 8px 10px; align-items: center; justify-content: space-between; gap: 6px; }
-    .privacy-banner .p-title { font-size: 9px; font-weight: 800; color: #ffc757; }
-    .privacy-banner .p-sub { font-size: 8px; color: #cbd5e1; margin-top: 1px; }
-    .privacy-pill { background: #ffc757; color: #0c1730; font-size: 8.5px; font-weight: 800; padding: 4px 7px; border-radius: 999px; white-space: nowrap; }
-    .ticket-card.privacy-on .stub-grid { display: none; }
-    .ticket-card.privacy-on .privacy-banner { display: flex; }
-    .ticket-footer { border-top: 1px solid #ece8df; padding: 6px 10px 7px; text-align: center; font-size: 8px; font-weight: 600; color: var(--muted); }
-
-    .hand-foreground-layer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; }
-    .hand-foreground-layer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: drop-shadow(0 2px 3px rgba(12, 23, 48, 0.16)); }
-
-    /* MODAL STICKY FOOTER */
-    .bm-foot {
-      background: #fff;
-      border-top: 1px solid var(--line);
-      padding: 14px 24px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .faq-item { border: 1px solid var(--line); border-radius: 14px; background: #fff; margin-bottom: 10px; }
-    .faq-btn { width: 100%; border: none; background: transparent; padding: 14px 16px; text-align: left; font-family: inherit; font-size: 13.5px; font-weight: 700; display: flex; justify-content: space-between; cursor: pointer; }
-    .faq-ans { padding: 0 16px 14px; font-size: 13px; color: var(--muted); display: none; }
-    .faq-item.open .faq-ans { display: block; }
-
-    .toast {
-      position: fixed; right: 20px; bottom: 20px; z-index: 90;
-      background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px;
-      font-size: 13px; font-weight: 700; box-shadow: 0 12px 30px rgba(12, 23, 48, 0.35); display: none;
-    }
-    .toast.show { display: block; }
-    .hidden { display: none !important; }
-
-    /* ================= ELITE PAQUETES TURÍSTICOS MARKETPLACE ================= */
-    .cross-promo-strip {
-      margin-top: 18px;
-      background: linear-gradient(105deg, #ffffff 0%, #fff9eb 60%, #e6eeff 100%);
-      border: 1px solid var(--line-strong);
-      border-radius: 20px;
-      padding: 16px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      box-shadow: 0 8px 24px -16px rgba(12, 23, 48, 0.14);
-    }
-
-    .nav-pill-count {
-      display: inline-block;
-      margin-left: 5px;
-      font-size: 10px;
-      font-weight: 800;
-      background: var(--gold);
-      color: var(--ink);
-      padding: 1px 6px;
-      border-radius: 999px;
-      vertical-align: middle;
-    }
-
-    .pkg-cat-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-
-    .pkg-cat-chip {
-      border: 1.5px solid var(--line-strong);
-      background: #fff;
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 700;
-      padding: 8px 14px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .pkg-cat-chip:hover { border-color: var(--ink); background: var(--gold-soft); }
-    .pkg-cat-chip.active { background: var(--ink); color: var(--gold); border-color: var(--ink); box-shadow: 0 4px 12px rgba(12, 23, 48, 0.2); }
-
-    .pkg-results-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .pkg-trust-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--green);
-    }
-
-    .pkg-card-elite {
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 10px 28px -16px rgba(12, 23, 48, 0.16);
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
-      cursor: pointer;
-    }
-
-    .pkg-card-elite:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 22px 42px -18px rgba(12, 23, 48, 0.28);
-    }
-
-    .pkg-media {
-      position: relative;
-      height: 196px;
-      overflow: hidden;
-      background: var(--ink);
-    }
-
-    .pkg-media img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.35s ease;
-    }
-
-    .pkg-card-elite:hover .pkg-media img { transform: scale(1.04); }
-
-    .pkg-media-scrim {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(12, 23, 48, 0.36) 0%, transparent 45%, rgba(12, 23, 48, 0.72) 100%);
-    }
-
-    .pkg-media-top {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 6px;
-      z-index: 2;
-    }
-
-    .pkg-media-bot {
-      position: absolute;
-      bottom: 10px;
-      left: 12px;
-      right: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      z-index: 2;
-      color: #fff;
-      font-size: 11.5px;
-      font-weight: 700;
-    }
-
-    .pkg-badge-pill {
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 4px 9px;
-      border-radius: 999px;
-      backdrop-filter: blur(8px);
-    }
-
-    .pkg-badge-dark { background: rgba(12, 23, 48, 0.82); color: #fff; }
-    .pkg-badge-gold { background: var(--gold); color: var(--ink); }
-    .pkg-badge-coral { background: var(--coral); color: #fff; }
-
-    .pkg-body-elite {
-      padding: 16px 18px 18px;
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      gap: 10px;
-    }
-
-    .pkg-rating-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-    }
-
-    .pkg-stars {
-      font-weight: 800;
-      color: var(--ink);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .pkg-stars span { color: var(--muted); font-weight: 600; }
-
-    .pkg-title-elite {
-      font-size: 16.5px;
-      font-weight: 800;
-      line-height: 1.24;
-      color: var(--ink);
-      letter-spacing: -0.015em;
-    }
-
-    .pkg-inclusions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .pkg-inc-chip {
-      font-size: 11px;
-      font-weight: 700;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      color: var(--ink-2);
-      padding: 3px 8px;
-      border-radius: 7px;
-    }
-
-    .pkg-card-foot {
-      margin-top: auto;
-      padding-top: 12px;
-      border-top: 1px solid var(--line);
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .pkg-price-label { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
-    .pkg-price-usd { font-size: 20px; font-weight: 800; color: var(--ink); line-height: 1.1; }
-    .pkg-price-bs { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
-
-    /* ================= PACKAGE DETAIL MODAL (TOURRADAR / GETYOURGUIDE GRADE) ================= */
-    .pkg-detail-grid {
-      display: grid;
-      grid-template-columns: 1.4fr 0.9fr;
-      gap: 24px;
-      align-items: start;
-    }
-
-    @media (max-width: 880px) { .pkg-detail-grid { grid-template-columns: 1fr; } }
-
-    .pkg-gallery {
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 8px;
-      border-radius: 18px;
-      overflow: hidden;
-      height: 240px;
-      margin-bottom: 16px;
-    }
-
-    .pkg-gallery img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .pkg-gallery-side {
-      display: grid;
-      grid-template-rows: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .pkg-quick-facts {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-
-    @media (max-width: 640px) { .pkg-quick-facts { grid-template-columns: repeat(2, 1fr); } }
-
-    .pkg-fact-box {
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 13px;
-      padding: 10px;
-      font-size: 11.5px;
-    }
-
-    .pkg-fact-box strong { display: block; font-size: 12.5px; color: var(--ink); margin-top: 2px; }
-    .pkg-fact-box span { color: var(--muted); font-weight: 700; font-size: 10px; text-transform: uppercase; }
-
-    /* Visual Vertical Itinerary */
-    .itinerary-list {
-      position: relative;
-      padding-left: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      margin-top: 10px;
-    }
-
-    .itinerary-list::before {
-      content: "";
-      position: absolute;
-      left: 7px;
-      top: 6px;
-      bottom: 6px;
-      width: 2px;
-      background: var(--line-strong);
-    }
-
-    .itin-item { position: relative; }
-
-    .itin-dot {
-      position: absolute;
-      left: -20px;
-      top: 3px;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: var(--gold);
-      border: 2.5px solid var(--ink);
-    }
-
-    .itin-time {
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--blue);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .itin-title { font-size: 14px; font-weight: 800; color: var(--ink); margin-top: 1px; }
-    .itin-desc { font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
-
-    .inc-exc-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 10px;
-    }
-
-    @media (max-width: 600px) { .inc-exc-grid { grid-template-columns: 1fr; } }
-
-    .inc-box, .exc-box {
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 13px 14px;
-      font-size: 12.5px;
-    }
-
-    .inc-box ul, .exc-box ul { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-    .inc-box li { color: var(--ink); font-weight: 600; }
-    .exc-box li { color: var(--muted); font-weight: 500; }
-
-    .pkg-sticky-book {
-      background: #fff;
-      border: 1.5px solid var(--line-strong);
-      border-radius: 22px;
-      padding: 20px;
-      position: sticky;
-      top: 0;
-      box-shadow: 0 16px 36px -16px rgba(12, 23, 48, 0.2);
-    }
-
-    .date-chip-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .date-chip-btn {
-      border: 1.5px solid var(--line-strong);
-      background: #faf8f4;
-      border-radius: 13px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-family: inherit;
-      cursor: pointer;
-      transition: all 0.14s;
-    }
-
-    .date-chip-btn.active {
-      border-color: var(--ink);
-      background: var(--gold-soft);
-      box-shadow: 0 0 0 2px var(--ink);
-    }
-
-    .qty-stepper {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #faf8f4;
-      border: 1.5px solid var(--line-strong);
-      border-radius: 13px;
-      padding: 8px 12px;
-      margin-top: 8px;
-    }
-
-    .qty-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      border: 1px solid var(--line-strong);
-      background: #fff;
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--ink);
-      cursor: pointer;
-    }
-
-    .qty-btn:hover { background: var(--gold); border-color: #d99b18; }
-
-    /* ================= ORIGIN STRIP, INSTALLMENT PLAN & TERMS CONTRACT ================= */
-    .pkg-origin-strip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: var(--blue);
-      background: var(--blue-soft);
-      padding: 4px 9px;
-      border-radius: 8px;
-      width: fit-content;
-    }
-
-    .pkg-cuota-hint {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--green);
-      margin-top: 2px;
-    }
-
-    .plan-switch {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: var(--bg-2);
-      padding: 4px;
-      border-radius: 12px;
-      margin-top: 8px;
-    }
-
-    .plan-btn {
-      border: none;
-      background: transparent;
-      padding: 8px 8px;
-      border-radius: 9px;
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: var(--muted);
-      cursor: pointer;
-      transition: all 0.14s;
-    }
-
-    .plan-btn.active {
-      background: var(--ink);
-      color: var(--gold);
-      box-shadow: 0 2px 6px rgba(12, 23, 48, 0.18);
-    }
-
-    .cuotas-box {
-      margin-top: 10px;
-      background: #faf8f4;
-      border: 1.5px solid var(--line-strong);
-      border-radius: 14px;
-      padding: 12px;
-    }
-
-    .pct-pills {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin: 6px 0 10px;
-    }
-
-    .pct-pill {
-      border: 1.5px solid var(--line-strong);
-      background: #fff;
-      border-radius: 9px;
-      padding: 6px 4px;
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: var(--ink);
-      cursor: pointer;
-    }
-
-    .pct-pill.active {
-      background: var(--gold);
-      border-color: #d99b18;
-    }
-
-    .cuota-schedule {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .cuota-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11.5px;
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 7px 10px;
-    }
-
-    .cuota-row.inicial {
-      background: var(--ink);
-      color: #fff;
-      border-color: var(--ink);
-    }
-
-    .cuota-row.final-due {
-      border-color: #f0cb6e;
-      background: var(--gold-soft);
-    }
-
-    .contract-link-btn {
-      border: none;
-      background: transparent;
-      color: var(--blue);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 800;
-      text-decoration: underline;
-      cursor: pointer;
-      padding: 0;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .terms-accept-box {
-      margin-top: 12px;
-      background: #fff;
-      border: 1.5px solid var(--line-strong);
-      border-radius: 14px;
-      padding: 12px 14px;
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      font-size: 12.5px;
-    }
-
-    .terms-accept-box.has-error {
-      border-color: var(--red);
-      background: #fffafb;
-    }
-
-    .terms-accept-box input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      margin-top: 2px;
-      accent-color: var(--ink);
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .contract-modal {
-      width: 100%;
-      max-width: 720px;
-      max-height: 88vh;
-      background: #fff;
-      border-radius: 24px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 32px 80px rgba(8, 15, 34, 0.58);
-    }
-
-    .contract-body {
-      padding: 20px 24px;
-      overflow-y: auto;
-      font-size: 13px;
-      color: var(--ink);
-      line-height: 1.6;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .contract-clause {
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 13px 15px;
-    }
-
-    .contract-clause h4 {
-      font-size: 13.5px;
-      font-weight: 800;
-      color: var(--ink);
-      margin-bottom: 4px;
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Official EnBus SVG Logo Symbol (defined once, reused everywhere) -->
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="enbus-logo" viewBox="240 281 938 278">
+      <path d="M358.788 283.496C364.392 282.988 370.036 283.808 375.266 285.888C380.171 287.871 388.726 293.209 393.516 296.002L422.23 312.599L449.794 328.522L460.154 334.471C462.509 335.829 465.221 337.319 467.421 338.865C474.931 344.166 480.06 352.201 481.706 361.244C482.257 364.408 482.226 368.011 482.234 371.243L482.194 383.238L482.185 418.63L482.183 456.702L482.166 467.695C482.158 470.946 482.221 474.077 481.808 477.314C481.087 482.66 479.088 487.755 475.979 492.165C474.62 494.064 472.899 495.675 470.914 496.906C465.93 500.014 459.575 502.936 454.408 505.717L428.335 520.66L384.831 545.929C378.402 549.718 373.52 553.024 365.913 554.275C355.582 555.669 349.179 551.973 341.266 547.372L273.491 507.562C267.914 504.32 262.055 501.393 256.602 497.852C246.978 491.686 244.548 486.307 243.275 482.499C241.698 477.321 241.872 471.563 241.868 466.24L241.834 410.547L241.846 379.126C242.08 359.11 244.967 350.861 249.249 345.749C251.194 343.427 253.966 340.621 256.456 339.031L301.118 312.975L332.26 295.037C341.254 289.884 348.052 284.466 358.788 283.496Z" fill="#002245"/>
+      <path d="M275.394 475.244C272.672 471.935 272.573 469.226 272.346 465.054L271.588 442.276L272.114 387.287C272.922 364.8 276.08 362.953 282.136 359.31L355.177 316.951C359.402 316.127 361.285 317.012 361.479 317.679C362.336 320.625 362.021 328.015 362.021 330.779L361.994 427.442L442.97 470.302C446.205 473.405 446.363 474.71 446.137 475.821C445.87 477.123 443.271 478.57 442.102 479.145L366.204 522.021C363.618 522.914 361.795 522.911 359.147 522.086L286.393 483.101C282.846 481.1 277.408 478.809 275.394 475.244Z" fill="#EA8E1E"/>
+      <path d="M380.388 324.921C383.645 324.844 386.345 327.306 389.092 328.887L447.105 362.206C450.262 364.125 451.302 367.212 451.611 370.753L451.84 407.578C451.853 410.925 452.128 415.47 451.477 418.776C451.26 419.872 450.013 420.67 449.03 421.159C445.906 421.589 440.951 417.843 438.079 416.297L380.715 383.892C378.799 382.705 377.806 380.781 377.699 378.552L377.551 338.74C377.651 327.326 377.846 325.704 380.388 324.921Z" fill="#FFFFFF"/>
+      <path d="M595.301 382.727C607.711 381.1 627.988 382.64 640.16 387.201C662.892 395.835 665.816 424.173 661.552 444.667C660.599 449.25 637.507 447.892 632.973 447.885L573.924 448.364L573.191 450.013C575.245 475.707 616.962 469.352 635.94 469.294L651.829 469.25C659.826 470.601 659.034 492.374 650.499 491.633C625.498 489.447 584.129 497.363 563.275 481.88C542.148 466.186 541.151 417.833 557.591 398.334C567.79 386.242 580.598 384.208 595.301 382.727ZM594.923 405.915C604.722 404.957 625.623 403.599 633.004 410.832C638.003 415.734 637.446 422.386 637.393 428.85L574.908 428.501C570.594 428.262 575.868 415.444 577.172 413.621C581.359 407.782 588.439 406.903 594.923 405.915Z" fill="#002245" fill-rule="evenodd"/>
+      <path d="M729.083 382.727C733.447 382.204 738.609 382.393 742.721 382.487C800.819 383.881 796.503 426.01 795.655 469.904C795.568 474.399 796.526 486.723 793.836 490.086C789.054 492.337 778.25 491.589 772.872 490.979C760.512 482.076 788.815 412.103 748.199 407.063L747.267 406.954C691.575 402.923 707.077 435.321 704.717 476.28C704.465 480.667 705.426 485.728 703.636 489.781C700.856 492.526 683.86 492.148 680.556 490.195C679.824 489.214 679.264 488.437 679.335 487.145C681.893 440.266 664.155 387.687 729.083 382.727Z" fill="#002245"/>
+      <path d="M821.838 345.028C828.592 344.846 832.388 344.963 839.087 345.624C840.452 355.587 839.69 378.704 839.908 390.272C877.855 372.741 929.047 382.509 928.387 432.51C928.14 451.545 928.815 465.234 914.879 479.962C905.939 486.048 888.654 494.836 843.867 489.309C804.286 478.655 816.64 420.593 814.711 391.26L815.785 346.437C818.058 344.803 818.527 345.319 821.838 345.028ZM866.453 405.959C893.092 404.884 903.484 411.936 903.099 439.773C902.831 459.119 897.304 466.738 877.637 469.468C862.764 470.049 841.389 469.962 840.234 449.787C838.851 425.64 836.932 408.254 866.453 405.959Z" fill="#FF8C00" fill-rule="evenodd"/>
+      <path d="M946.317 384.07C950.798 383.867 964.234 382.204 967.356 385.748C971.017 389.917 968.831 432.743 969.056 441.24C969.266 449.119 970.392 457.507 976.587 463.063C983.457 469.214 993.77 469.679 1002.54 469.294C1009.5 468.989 1017.84 467.645 1022.73 462.199C1035.38 448.088 1023.06 392.444 1030.19 384.731L1043.23 383.417C1057.58 382.516 1054.04 399.343 1053.93 409.757C1053.97 429.351 1056.52 455.612 1046.77 472.954C1041.69 482.01 1028.79 489.331 1018.58 491.146C989.594 496.208 952.57 493.1 946.092 457.689C942.744 439.373 945.301 420.418 944.153 401.841C943.863 397.048 943.732 388.036 946.317 384.07Z" fill="#FF8C00"/>
+      <path d="M1103.01 384.143C1112.04 383.591 1162.66 382.799 1167.85 384.927C1169.62 388.805 1170.18 399.234 1168.81 403.061C1167.11 404.913 1165.25 405.494 1162.82 405.901L1104.41 406.649C1095.36 413.033 1095.03 417.158 1095.69 420.055C1098.79 433.672 1143.58 420.208 1163.29 433.948C1169.37 438.182 1172.66 444.45 1173.69 451.697C1175.01 460.986 1173.87 472.838 1167.79 480.289C1160.46 489.265 1147.58 490.95 1136.79 491.902L1070.1 490.892C1069.17 482.925 1068.89 478.343 1070.29 470.42L1138.75 469.446C1141.28 469.069 1145.65 467.384 1146.85 464.871C1157.22 443.106 1124.18 447.384 1114.55 447.333C1096.86 447.776 1072.23 446.483 1070.31 423.476C1068.16 397.789 1078.43 387.2 1103.01 384.143Z" fill="#FF8C00"/>
+    </symbol>
+  </svg>
+
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-group">
-        <!-- Official EnBus SVG Logo -->
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="240 281 938 278" height="28" width="94" aria-label="EnBus">
-          <path d="M358.788 283.496C364.392 282.988 370.036 283.808 375.266 285.888C380.171 287.871 388.726 293.209 393.516 296.002L422.23 312.599L449.794 328.522L460.154 334.471C462.509 335.829 465.221 337.319 467.421 338.865C474.931 344.166 480.06 352.201 481.706 361.244C482.257 364.408 482.226 368.011 482.234 371.243L482.194 383.238L482.185 418.63L482.183 456.702L482.166 467.695C482.158 470.946 482.221 474.077 481.808 477.314C481.087 482.66 479.088 487.755 475.979 492.165C474.62 494.064 472.899 495.675 470.914 496.906C465.93 500.014 459.575 502.936 454.408 505.717L428.335 520.66L384.831 545.929C378.402 549.718 373.52 553.024 365.913 554.275C355.582 555.669 349.179 551.973 341.266 547.372L273.491 507.562C267.914 504.32 262.055 501.393 256.602 497.852C246.978 491.686 244.548 486.307 243.275 482.499C241.698 477.321 241.872 471.563 241.868 466.24L241.834 410.547L241.846 379.126C242.08 359.11 244.967 350.861 249.249 345.749C251.194 343.427 253.966 340.621 256.456 339.031L301.118 312.975L332.26 295.037C341.254 289.884 348.052 284.466 358.788 283.496Z" fill="#002245"/>
-          <path d="M275.394 475.244C272.672 471.935 272.573 469.226 272.346 465.054L271.588 442.276L272.114 387.287C272.922 364.8 276.08 362.953 282.136 359.31L355.177 316.951C359.402 316.127 361.285 317.012 361.479 317.679C362.336 320.625 362.021 328.015 362.021 330.779L361.994 427.442L442.97 470.302C446.205 473.405 446.363 474.71 446.137 475.821C445.87 477.123 443.271 478.57 442.102 479.145L366.204 522.021C363.618 522.914 361.795 522.911 359.147 522.086L286.393 483.101C282.846 481.1 277.408 478.809 275.394 475.244Z" fill="#EA8E1E"/>
-          <path d="M380.388 324.921C383.645 324.844 386.345 327.306 389.092 328.887L447.105 362.206C450.262 364.125 451.302 367.212 451.611 370.753L451.84 407.578C451.853 410.925 452.128 415.47 451.477 418.776C451.26 419.872 450.013 420.67 449.03 421.159C445.906 421.589 440.951 417.843 438.079 416.297L380.715 383.892C378.799 382.705 377.806 380.781 377.699 378.552L377.551 338.74C377.651 327.326 377.846 325.704 380.388 324.921Z" fill="#FFFFFF"/>
-          <path d="M595.301 382.727C607.711 381.1 627.988 382.64 640.16 387.201C662.892 395.835 665.816 424.173 661.552 444.667C660.599 449.25 637.507 447.892 632.973 447.885L573.924 448.364L573.191 450.013C575.245 475.707 616.962 469.352 635.94 469.294L651.829 469.25C659.826 470.601 659.034 492.374 650.499 491.633C625.498 489.447 584.129 497.363 563.275 481.88C542.148 466.186 541.151 417.833 557.591 398.334C567.79 386.242 580.598 384.208 595.301 382.727ZM594.923 405.915C604.722 404.957 625.623 403.599 633.004 410.832C638.003 415.734 637.446 422.386 637.393 428.85L574.908 428.501C570.594 428.262 575.868 415.444 577.172 413.621C581.359 407.782 588.439 406.903 594.923 405.915Z" fill="#002245" fill-rule="evenodd"/>
-          <path d="M729.083 382.727C733.447 382.204 738.609 382.393 742.721 382.487C800.819 383.881 796.503 426.01 795.655 469.904C795.568 474.399 796.526 486.723 793.836 490.086C789.054 492.337 778.25 491.589 772.872 490.979C760.512 482.076 788.815 412.103 748.199 407.063L747.267 406.954C691.575 402.923 707.077 435.321 704.717 476.28C704.465 480.667 705.426 485.728 703.636 489.781C700.856 492.526 683.86 492.148 680.556 490.195C679.824 489.214 679.264 488.437 679.335 487.145C681.893 440.266 664.155 387.687 729.083 382.727Z" fill="#002245"/>
-          <path d="M821.838 345.028C828.592 344.846 832.388 344.963 839.087 345.624C840.452 355.587 839.69 378.704 839.908 390.272C877.855 372.741 929.047 382.509 928.387 432.51C928.14 451.545 928.815 465.234 914.879 479.962C905.939 486.048 888.654 494.836 843.867 489.309C804.286 478.655 816.64 420.593 814.711 391.26L815.785 346.437C818.058 344.803 818.527 345.319 821.838 345.028ZM866.453 405.959C893.092 404.884 903.484 411.936 903.099 439.773C902.831 459.119 897.304 466.738 877.637 469.468C862.764 470.049 841.389 469.962 840.234 449.787C838.851 425.64 836.932 408.254 866.453 405.959Z" fill="#FF8C00" fill-rule="evenodd"/>
-          <path d="M946.317 384.07C950.798 383.867 964.234 382.204 967.356 385.748C971.017 389.917 968.831 432.743 969.056 441.24C969.266 449.119 970.392 457.507 976.587 463.063C983.457 469.214 993.77 469.679 1002.54 469.294C1009.5 468.989 1017.84 467.645 1022.73 462.199C1035.38 448.088 1023.06 392.444 1030.19 384.731L1043.23 383.417C1057.58 382.516 1054.04 399.343 1053.93 409.757C1053.97 429.351 1056.52 455.612 1046.77 472.954C1041.69 482.01 1028.79 489.331 1018.58 491.146C989.594 496.208 952.57 493.1 946.092 457.689C942.744 439.373 945.301 420.418 944.153 401.841C943.863 397.048 943.732 388.036 946.317 384.07Z" fill="#FF8C00"/>
-          <path d="M1103.01 384.143C1112.04 383.591 1162.66 382.799 1167.85 384.927C1169.62 388.805 1170.18 399.234 1168.81 403.061C1167.11 404.913 1165.25 405.494 1162.82 405.901L1104.41 406.649C1095.36 413.033 1095.03 417.158 1095.69 420.055C1098.79 433.672 1143.58 420.208 1163.29 433.948C1169.37 438.182 1172.66 444.45 1173.69 451.697C1175.01 460.986 1173.87 472.838 1167.79 480.289C1160.46 489.265 1147.58 490.95 1136.79 491.902L1070.1 490.892C1069.17 482.925 1068.89 478.343 1070.29 470.42L1138.75 469.446C1141.28 469.069 1145.65 467.384 1146.85 464.871C1157.22 443.106 1124.18 447.384 1114.55 447.333C1096.86 447.776 1072.23 446.483 1070.31 423.476C1068.16 397.789 1078.43 387.2 1103.01 384.143Z" fill="#FF8C00"/>
+        <svg viewBox="0 0 938 278" height="28" width="94" role="img" aria-label="EnBus">
+          <use href="#enbus-logo" width="938" height="278" />
         </svg>
       </div>
 
-      <nav class="nav-tabs" aria-label="Flujos">
-        <button class="nav-tab active" data-tab="pasajes" type="button">Pasajes (Monitor FIDS)</button>
-        <button class="nav-tab" data-tab="paquetes" type="button">Paquetes Turísticos <span class="nav-pill-count">6</span></button>
-        <button class="nav-tab" data-tab="encomiendas" type="button">Encomiendas</button>
-        <button class="nav-tab" data-tab="ayuda" type="button">/ayuda y Cuenta</button>
+      <nav class="nav-tabs" role="tablist" aria-label="Flujos">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="pasajes" type="button">Pasajes (Monitor FIDS)</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="paquetes" type="button">
+          Paquetes Turísticos <span id="navPkgCount" class="nav-pill-count">6</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="encomiendas" type="button">Encomiendas</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="ayuda" type="button">/ayuda y Cuenta</button>
       </nav>
 
-      <div class="tasa-badge">Tasa BCV: <strong>Bs 948,97</strong> / USD</div>
+      <div class="tasa-badge">Tasa BCV: <strong id="tasaHeaderVal">Bs 948,97</strong> / USD</div>
     </div>
   </header>
 
   <main class="container">
     <!-- ==================== VIEW 1: 3 FIELDS + FIDS MONITOR ==================== -->
-    <section id="view-pasajes">
+    <section id="view-pasajes" role="tabpanel">
       <div class="hero-compact">
         <div>
           <h1>¿Hacia dónde <span>viajas hoy?</span></h1>
@@ -1891,12 +55,11 @@
         </div>
       </div>
 
-      <!-- ONLY 3 CLEAN REACTIVE FILTER BOXES -->
       <div class="search-bar-3" role="search" aria-label="Filtro directo de salidas">
         <div class="filter-box">
           <label for="fOrigin">
             <span>Origen</span>
-            <button id="clrOrigin" class="clear-mini" type="button" onclick="clearField('fOrigin')">Limpiar</button>
+            <button id="clrOrigin" class="clear-mini" type="button" data-clear-field="fOrigin">Limpiar</button>
           </label>
           <input id="fOrigin" list="dlOrigen" placeholder="Ej: Mérida, Barinas, Caracas..." autocomplete="off" />
           <datalist id="dlOrigen">
@@ -1910,7 +73,7 @@
         <div class="filter-box">
           <label for="fDest">
             <span>Destino</span>
-            <button id="clrDest" class="clear-mini" type="button" onclick="clearField('fDest')">Limpiar</button>
+            <button id="clrDest" class="clear-mini" type="button" data-clear-field="fDest">Limpiar</button>
           </label>
           <input id="fDest" list="dlDestino" placeholder="Ej: Valencia, Maracay, Barquisimeto..." autocomplete="off" />
           <datalist id="dlDestino">
@@ -1927,13 +90,12 @@
         <div class="filter-box">
           <label for="fDate">
             <span>Fecha (opcional)</span>
-            <button id="clrDate" class="clear-mini" type="button" onclick="clearField('fDate')">Todas</button>
+            <button id="clrDate" class="clear-mini" type="button" data-clear-field="fDate">Todas</button>
           </label>
           <input id="fDate" type="date" />
         </div>
       </div>
 
-      <!-- FIDS DEPARTURE MONITOR -->
       <div class="fids-board">
         <div class="fids-topbar">
           <div class="fids-title-wrap">
@@ -1967,19 +129,18 @@
         </div>
       </div>
 
-      <!-- ECOSYSTEM CROSS-DISCOVERY STRIP (OMIO / GETYOURGUIDE PATTERN) -->
       <div class="cross-promo-strip">
         <div>
           <span class="tag tag-gold">NUEVO · ENBUS EXPERIENCIAS</span>
           <h3 style="font-size:17px;font-weight:800;margin-top:6px;">¿Prefieres una escapada todo incluido con bus ida y vuelta?</h3>
           <p style="font-size:13px;color:var(--muted);margin-top:2px;">Explora 6 paquetes verificados a Morrocoy, Choroní, Mérida, Coro y Guayana pagando en Bs a tasa BCV.</p>
         </div>
-        <button class="btn-navy" type="button" onclick="switchMainTab('paquetes')">Explorar Paquetes Turísticos →</button>
+        <button class="btn-navy" type="button" data-switch-tab="paquetes">Explorar Paquetes Turísticos →</button>
       </div>
     </section>
 
     <!-- ==================== VIEW 2: ENCOMIENDAS ==================== -->
-    <section id="view-encomiendas" class="hidden">
+    <section id="view-encomiendas" class="hidden" role="tabpanel">
       <div class="hero-compact">
         <div>
           <h1>Envío de encomiendas <span>sin callejones sin salida</span></h1>
@@ -2014,8 +175,8 @@
       <div id="encomiendaOutput"></div>
     </section>
 
-    <!-- ==================== VIEW 3: PAQUETES TURÍSTICOS (ÉLITE MARKETPLACE) ==================== -->
-    <section id="view-paquetes" class="hidden">
+    <!-- ==================== VIEW 3: PAQUETES TURÍSTICOS ==================== -->
+    <section id="view-paquetes" class="hidden" role="tabpanel">
       <div class="hero-compact">
         <div>
           <h1>Paquetes turísticos en Venezuela <span>todo resuelto</span></h1>
@@ -2028,12 +189,11 @@
         </div>
       </div>
 
-      <!-- LIVE DISCOVERY BAR WITH ORIGIN CITY/MUNICIPALITY + DESTINATION + DURATION + SORT -->
-      <div class="search-bar-3" style="grid-template-columns:1.1fr 1.1fr 0.9fr 0.9fr;" role="search" aria-label="Buscador en vivo de paquetes turísticos">
+      <div class="search-bar-4" role="search" aria-label="Buscador en vivo de paquetes turísticos">
         <div class="filter-box">
           <label for="pOriginInput">
             <span>Tu ciudad o municipio de origen</span>
-            <button id="clrPOrigin" class="clear-mini" type="button" onclick="clearPkgOrigin()">Limpiar</button>
+            <button id="clrPOrigin" class="clear-mini" type="button">Limpiar</button>
           </label>
           <input id="pOriginInput" list="dlMunicipiosVE" placeholder="Ej: Mérida, Ejido, Valencia, Naguanagua..." autocomplete="off" />
           <datalist id="dlMunicipiosVE">
@@ -2056,7 +216,7 @@
         <div class="filter-box">
           <label for="pSearch">
             <span>¿A dónde quieres ir?</span>
-            <button id="clrPSearch" class="clear-mini" type="button" onclick="clearPkgSearch()">Limpiar</button>
+            <button id="clrPSearch" class="clear-mini" type="button">Limpiar</button>
           </label>
           <input id="pSearch" type="text" placeholder="Ej: Morrocoy, Choroní, Mérida, Coro..." autocomplete="off" />
         </div>
@@ -2078,30 +238,26 @@
         </div>
       </div>
 
-      <!-- ONE-TAP VISUAL CATEGORY CHIPS (GETYOURGUIDE / CIVITATIS PATTERN) -->
       <div id="pkgCatBar" class="pkg-cat-bar" role="tablist" aria-label="Categorías de experiencia">
-        <button class="pkg-cat-chip active" type="button" data-cat="all">✨ Todas (6)</button>
-        <button class="pkg-cat-chip" type="button" data-cat="playa">🏖️ Playa y Cayos</button>
-        <button class="pkg-cat-chip" type="button" data-cat="montana">🏔️ Montaña y Andes</button>
-        <button class="pkg-cat-chip" type="button" data-cat="aventura">🌿 Aventura y Selva</button>
-        <button class="pkg-cat-chip" type="button" data-cat="cultura">🏛️ Cultura y Dunas</button>
-        <button class="pkg-cat-chip" type="button" data-cat="fullday">⚡ Solo Full Day</button>
+        <button class="pkg-cat-chip active" role="tab" aria-selected="true" type="button" data-cat="all">✨ Todas (6)</button>
+        <button class="pkg-cat-chip" role="tab" aria-selected="false" type="button" data-cat="playa">🏖️ Playa y Cayos</button>
+        <button class="pkg-cat-chip" role="tab" aria-selected="false" type="button" data-cat="montana">🏔️ Montaña y Andes</button>
+        <button class="pkg-cat-chip" role="tab" aria-selected="false" type="button" data-cat="aventura">🌿 Aventura y Selva</button>
+        <button class="pkg-cat-chip" role="tab" aria-selected="false" type="button" data-cat="cultura">🏛️ Cultura y Dunas</button>
+        <button class="pkg-cat-chip" role="tab" aria-selected="false" type="button" data-cat="fullday">⚡ Solo Full Day</button>
       </div>
 
       <div class="pkg-results-meta">
         <strong id="pkgCountLabel" style="color:var(--ink);">Mostrando 6 experiencias verificadas</strong>
-        <span>Precios transparentes anclados en USD · Tasa BCV: <strong>Bs 948,97</strong></span>
+        <span>Precios transparentes anclados en USD · Tasa BCV: <strong id="pkgTasaVal">Bs 948,97</strong></span>
       </div>
 
       <div id="pkgGrid" class="grid-3"></div>
 
-      <!-- COMING SOON MODULES (CLEARLY LABELED BEFORE CLICK) -->
       <div style="margin-top:34px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-          <div>
-            <h2 style="font-size:18px;font-weight:800;">Próximos módulos del ecosistema EnBus</h2>
-            <p style="font-size:12.5px;color:var(--muted);">Disponibilidad transparente antes del clic, sin precios falsos ni callejones sin salida.</p>
-          </div>
+        <div style="margin-bottom:12px;">
+          <h2 style="font-size:18px;font-weight:800;">Próximos módulos del ecosistema EnBus</h2>
+          <p style="font-size:12.5px;color:var(--muted);">Disponibilidad transparente antes del clic, sin precios falsos ni callejones sin salida.</p>
         </div>
         <div class="grid-3">
           <div class="coming-card">
@@ -2110,7 +266,7 @@
               <h3 style="margin-top:8px;font-size:16px;font-weight:800;">Posadas verificadas en Mérida y Morrocoy</h3>
               <p style="margin-top:5px;font-size:13px;color:var(--muted);">Reserva hospedaje verificado pagando en Bs a tasa BCV junto con tu pasaje.</p>
             </div>
-            <button class="btn-navy" type="button" onclick="showToast('✓ Te avisaremos por WhatsApp al abrir Posadas.')">Avísame cuando abra</button>
+            <button class="btn-navy" type="button" data-toast="✓ Te avisaremos por WhatsApp al abrir Posadas.">Avísame cuando abra</button>
           </div>
           <div class="coming-card">
             <div>
@@ -2118,31 +274,31 @@
               <h3 style="margin-top:8px;font-size:16px;font-weight:800;">Traslados privados al aeropuerto</h3>
               <p style="margin-top:5px;font-size:13px;color:var(--muted);">Conexiones verificadas Maiquetía ↔ Caracas y El Vigía ↔ Mérida.</p>
             </div>
-            <button class="btn-navy" type="button" onclick="showToast('✓ Te avisaremos por WhatsApp al abrir Traslados.')">Avísame cuando abra</button>
+            <button class="btn-navy" type="button" data-toast="✓ Te avisaremos por WhatsApp al abrir Traslados.">Avísame cuando abra</button>
           </div>
-          <div class="coming-card" style="background:linear-gradient(135deg,#0c1730 0%,#1a2e5a 100%);border-style:solid;border-color:#2a4070;color:#fff;">
+          <div class="coming-card coming-card-dark">
             <div>
               <span class="tag" style="background:rgba(255,199,87,0.2);color:var(--gold);">¿SOLO BUSCAS PASAJE EN BUS?</span>
               <h3 style="margin-top:8px;font-size:16px;font-weight:800;color:#fff;">Consulta el Monitor de Salidas FIDS</h3>
               <p style="margin-top:5px;font-size:13px;color:#cbd5e1;">Filtra origen, destino o fecha en vivo y elige tu asiento sin iniciar sesión.</p>
             </div>
-            <button class="btn-gold" type="button" onclick="switchMainTab('pasajes')">Ir al Monitor FIDS →</button>
+            <button class="btn-gold" type="button" data-switch-tab="pasajes">Ir al Monitor FIDS →</button>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ==================== VIEW 4: /ayuda & CUENTA WEB ==================== -->
-    <section id="view-ayuda" class="hidden">
+    <section id="view-ayuda" class="hidden" role="tabpanel">
       <div class="hero-compact">
         <div>
           <h1>Centro de <span>/ayuda</span> y Gestión de Cuenta 100% Web</h1>
           <p>Elimina el 404 técnico en inglés y permite gestionar o dar de baja tu cuenta desde la web sin depender de la app móvil.</p>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:18px;">
+      <div class="ayuda-grid">
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
             <h2 style="font-size:17px;font-weight:800;">Respuestas rápidas (/ayuda)</h2>
             <a class="btn-wa" href="https://wa.me/584121234567?text=Hola%20soporte%20EnBus%2C%20necesito%20ayuda." target="_blank" rel="noopener noreferrer">WhatsApp Soporte</a>
           </div>
@@ -2152,12 +308,13 @@
           <span class="tag tag-blue">100% WEB · SLA 24–48 H</span>
           <h2 style="font-size:17px;font-weight:800;margin-top:10px;">Eliminar mi cuenta desde la web</h2>
           <p style="font-size:13px;color:var(--muted);margin:6px 0 12px;">Sin exigir app móvil ni textos en revisión legal.</p>
-          <form id="deleteAccountForm" style="display:flex;flex-direction:column;gap:10px;">
+          <form id="deleteAccountForm" novalidate style="display:flex;flex-direction:column;gap:10px;">
             <div class="field">
               <label for="delEmail">Correo de tu cuenta EnBus</label>
               <input id="delEmail" type="email" required placeholder="tu.correo@ejemplo.com" />
+              <div id="delEmailErr" class="field-err hidden">Ingresa un correo electrónico válido.</div>
             </div>
-            <button type="submit" class="btn-navy" style="background:var(--red);">Solicitar eliminación definitiva</button>
+            <button type="submit" class="btn-navy btn-danger">Solicitar eliminación definitiva</button>
           </form>
           <div id="deleteReceipt" class="hidden" style="margin-top:12px;background:var(--bg);padding:12px;border-radius:12px;font-size:12.5px;"></div>
         </div>
@@ -2165,7 +322,7 @@
     </section>
   </main>
 
-  <!-- ================= PACKAGE DETAIL MODAL (TOURRADAR / GETYOURGUIDE GRADE) ================= -->
+  <!-- ================= PACKAGE DETAIL MODAL ================= -->
   <div id="pkgDetailBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pdTitle">
     <div class="booking-modal">
       <div class="bm-header">
@@ -2175,14 +332,13 @@
             <span id="pdRatingTag" class="bm-timer">★ 4.9 (218 opiniones)</span>
           </div>
           <h2 id="pdTitle" class="bm-title">Full Day Cayo Sombrero — P.N. Morrocoy</h2>
-          <div id="pdSub" class="bm-sub">Tucacas, Falcón · Salida desde Valencia / Caracas · Cancelación gratis 24h</div>
+          <div id="pdSub" class="bm-sub">Tucacas, Falcón · Salida desde Valencia</div>
         </div>
         <button id="btnClosePkgDetail" class="bm-close" type="button" aria-label="Cerrar detalle">✕</button>
       </div>
 
       <div class="bm-body">
         <div class="pkg-detail-grid">
-          <!-- Left: Gallery, Quick Facts, Visual Itinerary, Includes/Excludes, Meeting Point -->
           <div>
             <div class="pkg-gallery">
               <img id="pdImgMain" src="" alt="Foto principal del paquete" />
@@ -2224,7 +380,6 @@
             </div>
           </div>
 
-          <!-- Right: Sticky 2-Click Booking Box -->
           <div class="pkg-sticky-book">
             <div style="display:flex;justify-content:space-between;align-items:baseline;">
               <div>
@@ -2238,7 +393,7 @@
             <div style="margin-top:14px;">
               <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">1. Tu ciudad o municipio de origen</div>
               <div class="field" style="margin-top:6px;">
-                <input id="pdOriginInput" list="dlMunicipiosVE" type="text" placeholder="Ej: Mérida, Ejido, Valencia, Naguanagua..." autocomplete="off" />
+                <input id="pdOriginInput" list="dlMunicipiosVE" type="text" placeholder="Ej: Mérida, Ejido, Valencia, Naguanagua..." autocomplete="off" aria-label="Tu ciudad o municipio de origen" />
               </div>
               <div id="pdOriginHint" style="font-size:11px;color:var(--green);font-weight:700;margin-top:4px;"></div>
             </div>
@@ -2252,7 +407,7 @@
               <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">3. ¿Cuántas personas viajan?</div>
               <div class="qty-stepper">
                 <button id="btnQtyMinus" class="qty-btn" type="button" aria-label="Restar viajero">−</button>
-                <div style="text-align:center;">
+                <div style="text-align:center;" aria-live="polite">
                   <strong id="pdQtyNum" class="mono" style="font-size:18px;">2</strong>
                   <div id="pdQtySub" style="font-size:11px;color:var(--muted);font-weight:700;">viajeros</div>
                 </div>
@@ -2263,10 +418,37 @@
             <div style="margin-top:14px;">
               <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">4. Modalidad de pago</div>
               <div class="plan-switch" role="tablist" aria-label="Modalidad de pago del paquete">
-                <button id="btnPlanFull" class="plan-btn active" type="button" onclick="setPkgPayPlan('full')">Pago completo</button>
-                <button id="btnPlanCuotas" class="plan-btn" type="button" onclick="setPkgPayPlan('cuotas')">En cuotas (Semanales / Quinc.)</button>
+                <button id="btnPlanFull" class="plan-btn active" role="tab" aria-selected="true" type="button">Pago completo</button>
+                <button id="btnPlanCuotas" class="plan-btn" role="tab" aria-selected="false" type="button">En cuotas (Sem. / Quinc.)</button>
               </div>
-              <div id="pdCuotasBox" class="cuotas-box hidden"></div>
+
+              <!-- Stable DOM container: input is never destroyed while typing -->
+              <div id="pdCuotasBox" class="cuotas-box hidden">
+                <div id="pdCuotasIneligible" class="hidden" style="font-size:12px;color:var(--coral-text);font-weight:700;"></div>
+                <div id="pdCuotasEligible">
+                  <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;">Frecuencia de cuotas</div>
+                  <div class="plan-switch" role="tablist" aria-label="Frecuencia de cuotas" style="margin-top:5px;margin-bottom:10px;">
+                    <button id="btnFreqSemanal" type="button" class="plan-btn" role="tab" aria-selected="false">Semanales (7 días)</button>
+                    <button id="btnFreqQuincenal" type="button" class="plan-btn active" role="tab" aria-selected="true">Quincenales (15 días)</button>
+                  </div>
+
+                  <div class="field">
+                    <label for="pdInicialUsdInput" style="display:flex;justify-content:space-between;gap:8px;">
+                      <span id="pdInicialMinLabel">Inicial en USD</span>
+                      <span id="pdInicialPctLabel" style="color:var(--blue);">30% del total</span>
+                    </label>
+                    <div class="inicial-input-row">
+                      <input id="pdInicialUsdInput" class="mono" type="number" step="0.5" inputmode="decimal" />
+                      <button id="btnInicialMin" type="button" class="pct-pill">Mín.</button>
+                      <button id="btnInicialHalf" type="button" class="pct-pill">50%</button>
+                    </div>
+                    <div id="pdInicialFeedback" class="field-err hidden"></div>
+                  </div>
+
+                  <div id="pdCuotasSummaryText" style="font-size:11.5px;font-weight:700;color:var(--ink);margin-top:10px;"></div>
+                  <div id="pdCuotaSchedule" class="cuota-schedule"></div>
+                </div>
+              </div>
             </div>
 
             <div style="margin-top:16px;padding-top:14px;border-top:1.5px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;">
@@ -2282,7 +464,7 @@
             </button>
 
             <div style="margin-top:12px;text-align:center;">
-              <button class="contract-link-btn" type="button" onclick="openContractModal()">📄 Ver Contrato de Términos y Condiciones</button>
+              <button class="contract-link-btn" type="button" data-open-contract="1">📄 Ver Contrato de Términos y Condiciones</button>
             </div>
 
             <div style="margin-top:10px;font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px;">
@@ -2296,10 +478,9 @@
     </div>
   </div>
 
-  <!-- ================= ULTRA-CLEAR POST-FIDS BOOKING MODAL ================= -->
+  <!-- ================= UNIFIED BOOKING MODAL ================= -->
   <div id="bookingBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bmTitle">
     <div class="booking-modal">
-      <!-- Fixed Context Header -->
       <div class="bm-header">
         <div class="bm-route-meta">
           <div class="bm-eyebrow">
@@ -2307,11 +488,11 @@
             <span id="bmTimer" class="bm-timer mono hidden">⏱ Asientos protegidos: 29:59</span>
           </div>
           <h2 id="bmTitle" class="bm-title">Mérida (MRD) → Valencia (VLN)</h2>
-          <div id="bmSub" class="bm-sub">Transporte Barinas C.A. · HOY 18:00 · Semi-cama · A/C</div>
+          <div id="bmSub" class="bm-sub">Transporte Barinas C.A.</div>
         </div>
 
         <div class="bm-stepper" aria-label="Progreso de reserva">
-          <div id="st1" class="bm-step active"><span class="bm-step-num">1</span> Asiento y Pasajero</div>
+          <div id="st1" class="bm-step active" aria-current="step"><span class="bm-step-num">1</span> Asiento y Pasajero</div>
           <div id="st2" class="bm-step"><span class="bm-step-num">2</span> Pago</div>
           <div id="st3" class="bm-step"><span class="bm-step-num">3</span> Tu Boleto</div>
         </div>
@@ -2319,13 +500,11 @@
         <button id="btnCloseModal" class="bm-close" type="button" aria-label="Cerrar">✕</button>
       </div>
 
-      <!-- Modal Scroll Body -->
       <div class="bm-body">
-        <!-- ===== STEP 1: SEAT MAP + LIVE PASSENGER ASSIGNMENT (FUSED FOR MINIMUM CLICKS) ===== -->
+        <!-- STEP 1 -->
         <div id="modalStep1">
-          <div class="step1-grid">
-            <!-- Left: Ultra-clear Bus Map -->
-            <div class="bus-shell">
+          <div id="step1Grid" class="step1-grid">
+            <div id="busShell" class="bus-shell">
               <div class="seat-legend">
                 <span class="legend-item"><span class="legend-dot ld-free"></span> Libre</span>
                 <span class="legend-item"><span class="legend-dot ld-sel"></span> Tu selección</span>
@@ -2344,24 +523,26 @@
               </p>
             </div>
 
-            <!-- Right: Dynamic Passenger Cards -->
             <div class="pax-panel">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                 <div>
                   <h3 style="font-size:17px;font-weight:800;">¿Quién viaja?</h3>
                   <p style="font-size:12.5px;color:var(--muted);">Solo nombre y cédula (V, E o P), igual que en taquilla. Sin crear cuenta.</p>
                 </div>
-                <button id="btnAutoFillDemo" class="quick-fill-chip" type="button">⚡ Rellenar ejemplo rápido</button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button id="btnAddPkgTraveler" class="quick-fill-chip hidden" type="button">+ Agregar viajero</button>
+                  <button id="btnAutoFillDemo" class="quick-fill-chip" type="button">⚡ Rellenar ejemplo rápido</button>
+                </div>
               </div>
 
               <div id="paxCardsContainer"></div>
 
-              <!-- Single Contact WhatsApp for the whole order -->
               <div id="contactBox" class="card hidden" style="padding:14px 16px;">
                 <div class="form-row-2" style="align-items:end;">
                   <div class="field">
-                    <label for="buyerPhone">WhatsApp para recibir tu boleto QR</label>
+                    <label for="buyerPhone">WhatsApp para recibir tu boleto QR (opcional)</label>
                     <input id="buyerPhone" type="tel" placeholder="Ej: 0414-1234567" />
+                    <div id="buyerPhoneErr" class="field-err hidden">Ingresa un WhatsApp venezolano válido (ej: 0414-1234567).</div>
                   </div>
                   <div style="font-size:12px;color:var(--muted);padding-bottom:6px;">
                     ✓ Solo 1 número por compra. Te enviamos el boleto y el andén de salida.
@@ -2372,7 +553,7 @@
           </div>
         </div>
 
-        <!-- ===== STEP 2: PAYMENT (PAGO MÓVIL / ZELLE / TAQUILLA) ===== -->
+        <!-- STEP 2 -->
         <div id="modalStep2" class="hidden">
           <div class="step2-grid">
             <div>
@@ -2380,26 +561,25 @@
               <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">Pagas directo a la cooperativa a tasa oficial BCV, sin recargos escondidos.</p>
 
               <div class="pay-methods" role="radiogroup" aria-label="Métodos de pago">
-                <button class="pay-method-btn active" type="button" data-pay="pagomovil">
+                <button class="pay-method-btn active" role="radio" aria-checked="true" type="button" data-pay="pagomovil">
                   <div class="pm-title">Pago Móvil (Bs)</div>
                   <div class="pm-sub">Tasa BCV · Confirmación rápida</div>
                 </button>
-                <button class="pay-method-btn" type="button" data-pay="zelle">
+                <button class="pay-method-btn" role="radio" aria-checked="false" type="button" data-pay="zelle">
                   <div class="pm-title">Zelle (USD)</div>
                   <div class="pm-sub">Sin comisión adicional</div>
                 </button>
-                <button class="pay-method-btn" type="button" data-pay="taquilla">
+                <button class="pay-method-btn" role="radio" aria-checked="false" type="button" data-pay="taquilla">
                   <div class="pm-title">Pagar en taquilla</div>
                   <div class="pm-sub">Aparta 30 min · 0 campos extra</div>
                 </button>
               </div>
 
-              <!-- Pago Móvil Panel -->
               <div id="payPanelPagoMovil">
                 <div class="bank-box">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
                     <div>
-                      <div style="font-size:11px;font-weight:800;color:var(--gold);letter-spacing:0.05em;">DATOS PAGO MÓVIL · COOPERATIVA VERIFICADA</div>
+                      <div style="font-size:11px;font-weight:800;color:var(--gold);letter-spacing:0.05em;">DATOS PAGO MÓVIL · OPERADOR VERIFICADO</div>
                       <div id="pmExactBs" class="mono" style="font-size:22px;font-weight:800;margin-top:3px;">Bs 28.469,10</div>
                     </div>
                     <button id="btnCopyPM" class="btn-gold" type="button" style="padding:9px 14px;font-size:12px;">📋 Copiar todo en 1 clic</button>
@@ -2426,67 +606,64 @@
                     </div>
                     <div class="field">
                       <label for="payRef">Últimos 6 dígitos de referencia</label>
-                      <input id="payRef" class="mono" type="text" maxlength="12" placeholder="Ej: 849201" />
-                      <div id="payRefErr" class="field-err hidden">Ingresa al menos 4 dígitos de referencia.</div>
+                      <input id="payRef" class="mono" type="text" inputmode="numeric" maxlength="12" placeholder="Ej: 849201" />
+                      <div id="payRefErr" class="field-err hidden">Ingresa entre 4 y 12 dígitos numéricos de referencia.</div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Zelle Panel -->
               <div id="payPanelZelle" class="hidden">
                 <div class="bank-box">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
                     <div>
-                      <div style="font-size:11px;font-weight:800;color:var(--gold);letter-spacing:0.05em;">DATOS ZELLE · COOPERATIVA VERIFICADA</div>
+                      <div style="font-size:11px;font-weight:800;color:var(--gold);letter-spacing:0.05em;">DATOS ZELLE · OPERADOR VERIFICADO</div>
                       <div id="zelleExactUsd" class="mono" style="font-size:22px;font-weight:800;margin-top:3px;">USD 30,00</div>
                     </div>
                     <button id="btnCopyZelle" class="btn-gold" type="button" style="padding:9px 14px;font-size:12px;">📋 Copiar correo Zelle</button>
                   </div>
                   <div class="bank-grid">
                     <div class="bank-kv"><span>Correo Zelle</span><strong class="mono">pagos@transportebarinas.com</strong></div>
-                    <div class="bank-kv"><span>Titular</span><strong>Transporte Barinas LLC</strong></div>
+                    <div class="bank-kv"><span>Titular</span><strong id="zelleTitular">Transporte Barinas C.A.</strong></div>
                   </div>
                 </div>
                 <div class="card" style="padding:16px;">
                   <div class="field">
                     <label for="zelleRef">Correo o código de confirmación Zelle</label>
                     <input id="zelleRef" type="text" placeholder="Ej: alejandra@gmail.com o #Z9921" />
+                    <div id="zelleRefErr" class="field-err hidden">Ingresa tu correo emisor o código de confirmación Zelle.</div>
                   </div>
                 </div>
               </div>
 
-              <!-- Taquilla Panel -->
               <div id="payPanelTaquilla" class="hidden">
                 <div class="taquilla-box">
-                  <span class="tag tag-gold" style="background:#fff;margin-bottom:8px;">APARTADO DIRECTO · 30 MINUTOS</span>
-                  <h4 style="font-size:16px;font-weight:800;color:var(--ink);">No necesitas pagar ahora</h4>
+                  <span id="taqBadge" class="tag tag-gold" style="background:#fff;margin-bottom:8px;">APARTADO DIRECTO · 30 MINUTOS</span>
+                  <h4 id="taqHeading" style="font-size:16px;font-weight:800;color:var(--ink);">No necesitas pagar ahora</h4>
                   <p style="font-size:13px;margin-top:6px;line-height:1.5;">
-                    Apartamos tu(s) asiento(s) durante <strong>30 minutos</strong> para que pagues en efectivo, punto de venta o Pago Móvil directo en la taquilla de <strong id="taqTerminal">Terminal de Mérida</strong>.
+                    Apartamos tu reserva durante <strong>30 minutos</strong> para que pagues en efectivo, punto de venta o Pago Móvil directo en la taquilla de <strong id="taqTerminal">Terminal de Mérida</strong>.
                   </p>
-                  <p style="font-size:12px;margin-top:8px;font-weight:700;">✓ 0 campos adicionales · Solo presiona «Apartar y ver mi boleto» abajo.</p>
+                  <p style="font-size:12px;margin-top:8px;font-weight:700;">✓ 0 campos adicionales · Solo acepta el contrato y presiona el botón de abajo.</p>
                 </div>
               </div>
 
-              <!-- Mandatory Terms & Conditions Acceptance -->
               <div id="termsAcceptBox" class="terms-accept-box">
-                <input id="chkAcceptTerms" type="checkbox" checked />
+                <input id="chkAcceptTerms" type="checkbox" />
                 <div>
-                  <label for="chkAcceptTerms" style="cursor:pointer;font-weight:600;color:var(--ink);">
-                    He leído y acepto el <button class="contract-link-btn" type="button" onclick="openContractModal()">Contrato de Términos y Condiciones</button> de EnBus (incluyendo políticas de cancelación y cronograma de cuotas si aplica).
-                  </label>
+                  <span style="font-weight:600;color:var(--ink);">
+                    <label for="chkAcceptTerms" style="cursor:pointer;">He leído y acepto el </label><button class="contract-link-btn" type="button" data-open-contract="1">Contrato de Términos y Condiciones</button><label for="chkAcceptTerms" style="cursor:pointer;"> de EnBus (incluyendo políticas de cancelación y cronograma de cuotas si aplica).</label>
+                  </span>
                   <div id="termsErr" class="field-err hidden">Debes aceptar el Contrato de Términos y Condiciones para emitir tu boleto.</div>
                 </div>
               </div>
             </div>
 
-            <!-- Right: Always-visible Transparent Order Summary -->
             <div class="summary-box">
               <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Resumen de tu viaje</div>
               <div class="summary-row"><span>Ruta / Origen</span><strong id="sumRoute">Mérida → Valencia</strong></div>
               <div class="summary-row"><span>Salida</span><strong id="sumDate">HOY · 18:00</strong></div>
-              <div class="summary-row"><span>Cooperativa</span><strong id="sumOp">Transporte Barinas C.A.</strong></div>
-              <div class="summary-row"><span>Asiento(s) / Cupos</span><strong id="sumSeats" class="mono">2A</strong></div>
+              <div class="summary-row"><span>Operador</span><strong id="sumOp">Transporte Barinas C.A.</strong></div>
+              <div class="summary-row"><span id="sumSeatsLabel">Asiento(s)</span><strong id="sumSeats" class="mono">2A</strong></div>
               <div class="summary-row"><span>Pasajero(s)</span><strong id="sumPax" style="text-align:right;max-width:190px;">Alejandra Mendoza</strong></div>
               <div class="summary-row"><span>Recargos EnBus</span><strong style="color:var(--green);">Bs 0,00 (Gratis)</strong></div>
               <div id="sumPlanRow" class="summary-row hidden"><span>Modalidad</span><strong id="sumPlanVal" style="color:var(--blue);">Plan de Cuotas</strong></div>
@@ -2502,11 +679,10 @@
           </div>
         </div>
 
-        <!-- ===== STEP 3: CONFIRMATION + LATEST 9:16 VIRAL BOARDING PASS ===== -->
+        <!-- STEP 3 -->
         <div id="modalStep3" class="hidden">
           <div class="step3-grid">
-            <!-- Left: Status, Timeline, Controls & Actions -->
-            <div>
+            <div class="step3-controls">
               <div style="display:flex;align-items:center;gap:12px;">
                 <div style="width:46px;height:46px;border-radius:14px;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;flex-shrink:0;">✓</div>
                 <div>
@@ -2515,33 +691,29 @@
                 </div>
               </div>
 
-              <!-- 3-Step Timeline (from original EnBus paso-listo.tsx) -->
               <div id="confirmTimeline" class="timeline-3"></div>
+              <div id="confirmInstallmentCard" class="confirm-installment-card hidden"></div>
 
-              <!-- Multi-seat passenger switcher (shown if >1 seat) -->
               <div id="paxSwitcherWrap" class="hidden">
                 <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Ver boleto por pasajero:</div>
                 <div id="paxSwitcher" class="pax-switcher"></div>
               </div>
 
-              <!-- Story vs Operational Ticket Switch -->
               <div class="mode-switch">
                 <button id="btnModeStory" class="mode-btn active" type="button">Historia IG (Mano + Collage)</button>
                 <button id="btnModeTicket" class="mode-btn" type="button">Solo Boleto Operativo</button>
               </div>
 
-              <!-- Privacy Mode Toggle for Social Sharing -->
               <label class="toggle-row" for="bpPrivacyToggle">
                 <span><strong>Modo Privacidad al Compartir:</strong> oculta el QR y código de abordaje para subirlo a tus historias de Instagram.</span>
                 <input id="bpPrivacyToggle" type="checkbox" />
               </label>
 
-              <!-- Direct Actions -->
               <div style="display:flex;flex-direction:column;gap:9px;">
                 <a id="btnShareWa" class="btn-wa" href="#" target="_blank" rel="noopener noreferrer">📲 Enviar mi boleto por WhatsApp</a>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
-                  <button class="btn-navy" type="button" onclick="window.print()">🖨️ Guardar / Imprimir</button>
-                  <button class="btn-ghost" type="button" onclick="closeBookingModal()">← Volver al Monitor FIDS</button>
+                  <button id="btnPrintTicket" class="btn-navy" type="button">🖨️ Guardar / Imprimir</button>
+                  <button id="btnBackToFids" class="btn-ghost" type="button">← Volver al Monitor FIDS</button>
                 </div>
               </div>
 
@@ -2551,13 +723,11 @@
               </div>
             </div>
 
-            <!-- Right: EXACT LATEST 9:16 VIRAL BOARDING PASS -->
+            <!-- Viral 9:16 Boarding Pass -->
             <div id="storyStageOuter" class="story-stage-outer">
               <div id="storyStage" class="story-stage">
-                <!-- LAYER 1: Base Photographic Mockup -->
-                <img class="base-photo-layer" src="assets/base_mockup.jpg" alt="Mano sosteniendo boleto" />
+                <img id="imgBaseMockup" class="base-photo-layer" src="" alt="Mano sosteniendo boleto" />
 
-                <!-- LAYER 2: Dynamic Real Photos + 3 Polaroids -->
                 <div class="dynamic-collage-layer">
                   <div class="dyn-top-backdrop">
                     <img id="imgTopBackdrop" src="" alt="Paisaje panorámico del destino" />
@@ -2580,19 +750,11 @@
                   </div>
                 </div>
 
-                <!-- LAYER 3: Dynamic EnBus Boarding Pass Card -->
                 <div id="ticketCard" class="ticket-card">
                   <div class="ticket-header">
                     <div class="brand-row">
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="240 281 938 278" height="27" width="91" aria-label="EnBus">
-                        <path d="M358.788 283.496C364.392 282.988 370.036 283.808 375.266 285.888C380.171 287.871 388.726 293.209 393.516 296.002L422.23 312.599L449.794 328.522L460.154 334.471C462.509 335.829 465.221 337.319 467.421 338.865C474.931 344.166 480.06 352.201 481.706 361.244C482.257 364.408 482.226 368.011 482.234 371.243L482.194 383.238L482.185 418.63L482.183 456.702L482.166 467.695C482.158 470.946 482.221 474.077 481.808 477.314C481.087 482.66 479.088 487.755 475.979 492.165C474.62 494.064 472.899 495.675 470.914 496.906C465.93 500.014 459.575 502.936 454.408 505.717L428.335 520.66L384.831 545.929C378.402 549.718 373.52 553.024 365.913 554.275C355.582 555.669 349.179 551.973 341.266 547.372L273.491 507.562C267.914 504.32 262.055 501.393 256.602 497.852C246.978 491.686 244.548 486.307 243.275 482.499C241.698 477.321 241.872 471.563 241.868 466.24L241.834 410.547L241.846 379.126C242.08 359.11 244.967 350.861 249.249 345.749C251.194 343.427 253.966 340.621 256.456 339.031L301.118 312.975L332.26 295.037C341.254 289.884 348.052 284.466 358.788 283.496Z" fill="#002245"/>
-                        <path d="M275.394 475.244C272.672 471.935 272.573 469.226 272.346 465.054L271.588 442.276L272.114 387.287C272.922 364.8 276.08 362.953 282.136 359.31L355.177 316.951C359.402 316.127 361.285 317.012 361.479 317.679C362.336 320.625 362.021 328.015 362.021 330.779L361.994 427.442L442.97 470.302C446.205 473.405 446.363 474.71 446.137 475.821C445.87 477.123 443.271 478.57 442.102 479.145L366.204 522.021C363.618 522.914 361.795 522.911 359.147 522.086L286.393 483.101C282.846 481.1 277.408 478.809 275.394 475.244Z" fill="#EA8E1E"/>
-                        <path d="M380.388 324.921C383.645 324.844 386.345 327.306 389.092 328.887L447.105 362.206C450.262 364.125 451.302 367.212 451.611 370.753L451.84 407.578C451.853 410.925 452.128 415.47 451.477 418.776C451.26 419.872 450.013 420.67 449.03 421.159C445.906 421.589 440.951 417.843 438.079 416.297L380.715 383.892C378.799 382.705 377.806 380.781 377.699 378.552L377.551 338.74C377.651 327.326 377.846 325.704 380.388 324.921Z" fill="#FFFFFF"/>
-                        <path d="M595.301 382.727C607.711 381.1 627.988 382.64 640.16 387.201C662.892 395.835 665.816 424.173 661.552 444.667C660.599 449.25 637.507 447.892 632.973 447.885L573.924 448.364L573.191 450.013C575.245 475.707 616.962 469.352 635.94 469.294L651.829 469.25C659.826 470.601 659.034 492.374 650.499 491.633C625.498 489.447 584.129 497.363 563.275 481.88C542.148 466.186 541.151 417.833 557.591 398.334C567.79 386.242 580.598 384.208 595.301 382.727ZM594.923 405.915C604.722 404.957 625.623 403.599 633.004 410.832C638.003 415.734 637.446 422.386 637.393 428.85L574.908 428.501C570.594 428.262 575.868 415.444 577.172 413.621C581.359 407.782 588.439 406.903 594.923 405.915Z" fill="#002245" fill-rule="evenodd"/>
-                        <path d="M729.083 382.727C733.447 382.204 738.609 382.393 742.721 382.487C800.819 383.881 796.503 426.01 795.655 469.904C795.568 474.399 796.526 486.723 793.836 490.086C789.054 492.337 778.25 491.589 772.872 490.979C760.512 482.076 788.815 412.103 748.199 407.063L747.267 406.954C691.575 402.923 707.077 435.321 704.717 476.28C704.465 480.667 705.426 485.728 703.636 489.781C700.856 492.526 683.86 492.148 680.556 490.195C679.824 489.214 679.264 488.437 679.335 487.145C681.893 440.266 664.155 387.687 729.083 382.727Z" fill="#002245"/>
-                        <path d="M821.838 345.028C828.592 344.846 832.388 344.963 839.087 345.624C840.452 355.587 839.69 378.704 839.908 390.272C877.855 372.741 929.047 382.509 928.387 432.51C928.14 451.545 928.815 465.234 914.879 479.962C905.939 486.048 888.654 494.836 843.867 489.309C804.286 478.655 816.64 420.593 814.711 391.26L815.785 346.437C818.058 344.803 818.527 345.319 821.838 345.028ZM866.453 405.959C893.092 404.884 903.484 411.936 903.099 439.773C902.831 459.119 897.304 466.738 877.637 469.468C862.764 470.049 841.389 469.962 840.234 449.787C838.851 425.64 836.932 408.254 866.453 405.959Z" fill="#FF8C00" fill-rule="evenodd"/>
-                        <path d="M946.317 384.07C950.798 383.867 964.234 382.204 967.356 385.748C971.017 389.917 968.831 432.743 969.056 441.24C969.266 449.119 970.392 457.507 976.587 463.063C983.457 469.214 993.77 469.679 1002.54 469.294C1009.5 468.989 1017.84 467.645 1022.73 462.199C1035.38 448.088 1023.06 392.444 1030.19 384.731L1043.23 383.417C1057.58 382.516 1054.04 399.343 1053.93 409.757C1053.97 429.351 1056.52 455.612 1046.77 472.954C1041.69 482.01 1028.79 489.331 1018.58 491.146C989.594 496.208 952.57 493.1 946.092 457.689C942.744 439.373 945.301 420.418 944.153 401.841C943.863 397.048 943.732 388.036 946.317 384.07Z" fill="#FF8C00"/>
-                        <path d="M1103.01 384.143C1112.04 383.591 1162.66 382.799 1167.85 384.927C1169.62 388.805 1170.18 399.234 1168.81 403.061C1167.11 404.913 1165.25 405.494 1162.82 405.901L1104.41 406.649C1095.36 413.033 1095.03 417.158 1095.69 420.055C1098.79 433.672 1143.58 420.208 1163.29 433.948C1169.37 438.182 1172.66 444.45 1173.69 451.697C1175.01 460.986 1173.87 472.838 1167.79 480.289C1160.46 489.265 1147.58 490.95 1136.79 491.902L1070.1 490.892C1069.17 482.925 1068.89 478.343 1070.29 470.42L1138.75 469.446C1141.28 469.069 1145.65 467.384 1146.85 464.871C1157.22 443.106 1124.18 447.384 1114.55 447.333C1096.86 447.776 1072.23 446.483 1070.31 423.476C1068.16 397.789 1078.43 387.2 1103.01 384.143Z" fill="#FF8C00"/>
+                      <svg viewBox="0 0 938 278" height="27" width="91" role="img" aria-label="EnBus">
+                        <use href="#enbus-logo" width="938" height="278" />
                       </svg>
                     </div>
                     <div class="ticket-title">TARJETA DE EMBARQUE · BOARDING PASS</div>
@@ -2654,7 +816,7 @@
                   <div class="stub-grid">
                     <div class="barcode"></div>
                     <div class="qr-box">
-                      <svg viewBox="0 0 25 25" width="100%" height="100%" shape-rendering="crispEdges">
+                      <svg viewBox="0 0 25 25" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true">
                         <rect width="25" height="25" fill="#fff"/>
                         <path fill="#0c1730" d="M1,1h7v7h-7z M2,2v5h5v-5z M3,3h3v3h-3z M17,1h7v7h-7z M18,2v5h5v-5z M19,3h3v3h-3z M1,17h7v7h-7z M2,18v5h5v-5z M3,19h3v3h-3z M10,1h2v2h-2z M13,2h2v3h-2z M10,5h3v2h-3z M1,10h3v2h-3z M5,10h2v4h-2z M9,9h3v3h-3z M13,9h2v2h-2z M16,10h3v2h-3z M21,10h3v3h-3z M10,14h2v3h-2z M14,13h3v3h-3z M18,14h2v2h-2z M22,15h2v3h-2z M10,19h4v2h-4z M16,18h3v3h-3z M21,20h3v4h-3z M12,22h3v2h-3z"/>
                         <rect x="10.5" y="10.5" width="4" height="4" fill="#EA8E1E" rx="0.8"/>
@@ -2662,8 +824,8 @@
                     </div>
                     <div class="code-col">
                       <div class="lbl-xs">Código de Abordaje:</div>
-                      <div id="outCode" class="code-val mono">EB-2812-409</div>
-                      <div class="holo-seal">
+                      <div id="outCode" class="code-val mono">EB-2812-402</div>
+                      <div class="holo-seal" aria-hidden="true">
                         <svg width="13" height="13" viewBox="0 0 100 100">
                           <polygon points="50,8 88,30 88,70 50,92 12,70 12,30" fill="#002245" opacity="0.85"/>
                           <polygon points="24,48 50,64 50,80 24,64" fill="#ffc757"/>
@@ -2683,9 +845,8 @@
                   <div class="ticket-footer">enbusve.com · @enbus.ve · 0412-1234567</div>
                 </div>
 
-                <!-- LAYER 4: True Alpha-Transparent HD Foreground Hand PNG -->
                 <div class="hand-foreground-layer">
-                  <img src="assets/hand_foreground.png" alt="" />
+                  <img id="imgHandForeground" src="" alt="" />
                 </div>
               </div>
             </div>
@@ -2693,7 +854,6 @@
         </div>
       </div>
 
-      <!-- Sticky Footer (Steps 1 & 2 only) -->
       <div id="bmFoot" class="bm-foot">
         <div>
           <div id="bmFootLabel" style="font-size:12px;font-weight:700;color:var(--muted);">Elige al menos 1 asiento en el mapa</div>
@@ -2707,10 +867,8 @@
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
-
-  <!-- ================= CONTRACT OF TERMS & CONDITIONS MODAL ================= -->
-  <div id="contractBackdrop" class="modal-backdrop" style="z-index:80;" role="dialog" aria-modal="true" aria-labelledby="contractTitle">
+  <!-- ================= CONTRACT MODAL ================= -->
+  <div id="contractBackdrop" class="modal-backdrop modal-backdrop-top" role="dialog" aria-modal="true" aria-labelledby="contractTitle">
     <div class="contract-modal">
       <div class="bm-header" style="padding:16px 22px;">
         <div>
@@ -2748,1573 +906,15 @@
       <div class="bm-foot" style="padding:14px 22px;">
         <span style="font-size:12px;color:var(--muted);">Versión vigente 2026 · enbusve.com/terminos</span>
         <div style="display:flex;gap:8px;">
-          <button class="btn-ghost" type="button" onclick="closeContractModal()">Cerrar</button>
-          <button class="btn-gold" type="button" onclick="acceptContractFromModal()">✓ Entendido y Aceptar Contrato</button>
+          <button id="btnCloseContractFoot" class="btn-ghost" type="button">Cerrar</button>
+          <button id="btnAcceptContract" class="btn-gold" type="button">✓ Entendido y Aceptar Contrato</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script>
-    const TASA_BCV = 948.97;
-    const TODAY = new Date().toISOString().slice(0, 10);
-    const TOMORROW = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-    const DAY3 = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    const TRIPS = [
-      { id: "v1", origen: "Mérida", oSlug: "merida", oCode: "MRD", destino: "Valencia", dSlug: "valencia", dCode: "VLN", termO: "Terminal de Mérida", termD: "Big Low Center", hora: "18:00", hora12: "06:00 PM", fecha: TODAY, fechaTxt: "HOY", dur: "11h 00m", operador: "Transporte Barinas C.A.", bus: "Semi-cama · A/C · 2 maletas", usd: 30, libres: 31, anden: "04", estado: "A TIEMPO", stClass: "st-ok" },
-      { id: "v2", origen: "Mérida", oSlug: "merida", oCode: "MRD", destino: "Maracay", dSlug: "maracay", dCode: "MAR", termO: "Terminal de Mérida", termD: "Terminal Central", hora: "18:30", hora12: "06:30 PM", fecha: TODAY, fechaTxt: "HOY", dur: "11h 15m", operador: "Transporte Barinas C.A.", bus: "Semi-cama · A/C · USB", usd: 32, libres: 6, anden: "02", estado: "ÚLTIMOS PUESTOS", stClass: "st-warn" },
-      { id: "v3", origen: "Barinas", oSlug: "barinas", oCode: "BNS", destino: "Valencia", dSlug: "valencia", dCode: "VLN", termO: "Terminal Ntra. Sra. del Pilar", termD: "Big Low Center", hora: "20:00", hora12: "08:00 PM", fecha: TODAY, fechaTxt: "HOY", dur: "7h 00m", operador: "Transporte Llano Alto", bus: "Ejecutivo · A/C", usd: 22, libres: 19, anden: "07", estado: "A TIEMPO", stClass: "st-ok" },
-      { id: "v4", origen: "Mérida", oSlug: "merida", oCode: "MRD", destino: "Barquisimeto", dSlug: "barquisimeto", dCode: "BRM", termO: "Terminal de Mérida", termD: "Terminal Barquisimeto", hora: "07:00", hora12: "07:00 AM", fecha: TOMORROW, fechaTxt: "MAÑANA", dur: "6h 30m", operador: "Expresos Los Andes", bus: "Ejecutivo · A/C · Wi-Fi", usd: 20, libres: 18, anden: "01", estado: "PROGRAMADO", stClass: "st-ok" },
-      { id: "v5", origen: "Mérida", oSlug: "merida", oCode: "MRD", destino: "Acarigua", dSlug: "acarigua", dCode: "AGV", termO: "Terminal de Mérida", termD: "Terminal Acarigua–Araure", hora: "17:30", hora12: "05:30 PM", fecha: TOMORROW, fechaTxt: "MAÑANA", dur: "6h 15m", operador: "Transporte Barinas C.A.", bus: "Semi-cama · A/C", usd: 18, libres: 29, anden: "05", estado: "PROGRAMADO", stClass: "st-ok" },
-      { id: "v6", origen: "Barinas", oSlug: "barinas", oCode: "BNS", destino: "Barquisimeto", dSlug: "barquisimeto", dCode: "BRM", termO: "Terminal Ntra. Sra. del Pilar", termD: "Terminal Barquisimeto", hora: "09:00", hora12: "09:00 AM", fecha: TOMORROW, fechaTxt: "MAÑANA", dur: "4h 30m", operador: "Transporte Llano Alto", bus: "Ejecutivo · A/C", usd: 16, libres: 22, anden: "03", estado: "PROGRAMADO", stClass: "st-ok" },
-      { id: "v7", origen: "Mérida", oSlug: "merida", oCode: "MRD", destino: "Guanare", dSlug: "guanare", dCode: "GUQ", termO: "Terminal de Mérida", termD: "Terminal de Guanare", hora: "17:30", hora12: "05:30 PM", fecha: DAY3, fechaTxt: "EN 2 DÍAS", dur: "4h 45m", operador: "Transporte Barinas C.A.", bus: "Semi-cama · A/C", usd: 15, libres: 25, anden: "06", estado: "PROGRAMADO", stClass: "st-ok" },
-      { id: "v8", origen: "Valencia", oSlug: "valencia", oCode: "VLN", destino: "Mérida", dSlug: "merida", dCode: "MRD", termO: "Big Low Center", termD: "Terminal de Mérida", hora: "19:00", hora12: "07:00 PM", fecha: TOMORROW, fechaTxt: "MAÑANA", dur: "11h 00m", operador: "Transporte Barinas C.A.", bus: "Semi-cama · A/C", usd: 30, libres: 4, anden: "11", estado: "ÚLTIMOS PUESTOS", stClass: "st-warn" },
-    ];
-
-    // Load Venezuela SSOT DB for Viral 9:16 Boarding Pass
-    let VZ_DB = null;
-    const BARINAS_FALLBACK = {
-      slug: "barinas",
-      nombre: "Barinas",
-      codigo: "BNS",
-      estado: "Barinas",
-      altitud_m: 187,
-      temp_promedio_c: 29,
-      clima: "Llanero",
-      ilustracion_vector: { archivo: "assets/illustrations/guanare.jpg" },
-      frases: { como_origen: "Saliendo de los llanos de Barinas", como_destino: "rumbo al llano abierto de Barinas" },
-      nota_diario: "Desde Barinas",
-      captions: ["Barinas", "Llano venezolano", "Barinas, tierra llanera"],
-      fotos_reales_collage: {
-        backdrop: "https://commons.wikimedia.org/wiki/Special:FilePath/Los_Llanos_Venezuela.jpg?width=900",
-        rightStrip: "https://commons.wikimedia.org/wiki/Special:FilePath/Atardecer_en_los_llanos_venezolanos.jpg?width=600",
-        pol1: "https://commons.wikimedia.org/wiki/Special:FilePath/Plaza_Bol%C3%ADvar_de_Barinas.jpg?width=600",
-        pol2: "https://commons.wikimedia.org/wiki/Special:FilePath/Los_Llanos_Venezuela.jpg?width=600",
-        pol3: "https://commons.wikimedia.org/wiki/Special:FilePath/Atardecer_en_los_llanos_venezolanos.jpg?width=600"
-      }
-    };
-
-    fetch("venezuela_destinos_db.json")
-      .then((r) => r.json())
-      .then((db) => {
-        VZ_DB = db;
-        if (!VZ_DB.destinos.some((d) => d.slug === "barinas")) {
-          VZ_DB.destinos.push(BARINAS_FALLBACK);
-        }
-        VZ_DB.rutas_google_maps["barinas-valencia"] = { km: 334, mins: 345, frase: "“Saliendo de los llanos de Barinas rumbo a la vibrante Valencia. ¡Feliz viaje!”" };
-        VZ_DB.rutas_google_maps["barinas-barquisimeto"] = { km: 286, mins: 270, frase: "“De los llanos de Barinas hacia los crepúsculos de Barquisimeto. ¡Feliz viaje!”" };
-      })
-      .catch(() => {});
-
-    function norm(s) {
-      return (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-    }
-
-    function fmtBs(usd) {
-      return "Bs " + (usd * TASA_BCV).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function fmtShortDate(iso) {
-      const meses = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
-      const parts = iso.split("-");
-      return `${parts[2]} ${meses[Number(parts[1]) - 1] || "DIC"}`;
-    }
-
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 3500);
-    }
-
-    // Live VE Clock
-    function updateClock() {
-      const now = new Date();
-      document.getElementById("fidsClock").textContent =
-        now.toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit", hour12: false }) + " VE";
-    }
-    updateClock();
-    setInterval(updateClock, 15000);
-
-    // Nav tabs helper (supports cross-ecosystem navigation)
-    function switchMainTab(tabName) {
-      document.querySelectorAll(".nav-tab").forEach((b) => {
-        b.classList.toggle("active", b.dataset.tab === tabName);
-      });
-      ["pasajes", "encomiendas", "paquetes", "ayuda"].forEach((v) => {
-        document.getElementById(`view-${v}`).classList.toggle("hidden", v !== tabName);
-      });
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    document.querySelectorAll(".nav-tab").forEach((btn) => {
-      btn.addEventListener("click", () => switchMainTab(btn.dataset.tab));
-    });
-
-    // ============ FIDS LIVE FILTERING (160ms DEBOUNCE) ============
-    let debounceId = null;
-
-    function clearField(id) {
-      document.getElementById(id).value = "";
-      triggerFidsFilter();
-    }
-
-    function quickSet(origin, dest) {
-      document.getElementById("fOrigin").value = origin;
-      document.getElementById("fDest").value = dest;
-      document.getElementById("fDate").value = "";
-      triggerFidsFilter();
-    }
-
-    function triggerFidsFilter() {
-      const wrap = document.getElementById("fidsWrap");
-      wrap.classList.add("filtering");
-      clearTimeout(debounceId);
-      debounceId = setTimeout(() => {
-        renderFids();
-        wrap.classList.remove("filtering");
-      }, 160);
-    }
-
-    function renderFids() {
-      const oRaw = document.getElementById("fOrigin").value.trim();
-      const dRaw = document.getElementById("fDest").value.trim();
-      const dateRaw = document.getElementById("fDate").value.trim();
-
-      document.getElementById("clrOrigin").classList.toggle("visible", Boolean(oRaw));
-      document.getElementById("clrDest").classList.toggle("visible", Boolean(dRaw));
-      document.getElementById("clrDate").classList.toggle("visible", Boolean(dateRaw));
-
-      const oQ = norm(oRaw);
-      const dQ = norm(dRaw);
-
-      const list = TRIPS.filter((t) => {
-        if (oQ && !norm(t.origen).includes(oQ) && !norm(t.oCode).includes(oQ)) return false;
-        if (dQ && !norm(t.destino).includes(dQ) && !norm(t.dCode).includes(dQ)) return false;
-        if (dateRaw && t.fecha !== dateRaw) return false;
-        return true;
-      });
-
-      const activeFilters = [];
-      if (oRaw) activeFilters.push(`Origen: ${oRaw}`);
-      if (dRaw) activeFilters.push(`Destino: ${dRaw}`);
-      if (dateRaw) activeFilters.push(`Fecha: ${dateRaw}`);
-
-      document.getElementById("fidsFilterLabel").textContent =
-        activeFilters.length > 0
-          ? `Filtrando en vivo → ${activeFilters.join(" · ")}`
-          : "Mostrando todas las próximas salidas disponibles (escribe Origen, Destino o Fecha para filtrar)";
-
-      document.getElementById("fidsCountBadge").textContent = `${list.length} SALIDA${list.length === 1 ? "" : "S"}`;
-
-      const tbody = document.getElementById("fidsBody");
-      if (list.length === 0) {
-        const label = `${oRaw || "Cualquier origen"} → ${dRaw || "Cualquier destino"}`;
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" style="padding:0;">
-              <div class="fids-empty">
-                <div>
-                  <span class="fids-status st-warn">0 SALIDAS DIRECTAS</span>
-                  <h3 style="margin-top:10px;font-size:18px;font-weight:800;color:#fff;">Aún no hay salidas programadas para ${label}</h3>
-                  <p style="margin-top:6px;font-size:13px;color:#b9c3d6;">
-                    Explora nuestras salidas activas en el monitor con 1 clic o activa una alerta inmediata:
-                  </p>
-                  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-                    <button class="chip-dark" type="button" onclick="quickSet('Mérida','')">Ver todas desde Mérida</button>
-                    <button class="chip-dark" type="button" onclick="quickSet('Barinas','')">Ver todas desde Barinas</button>
-                    <button class="chip-dark" type="button" onclick="quickSet('','Valencia')">Ver llegadas a Valencia</button>
-                    <button class="chip-dark" type="button" onclick="quickSet('','')">Mostrar todo el tablero</button>
-                  </div>
-                </div>
-                <div class="fids-empty-card">
-                  <strong style="font-size:13px;color:var(--gold);">Avísame cuando abran esta ruta</strong>
-                  <input id="fidsAlertInput" type="text" placeholder="Tu WhatsApp (ej: 0414-1234567)" />
-                  <button class="btn-fids" type="button" onclick="showToast('✓ Alerta activada para ${label}.')">Activar alerta en 1 clic</button>
-                </div>
-              </div>
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      tbody.innerHTML = list
-        .map(
-          (t) => `
-          <tr>
-            <td>
-              <div class="fids-time mono">${t.hora}</div>
-              <div class="fids-date mono">${t.fechaTxt} · ${t.dur}</div>
-            </td>
-            <td>
-              <div class="fids-route-main">
-                <span>${t.origen}</span>
-                <span class="fids-code mono">${t.oCode}</span>
-                <span class="fids-arrow">→</span>
-                <span>${t.destino}</span>
-                <span class="fids-code mono">${t.dCode}</span>
-              </div>
-              <div class="fids-terminals">${t.termO} → ${t.termD}</div>
-            </td>
-            <td>
-              <div class="fids-operator">${t.operador}</div>
-              <div class="fids-amenities">${t.bus}</div>
-            </td>
-            <td><span class="fids-status ${t.stClass}">${t.estado}</span></td>
-            <td><div class="fids-seats mono">${t.libres} libres<small>Sin login</small></div></td>
-            <td>
-              <div class="fids-price-usd mono">USD ${t.usd},00</div>
-              <div class="fids-price-bs mono">≈ ${fmtBs(t.usd)}</div>
-            </td>
-            <td style="text-align:right;">
-              <button class="btn-fids" type="button" onclick="openBookingModal('${t.id}')">Elegir asiento →</button>
-            </td>
-          </tr>
-        `
-        )
-        .join("");
-    }
-
-    ["fOrigin", "fDest", "fDate"].forEach((id) => {
-      const el = document.getElementById(id);
-      el.addEventListener("input", triggerFidsFilter);
-      el.addEventListener("change", triggerFidsFilter);
-    });
-
-    // ============ ULTRA-CLEAR POST-FIDS BOOKING ENGINE ============
-    let activeTrip = null;
-    let selectedSeats = [];
-    let passengersBySeat = {}; // { "2A": { nombre: "", letra: "V", cedula: "" } }
-    let currentStep = 1;
-    let payMethod = "pagomovil"; // pagomovil | zelle | taquilla
-    let activeTicketIndex = 0;
-    let timerSeconds = 1800;
-    let timerInterval = null;
-    let generatedCodes = {};
-    const TAKEN = new Set(["1A", "1B", "2C", "3B", "4D", "5A", "6C"]);
-
-    function openBookingModal(tripId) {
-      activeTrip = TRIPS.find((t) => t.id === tripId);
-      if (!activeTrip) return;
-      selectedSeats = [];
-      passengersBySeat = {};
-      generatedCodes = {};
-      currentStep = 1;
-      payMethod = "pagomovil";
-      activeTicketIndex = 0;
-      clearInterval(timerInterval);
-      document.getElementById("bmTimer").classList.add("hidden");
-
-      document.getElementById("bmTitle").textContent = `${activeTrip.origen} (${activeTrip.oCode}) → ${activeTrip.destino} (${activeTrip.dCode})`;
-      document.getElementById("bmSub").textContent = `${activeTrip.operador} · ${activeTrip.fechaTxt} ${activeTrip.hora} · ${activeTrip.bus}`;
-      document.getElementById("pmTitular").textContent = activeTrip.operador;
-      document.getElementById("taqTerminal").textContent = activeTrip.termO;
-
-      selectPayMethod("pagomovil");
-      renderSeatGrid();
-      renderPaxCards();
-      syncBookingStep();
-      document.getElementById("bookingBackdrop").classList.add("open");
-    }
-
-    function closeBookingModal() {
-      clearInterval(timerInterval);
-      document.getElementById("bookingBackdrop").classList.remove("open");
-    }
-
-    function startCountdown() {
-      clearInterval(timerInterval);
-      timerSeconds = 1799;
-      const el = document.getElementById("bmTimer");
-      el.classList.remove("hidden");
-      const paint = () => {
-        const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
-        const s = String(timerSeconds % 60).padStart(2, "0");
-        el.textContent = `⏱ Asientos protegidos: ${m}:${s}`;
-      };
-      paint();
-      timerInterval = setInterval(() => {
-        if (timerSeconds > 0) timerSeconds--;
-        paint();
-      }, 1000);
-    }
-
-    function renderSeatGrid() {
-      let html = "";
-      for (let r = 1; r <= 7; r++) {
-        for (const c of ["A", "B", "", "C", "D"]) {
-          if (!c) {
-            html += `<div class="aisle-num mono">${r}</div>`;
-          } else {
-            const code = `${r}${c}`;
-            const taken = TAKEN.has(code);
-            const sel = selectedSeats.includes(code);
-            html += `<button type="button" class="seat ${taken ? "taken" : ""} ${sel ? "selected" : ""}" ${taken ? "disabled" : ""} onclick="toggleSeat('${code}')" aria-pressed="${sel}">${code}</button>`;
-          }
-        }
-      }
-      document.getElementById("seatGrid").innerHTML = html;
-      updateBookingTotals();
-    }
-
-    function toggleSeat(code) {
-      if (selectedSeats.includes(code)) {
-        selectedSeats = selectedSeats.filter((s) => s !== code);
-      } else {
-        if (selectedSeats.length >= 4) {
-          showToast("Puedes reservar hasta 4 asientos en una sola compra.");
-          return;
-        }
-        selectedSeats.push(code);
-        if (!passengersBySeat[code]) {
-          passengersBySeat[code] = { nombre: "", letra: "V", cedula: "" };
-        }
-      }
-      renderSeatGrid();
-      renderPaxCards();
-    }
-
-    function renderPaxCards(showErrors = false) {
-      const container = document.getElementById("paxCardsContainer");
-      const contactBox = document.getElementById("contactBox");
-
-      if (selectedSeats.length === 0) {
-        contactBox.classList.add("hidden");
-        container.innerHTML = `
-          <div class="pax-guide-empty">
-            <div style="font-size:28px;margin-bottom:8px;">💺</div>
-            <h4 style="font-size:15px;font-weight:800;">Paso 1: Toca tu asiento en el mapa</h4>
-            <p style="font-size:13px;color:var(--muted);margin-top:4px;">
-              Apenas selecciones un puesto libre a la izquierda, aparecerá aquí su ficha para ingresar nombre y cédula en segundos.
-            </p>
-          </div>
-        `;
-        return;
-      }
-
-      contactBox.classList.remove("hidden");
-      container.innerHTML = selectedSeats
-        .map((seat) => {
-          const p = passengersBySeat[seat] || { nombre: "", letra: "V", cedula: "" };
-          const nameBad = showErrors && p.nombre.trim().length < 3;
-          const cedBad = showErrors && p.cedula.replace(/\D/g, "").length < 6;
-          return `
-            <div class="pax-card ${nameBad || cedBad ? "has-error" : ""}">
-              <div class="pax-card-head">
-                <div class="seat-badge">
-                  <span class="seat-badge-num mono">Asiento ${seat}</span>
-                  <span>${p.nombre.trim() || "Pasajero"}</span>
-                </div>
-                <button type="button" class="clear-mini visible" onclick="toggleSeat('${seat}')">Quitar</button>
-              </div>
-              <div class="form-row-2">
-                <div class="field">
-                  <label for="pax-name-${seat}">Nombre y apellido</label>
-                  <input id="pax-name-${seat}" type="text" value="${p.nombre}" placeholder="Ej: Alejandra Mendoza" oninput="updatePax('${seat}','nombre',this.value)" />
-                  ${nameBad ? `<div class="field-err">Escribe nombre y apellido.</div>` : ""}
-                </div>
-                <div class="field">
-                  <label for="pax-ced-${seat}">Cédula / Pasaporte</label>
-                  <div class="cedula-group">
-                    <select onchange="updatePax('${seat}','letra',this.value)">
-                      <option value="V" ${p.letra === "V" ? "selected" : ""}>V</option>
-                      <option value="E" ${p.letra === "E" ? "selected" : ""}>E</option>
-                      <option value="P" ${p.letra === "P" ? "selected" : ""}>P</option>
-                    </select>
-                    <input id="pax-ced-${seat}" class="mono" type="text" value="${p.cedula}" placeholder="24.123.456" oninput="updatePax('${seat}','cedula',this.value)" />
-                  </div>
-                  ${cedBad ? `<div class="field-err">Ingresa una cédula válida.</div>` : ""}
-                </div>
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-    }
-
-    function updatePax(seat, key, val) {
-      if (!passengersBySeat[seat]) passengersBySeat[seat] = { nombre: "", letra: "V", cedula: "" };
-      passengersBySeat[seat][key] = val;
-    }
-
-    document.getElementById("btnAutoFillDemo").addEventListener("click", () => {
-      if (selectedSeats.length === 0) {
-        selectedSeats = ["2A"];
-        renderSeatGrid();
-      }
-      const demos = [
-        { nombre: "Alejandra Mendoza", letra: "V", cedula: "24.123.456" },
-        { nombre: "Carlos Rivas", letra: "V", cedula: "26.845.120" },
-        { nombre: "María Fernández", letra: "V", cedula: "21.904.331" },
-        { nombre: "José Quintero", letra: "V", cedula: "19.512.880" },
-      ];
-      selectedSeats.forEach((seat, idx) => {
-        passengersBySeat[seat] = { ...demos[idx % demos.length] };
-      });
-      document.getElementById("buyerPhone").value = "0414-1234567";
-      renderPaxCards(false);
-      showToast("✓ Datos de pasajero cargados en 1 clic.");
-    });
-
-    let activeInstallmentPlan = null; // null when full payment; object when package installments
-
-    function fmtUsd(n) {
-      return "USD " + Number(n || 0).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function updateBookingTotals() {
-      const count = selectedSeats.length;
-      const fullUsd = activeTrip ? count * activeTrip.usd : 0;
-      const dueUsd = bookingMode === "package" && activeInstallmentPlan ? activeInstallmentPlan.inicialUsd : fullUsd;
-      const labelPrefix = bookingMode === "package" && activeInstallmentPlan
-        ? `Inicial hoy (${activeInstallmentPlan.inicialPct}%) · ${count} cupo${count > 1 ? "s" : ""}`
-        : count > 0
-          ? `Asiento(s): ${selectedSeats.join(", ")} · ${count} pasajero${count > 1 ? "s" : ""}`
-          : "Elige al menos 1 asiento en el mapa";
-
-      document.getElementById("bmFootLabel").textContent = labelPrefix;
-      document.getElementById("bmFootTotal").textContent = `${fmtUsd(dueUsd)} · ${fmtBs(dueUsd)}`;
-      document.getElementById("pmExactBs").textContent = fmtBs(dueUsd);
-      document.getElementById("zelleExactUsd").textContent = fmtUsd(dueUsd);
-      document.getElementById("btnStepNext").disabled = currentStep === 1 && count === 0;
-    }
-
-    function selectPayMethod(method) {
-      payMethod = method;
-      document.querySelectorAll(".pay-method-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.pay === method);
-      });
-      document.getElementById("payPanelPagoMovil").classList.toggle("hidden", method !== "pagomovil");
-      document.getElementById("payPanelZelle").classList.toggle("hidden", method !== "zelle");
-      document.getElementById("payPanelTaquilla").classList.toggle("hidden", method !== "taquilla");
-      if (currentStep === 2) {
-        const isCuotas = bookingMode === "package" && Boolean(activeInstallmentPlan);
-        document.getElementById("btnStepNext").textContent =
-          method === "taquilla"
-            ? "Apartar por 30 min →"
-            : isCuotas
-              ? `Confirmar inicial (${fmtUsd(activeInstallmentPlan.inicialUsd)}) y emitir →`
-              : "Confirmar pago y emitir boleto →";
-      }
-    }
-
-    document.querySelectorAll(".pay-method-btn").forEach((b) => {
-      b.addEventListener("click", () => selectPayMethod(b.dataset.pay));
-    });
-
-    function syncBookingStep() {
-      [1, 2, 3].forEach((n) => {
-        document.getElementById(`modalStep${n}`).classList.toggle("hidden", currentStep !== n);
-        const pill = document.getElementById(`st${n}`);
-        pill.className = `bm-step ${currentStep === n ? "active" : currentStep > n ? "done" : ""}`;
-      });
-
-      document.getElementById("bmFoot").classList.toggle("hidden", currentStep === 3);
-      document.getElementById("btnStepBack").classList.toggle("hidden", currentStep !== 2);
-
-      if (currentStep === 1) {
-        document.getElementById("btnStepNext").textContent = "Continuar al pago →";
-      } else if (currentStep === 2) {
-        const isCuotas = bookingMode === "package" && Boolean(activeInstallmentPlan);
-        document.getElementById("btnStepNext").textContent =
-          payMethod === "taquilla"
-            ? "Apartar por 30 min →"
-            : isCuotas
-              ? `Confirmar inicial (${fmtUsd(activeInstallmentPlan.inicialUsd)}) y emitir →`
-              : "Confirmar pago y emitir boleto →";
-
-        const fullUsd = selectedSeats.length * activeTrip.usd;
-        const dueUsd = isCuotas ? activeInstallmentPlan.inicialUsd : fullUsd;
-
-        document.getElementById("sumRoute").textContent = `Salida ${activeTrip.origen} → ${activeTrip.destino}`;
-        document.getElementById("sumDate").textContent = `${activeTrip.fechaTxt} · ${activeTrip.hora}`;
-        document.getElementById("sumOp").textContent = activeTrip.operador;
-        document.getElementById("sumSeats").textContent = selectedSeats.join(", ");
-        document.getElementById("sumPax").textContent = selectedSeats.map((s) => passengersBySeat[s]?.nombre || "Pasajero").join(", ");
-
-        const planRow = document.getElementById("sumPlanRow");
-        const schedBox = document.getElementById("sumCuotasSchedule");
-        if (isCuotas) {
-          planRow.classList.remove("hidden");
-          schedBox.classList.remove("hidden");
-          document.getElementById("sumPlanVal").textContent = `Inicial ${activeInstallmentPlan.inicialPct}% + ${activeInstallmentPlan.cuotas.length} cuota${activeInstallmentPlan.cuotas.length > 1 ? "s" : ""}`;
-          schedBox.innerHTML = `
-            <div style="font-weight:800;color:var(--ink);margin-bottom:6px;">Cronograma de cuotas (Total ${fmtUsd(fullUsd)})</div>
-            ${activeInstallmentPlan.cuotas
-              .map(
-                (c, i) => `
-              <div style="display:flex;justify-content:space-between;padding:3px 0;${i === activeInstallmentPlan.cuotas.length - 1 ? "color:var(--gold-text);font-weight:800;" : "color:var(--muted);"}">
-                <span>${c.label} (${c.fechaTxt})</span>
-                <span class="mono">${fmtUsd(c.usd)}</span>
-              </div>
-            `
-              )
-              .join("")}
-            <div style="margin-top:5px;font-size:10.5px;color:var(--green);font-weight:700;">✓ Última cuota vence 7 días antes del viaje</div>
-          `;
-          document.getElementById("sumTotalLabel").textContent = `Inicial a pagar hoy (${activeInstallmentPlan.inicialPct}%)`;
-        } else {
-          planRow.classList.add("hidden");
-          schedBox.classList.add("hidden");
-          document.getElementById("sumTotalLabel").textContent = "Total a pagar";
-        }
-        document.getElementById("sumTotalUsd").textContent = fmtUsd(dueUsd);
-        document.getElementById("sumTotalBs").textContent = `≈ ${fmtBs(dueUsd)} (BCV)`;
-      }
-      updateBookingTotals();
-    }
-
-    document.getElementById("btnStepNext").addEventListener("click", () => {
-      if (currentStep === 1) {
-        if (!selectedSeats.length) return showToast("Selecciona al menos un asiento.");
-        let firstBadId = null;
-        for (const seat of selectedSeats) {
-          const p = passengersBySeat[seat] || { nombre: "", cedula: "" };
-          if (p.nombre.trim().length < 3) { firstBadId = `pax-name-${seat}`; break; }
-          if (p.cedula.replace(/\D/g, "").length < 6) { firstBadId = `pax-ced-${seat}`; break; }
-        }
-        if (firstBadId) {
-          renderPaxCards(true);
-          document.getElementById(firstBadId)?.focus();
-          showToast("Completa nombre y cédula para continuar.");
-          return;
-        }
-        currentStep = 2;
-        startCountdown();
-        syncBookingStep();
-      } else if (currentStep === 2) {
-        const chk = document.getElementById("chkAcceptTerms");
-        const tBox = document.getElementById("termsAcceptBox");
-        const tErr = document.getElementById("termsErr");
-        if (!chk.checked) {
-          tBox.classList.add("has-error");
-          tErr.classList.remove("hidden");
-          chk.focus();
-          return;
-        }
-        tBox.classList.remove("has-error");
-        tErr.classList.add("hidden");
-
-        if (payMethod === "pagomovil") {
-          const ref = document.getElementById("payRef").value.trim();
-          const err = document.getElementById("payRefErr");
-          if (ref.length < 4) {
-            err.classList.remove("hidden");
-            document.getElementById("payRef").focus();
-            return;
-          }
-          err.classList.add("hidden");
-        }
-        selectedSeats.forEach((seat, idx) => {
-          generatedCodes[seat] = `${bookingMode === "package" ? "EP" : "EB"}-2812-${402 + idx}`;
-        });
-        activeTicketIndex = 0;
-        currentStep = 3;
-        renderConfirmationAndViralTicket();
-        syncBookingStep();
-      }
-    });
-
-    // Contract Modal Helpers
-    function openContractModal() {
-      document.getElementById("contractBackdrop").classList.add("open");
-    }
-    function closeContractModal() {
-      document.getElementById("contractBackdrop").classList.remove("open");
-    }
-    function acceptContractFromModal() {
-      const chk = document.getElementById("chkAcceptTerms");
-      if (chk) chk.checked = true;
-      document.getElementById("termsAcceptBox")?.classList.remove("has-error");
-      document.getElementById("termsErr")?.classList.add("hidden");
-      closeContractModal();
-      showToast("✓ Contrato de Términos y Condiciones aceptado.");
-    }
-    document.getElementById("btnCloseContract").addEventListener("click", closeContractModal);
-
-    document.getElementById("btnStepBack").addEventListener("click", () => {
-      currentStep = 1;
-      syncBookingStep();
-    });
-
-    document.getElementById("btnCloseModal").addEventListener("click", closeBookingModal);
-
-    document.getElementById("btnCopyPM").addEventListener("click", () => {
-      const usd = selectedSeats.length * activeTrip.usd;
-      const txt = `Pago Móvil EnBus | Mercantil (0105) | RIF J-30491822-1 | 0414-7428810 | ${fmtBs(usd)}`;
-      navigator.clipboard?.writeText(txt).catch(() => {});
-      showToast("✓ Datos de Pago Móvil y monto exacto copiados.");
-    });
-
-    document.getElementById("btnCopyZelle").addEventListener("click", () => {
-      navigator.clipboard?.writeText("pagos@transportebarinas.com").catch(() => {});
-      showToast("✓ Correo Zelle copiado.");
-    });
-
-    // ============ RENDER LATEST 9:16 VIRAL BOARDING PASS ============
-    function getCityArt(slug) {
-      const map = {
-        merida: "assets/illustrations/merida.jpg",
-        caracas: "assets/illustrations/caracas.jpg",
-        barquisimeto: "assets/illustrations/barquisimeto.jpg",
-        maracaibo: "assets/illustrations/maracaibo.jpg",
-        tucacas: "assets/illustrations/morrocoy.jpg",
-        coro: "assets/illustrations/coro.jpg",
-        "puerto-ordaz": "assets/illustrations/puerto_ordaz.jpg",
-        choroni: "assets/illustrations/choroni.jpg",
-        valencia: "assets/illustrations/valencia.jpg",
-        acarigua: "assets/illustrations/acarigua.jpg",
-        guanare: "assets/illustrations/guanare.jpg",
-        maracay: "assets/illustrations/maracay.jpg",
-        barinas: "assets/illustrations/guanare.jpg"
-      };
-      return map[slug] || "assets/illustrations/caracas.jpg";
-    }
-
-    function buildSplitIllustration(oSlug, oName, dSlug, dName) {
-      return `
-        <img class="art-split-img art-split-left" src="${getCityArt(oSlug)}" alt="Ilustración ${oName}" />
-        <img class="art-split-img art-split-right" src="${getCityArt(dSlug)}" alt="Ilustración ${dName}" />
-        <div class="art-top-scrim"></div>
-        <svg class="art-overlay-svg" viewBox="0 0 360 192" preserveAspectRatio="none">
-          <line x1="201.6" y1="0" x2="158.4" y2="192" stroke="#ffffff" stroke-width="2.6" opacity="0.95" />
-          <path d="M22,175 Q180,168 338,175" fill="none" stroke="#ffc757" stroke-width="2" stroke-dasharray="5 5" opacity="0.92" />
-          <circle cx="22" cy="175" r="4" fill="#ffc757" />
-          <circle cx="338" cy="175" r="4" fill="#ff7648" />
-          <g transform="translate(138, 144)">
-            <ellipse cx="42" cy="28" rx="38" ry="3.5" fill="#000000" opacity="0.38" />
-            <rect x="0" y="0" width="84" height="27" rx="7" fill="#ffffff" stroke="#0c1730" stroke-width="1.4"/>
-            <path d="M4,5 L58,5 L58,14 L4,14 Z" fill="#18315c"/>
-            <path d="M61,5 L78,5 Q82,5 82,9 L82,14 L61,14 Z" fill="#38bdf8"/>
-            <path d="M62,6 L74,6 L68,13 L62,13 Z" fill="#bae6fd" opacity="0.55"/>
-            <rect x="0" y="16" width="84" height="4.5" fill="#ff8c00"/>
-            <rect x="78" y="21" width="5" height="2.5" rx="1" fill="#fde047"/>
-            <circle cx="18" cy="27" r="4.8" fill="#0c1730" stroke="#ffffff" stroke-width="1.5"/>
-            <circle cx="66" cy="27" r="4.8" fill="#0c1730" stroke="#ffffff" stroke-width="1.5"/>
-          </g>
-        </svg>
-      `;
-    }
-
-    function renderConfirmationAndViralTicket() {
-      const isTaquilla = payMethod === "taquilla";
-      document.getElementById("confirmHeadline").textContent = isTaquilla
-        ? "¡Asiento apartado por 30 min!"
-        : "¡Listo! Tu boleto EnBus está emitido";
-      document.getElementById("confirmSub").textContent = isTaquilla
-        ? `Presenta este código en la taquilla de ${activeTrip.termO} para completar el pago.`
-        : "Pago reportado correctamente. Comparte tu tarjeta de embarque en Instagram Stories o guárdala para abordar.";
-
-      // Timeline from original paso-listo.tsx
-      const steps = isTaquilla
-        ? [
-            { done: true, icon: "✓", text: "Asiento apartado" },
-            { done: false, icon: "2", text: "Paga en taquilla" },
-            { done: false, icon: "3", text: "Boleto activo" },
-          ]
-        : [
-            { done: true, icon: "✓", text: "Pago enviado" },
-            { done: true, icon: "✓", text: "Boleto emitido" },
-            { done: false, icon: "3", text: "Aborda con QR" },
-          ];
-      document.getElementById("confirmTimeline").innerHTML = steps
-        .map((s) => `<div class="tl-item ${s.done ? "tl-done" : "tl-pend"}"><span class="tl-dot">${s.icon}</span><span class="tl-label">${s.text}</span></div>`)
-        .join("");
-
-      // Multi-seat switcher
-      const swWrap = document.getElementById("paxSwitcherWrap");
-      if (selectedSeats.length > 1) {
-        swWrap.classList.remove("hidden");
-        document.getElementById("paxSwitcher").innerHTML = selectedSeats
-          .map((seat, idx) => {
-            const nm = passengersBySeat[seat]?.nombre || "Pasajero";
-            return `<button type="button" class="pax-pill-btn ${idx === activeTicketIndex ? "active" : ""}" onclick="switchTicket(${idx})">Asiento ${seat} · ${nm.split(" ")[0]}</button>`;
-          })
-          .join("");
-      } else {
-        swWrap.classList.add("hidden");
-      }
-
-      const seat = selectedSeats[activeTicketIndex] || selectedSeats[0] || "2A";
-      const pax = passengersBySeat[seat] || { nombre: "Alejandra Mendoza", letra: "V", cedula: "24.123.456" };
-      const code = generatedCodes[seat] || "EB-2812-402";
-
-      // Lookup Venezuela DB
-      const destinos = VZ_DB?.destinos || [];
-      const oObj = destinos.find((d) => d.slug === activeTrip.oSlug) || BARINAS_FALLBACK;
-      const dObj = destinos.find((d) => d.slug === activeTrip.dSlug) || destinos[0] || BARINAS_FALLBACK;
-      const routeKey = `${activeTrip.oSlug}-${activeTrip.dSlug}`;
-      const routeInfo = VZ_DB?.rutas_google_maps?.[routeKey] || { km: 420, mins: 420 };
-      const hrs = Math.floor(routeInfo.mins / 60);
-      const mins = routeInfo.mins % 60;
-      const durText = `${hrs}H ${String(mins).padStart(2, "0")}M`;
-
-      // Populate Boarding Pass Card
-      document.getElementById("lblOriginName").textContent = activeTrip.origen;
-      document.getElementById("lblOriginCode").textContent = `(${activeTrip.oCode})`;
-      document.getElementById("lblDestName").textContent = activeTrip.destino;
-      document.getElementById("lblDestCode").textContent = `(${activeTrip.dCode})`;
-      document.getElementById("splitIllustration").innerHTML = buildSplitIllustration(activeTrip.oSlug, activeTrip.origen, activeTrip.dSlug, activeTrip.destino);
-      document.getElementById("routeStrip").textContent = `${routeInfo.km.toLocaleString("es-VE")} KM · RUTA ${activeTrip.origen.toUpperCase()} (${activeTrip.oCode}) → ${activeTrip.destino.toUpperCase()} (${activeTrip.dCode})`;
-
-      document.getElementById("outPax").textContent = (pax.nombre || "PASAJERO").toUpperCase();
-      document.getElementById("outDate").textContent = fmtShortDate(activeTrip.fecha);
-      document.getElementById("outTime").textContent = activeTrip.hora12;
-      document.getElementById("outSeat").textContent = seat;
-      document.getElementById("outGate").textContent = activeTrip.anden;
-      document.getElementById("outCode").textContent = code;
-
-      document.getElementById("statKm").textContent = `${routeInfo.km.toLocaleString("es-VE")} KM`;
-      document.getElementById("statAlt").textContent = `${(oObj.altitud_m || 1630).toLocaleString("es-VE")}m → ${(dObj.altitud_m || 479).toLocaleString("es-VE")}m`;
-      document.getElementById("statTemp").textContent = `${oObj.temp_promedio_c || 18}°C → ${dObj.temp_promedio_c || 28}°C`;
-      document.getElementById("statClimate").textContent = dObj.clima || "Cálido";
-      document.getElementById("statDur").textContent = durText;
-
-      const tagline = routeInfo.frase || `“${oObj.frases?.como_origen || "Saliendo de " + activeTrip.origen} ${dObj.frases?.como_destino || "rumbo a " + activeTrip.destino}. ¡Feliz viaje!”`;
-      document.getElementById("outTagline").textContent = tagline;
-      document.getElementById("privacyDestText").textContent = `¡Nos vemos en ${activeTrip.destino}! Compra en Bs a tasa BCV`;
-
-      // Real Photographic Collage + Polaroids
-      const oFotos = oObj.fotos_reales_collage || BARINAS_FALLBACK.fotos_reales_collage;
-      const dFotos = dObj.fotos_reales_collage || BARINAS_FALLBACK.fotos_reales_collage;
-      document.getElementById("imgTopBackdrop").src = dFotos.backdrop;
-      document.getElementById("imgRightBackdrop").src = dFotos.rightStrip;
-      document.getElementById("imgPolOrigin").src = oFotos.pol1;
-      document.getElementById("capPolOrigin").textContent = (oObj.captions && oObj.captions[0]) || activeTrip.origen;
-      document.getElementById("imgPolDestMid").src = dFotos.pol2;
-      document.getElementById("capPolDestMid").textContent = (dObj.captions && dObj.captions[1]) || activeTrip.destino;
-      document.getElementById("imgPolDestBot").src = dFotos.pol3;
-      document.getElementById("capPolDestBot").textContent = (dObj.captions && dObj.captions[2]) || `${activeTrip.destino}, llegada`;
-      document.getElementById("journalNote").textContent = dObj.nota_diario || `A ${activeTrip.destino}`;
-
-      // Boarding Notes & WhatsApp Link
-      document.getElementById("boardingNotes").innerHTML = `
-        <strong>Terminal de salida:</strong> ${activeTrip.termO} (Andén ${activeTrip.anden})<br/>
-        <strong>Cooperativa:</strong> ${activeTrip.operador} · Preséntate 30 min antes con tu cédula <strong>${pax.letra}-${pax.cedula}</strong>.
-      `;
-
-      const waMsg = encodeURIComponent(`¡Listo mi viaje con EnBus! 🚌 ${activeTrip.origen} → ${activeTrip.destino} | Asiento ${seat} | Código ${code} | ${activeTrip.fechaTxt} ${activeTrip.hora12}`);
-      document.getElementById("btnShareWa").href = `https://wa.me/?text=${waMsg}`;
-    }
-
-    function switchTicket(idx) {
-      activeTicketIndex = idx;
-      renderConfirmationAndViralTicket();
-    }
-
-    document.getElementById("btnModeStory").addEventListener("click", () => {
-      document.getElementById("btnModeStory").classList.add("active");
-      document.getElementById("btnModeTicket").classList.remove("active");
-      document.getElementById("storyStage").classList.remove("ticket-only");
-      document.getElementById("storyStageOuter").classList.remove("ticket-only-outer");
-    });
-
-    document.getElementById("btnModeTicket").addEventListener("click", () => {
-      document.getElementById("btnModeTicket").classList.add("active");
-      document.getElementById("btnModeStory").classList.remove("active");
-      document.getElementById("storyStage").classList.add("ticket-only");
-      document.getElementById("storyStageOuter").classList.add("ticket-only-outer");
-    });
-
-    document.getElementById("bpPrivacyToggle").addEventListener("change", (e) => {
-      document.getElementById("ticketCard").classList.toggle("privacy-on", e.target.checked);
-    });
-
-    // ============ SECONDARY TABS ============
-    function renderEncomiendas() {
-      const o = document.getElementById("eOrigin").value === "merida" ? "Mérida" : "Barinas";
-      const d = document.getElementById("eDest").value;
-      const sz = document.getElementById("eSize").value;
-      const prices = { sobre: 6, caja_s: 12, caja_m: 22 };
-      const out = document.getElementById("encomiendaOutput");
-      if (d === "valencia") {
-        out.innerHTML = `<div class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;border:1.5px dashed #e0b354;"><div><span class="tag tag-coral">SIN COBERTURA ACTIVA · RECUPERACIÓN 1-CLIC</span><h3 style="margin-top:8px;font-size:18px;font-weight:800;">Aún no hay cooperativa de encomiendas para ${o} → Valencia</h3><p style="font-size:13px;color:var(--muted);margin-top:4px;">Coordina tu envío por WhatsApp o únete a la lista de espera operativa.</p></div><div style="display:flex;gap:8px;"><a class="btn-wa" href="https://wa.me/584121234567?text=Hola%20EnBus%2C%20quiero%20enviar%20encomienda%20${o}%20a%20Valencia" target="_blank">Coordinar por WhatsApp</a><button class="btn-gold" type="button" onclick="showToast('✓ Anotado en lista de espera ${o} → Valencia.')">Avisarme al abrir</button></div></div>`;
-      } else {
-        const usd = prices[sz];
-        out.innerHTML = `<div class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;"><div><span class="tag tag-green">✓ COBERTURA ACTIVA · TRANSPORTE BARINAS C.A.</span><h3 style="margin-top:8px;font-size:19px;font-weight:800;">Encomienda ${o} → ${d === "barquisimeto" ? "Barquisimeto" : "Acarigua"} · USD ${usd},00 (≈ ${fmtBs(usd)})</h3><p style="font-size:13px;color:var(--muted);margin-top:4px;">Retiro seguro con cédula + PIN de 4 dígitos y rastreo en vivo.</p></div><button class="btn-gold" type="button" onclick="showToast('✓ Pre-guía generada: EB-2812-774.')">Generar código en 1 paso →</button></div>`;
-      }
-    }
-    ["eOrigin", "eDest", "eSize"].forEach((id) => document.getElementById(id).addEventListener("change", renderEncomiendas));
-
-    // ============ ELITE PAQUETES TURÍSTICOS ECOSYSTEM (REAL LANDSCAPE COVERS + ORIGIN + INSTALLMENTS) ============
-    function futureIso(daysAhead) {
-      return new Date(Date.now() + daysAhead * 86400000).toISOString().slice(0, 10);
-    }
-
-    function fmtDayMonthEs(iso) {
-      const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-      const p = iso.split("-");
-      return `${Number(p[2])} ${meses[Number(p[1]) - 1] || "Ene"}`;
-    }
-
-    // Automatic Installment Calculator:
-    // - Custom USD initial (min 30% of total, max total - 1)
-    // - Frequency: "semanal" (every 7 days) or "quincenal" (every 15 days)
-    // - Last installment ALWAYS >= 7 days before departure
-    function calcularPlanCuotas(totalUsd, departureIso, customInicialUsd = null, freq = "quincenal") {
-      const todayMs = new Date(TODAY + "T12:00:00").getTime();
-      const depMs = new Date(departureIso + "T12:00:00").getTime();
-      const limitMs = depMs - 7 * 86400000; // Strictly >= 1 week before departure
-      const availDays = Math.floor((limitMs - todayMs) / 86400000);
-
-      if (availDays < 7) {
-        return { eligible: false, availDays, reason: "Para pagar en cuotas elige una salida con al menos 14 días de anticipación (la última cuota vence 7 días antes del viaje)." };
-      }
-
-      const stepDays = freq === "semanal" ? 7 : 15;
-      const numCuotas = Math.max(1, Math.floor(availDays / stepDays));
-
-      const minInicialUsd = Math.round(totalUsd * 0.30 * 100) / 100;
-      const maxInicialUsd = Math.max(minInicialUsd, Math.round((totalUsd - 1) * 100) / 100);
-      let inicialUsd = customInicialUsd === null || isNaN(Number(customInicialUsd))
-        ? minInicialUsd
-        : Math.round(Number(customInicialUsd) * 100) / 100;
-
-      const belowMin = inicialUsd < minInicialUsd;
-      const aboveMax = inicialUsd > maxInicialUsd;
-      if (belowMin) inicialUsd = minInicialUsd;
-      if (aboveMax) inicialUsd = maxInicialUsd;
-
-      const inicialPct = Math.round((inicialUsd / totalUsd) * 100);
-      const saldoUsd = Math.round((totalUsd - inicialUsd) * 100) / 100;
-      const baseCuota = Math.floor((saldoUsd / numCuotas) * 100) / 100;
-
-      const cuotas = [];
-      let acumulado = 0;
-      const freqLabel = freq === "semanal" ? "Semanal" : "Quincenal";
-      for (let i = 1; i <= numCuotas; i++) {
-        const isLast = i === numCuotas;
-        const monto = isLast ? Math.round((saldoUsd - acumulado) * 100) / 100 : baseCuota;
-        acumulado = Math.round((acumulado + monto) * 100) / 100;
-        const dueMs = isLast ? limitMs : todayMs + stepDays * i * 86400000;
-        const safeDueMs = Math.min(dueMs, limitMs);
-        const dueIso = new Date(safeDueMs).toISOString().slice(0, 10);
-        cuotas.push({
-          num: i,
-          label: isLast ? `Cuota ${i} (Última · 7 días antes)` : `Cuota ${i} (${freqLabel})`,
-          iso: dueIso,
-          fechaTxt: fmtDayMonthEs(dueIso),
-          usd: monto
-        });
-      }
-
-      return {
-        eligible: true,
-        freq,
-        freqLabel,
-        minInicialUsd,
-        maxInicialUsd,
-        inicialPct,
-        inicialUsd,
-        belowMin,
-        aboveMax,
-        saldoUsd,
-        numCuotas,
-        cuotas,
-        limitFechaTxt: fmtDayMonthEs(new Date(limitMs).toISOString().slice(0, 10))
-      };
-    }
-
-    const PKGS = [
-      {
-        id: "pkg-morrocoy",
-        destino: "tucacas",
-        oSlug: "valencia",
-        dSlug: "tucacas",
-        oName: "Valencia",
-        oCode: "VLN",
-        dName: "Morrocoy",
-        dCode: "MRC",
-        label: "Tucacas (Morrocoy), Falcón",
-        categoria: "playa",
-        tipo: "FULL_DAY",
-        tipoTxt: "Full Day · 14h",
-        badge: "⭐ Top ventas",
-        badgeClass: "pkg-badge-gold",
-        rating: 4.9,
-        reviews: 218,
-        operador: "EnBus Experiencias · Guía certificado",
-        titulo: "Full Day Cayo Sombrero — P.N. Morrocoy",
-        usd: 45,
-        imgMain: "https://commons.wikimedia.org/wiki/Special:FilePath/CAYO_MUERTO_-_PARQUE_NACIONAL_MORROCOY.jpg?width=900",
-        gallery: [
-          "https://commons.wikimedia.org/wiki/Special:FilePath/CAYO_MUERTO_-_PARQUE_NACIONAL_MORROCOY.jpg?width=900",
-          "https://commons.wikimedia.org/wiki/Special:FilePath/Cayo_Sombrero,_Morrocoy_Edo_Falcon.jpg?width=600",
-          "https://commons.wikimedia.org/wiki/Special:FilePath/Cayo_Sombrero,_Parque_Nacional_Morrocoy,_Estado_Falcon,_Venezuela..jpg?width=600"
-        ],
-        inclusionsShort: ["🚌 Bus A/C ida y vuelta", "🚤 Lancha a Cayo Sombrero", "🍽️ Almuerzo playero", "⛱️ Toldo y sillas"],
-        meetingPoint: "Terminal Big Low Center · Puerta Norte (Valencia)",
-        meetingNote: "Encuentro 05:40 AM · Salida puntual 06:00 AM. Retorno 08:00 PM.",
-        dates: [
-          { iso: futureIso(28), label: `Sáb ${fmtDayMonthEs(futureIso(28))}`, short: fmtDayMonthEs(futureIso(28)).toUpperCase(), hora12: "06:00 AM", cupos: 6 },
-          { iso: futureIso(35), label: `Sáb ${fmtDayMonthEs(futureIso(35))}`, short: fmtDayMonthEs(futureIso(35)).toUpperCase(), hora12: "06:00 AM", cupos: 11 },
-          { iso: futureIso(42), label: `Sáb ${fmtDayMonthEs(futureIso(42))}`, short: fmtDayMonthEs(futureIso(42)).toUpperCase(), hora12: "06:00 AM", cupos: 14 }
-        ],
-        itinerary: [
-          { time: "06:00 AM", title: "Abordaje en unidad ejecutiva EnBus (Valencia)", desc: "Salida puntual desde Big Low Center con aire acondicionado, hidratación ligera y coordinador a bordo." },
-          { time: "08:15 AM", title: "Embarque en lancha deportiva (Tucacas)", desc: "Traslado panorámico por los manglares del Parque Nacional Morrocoy directo a Cayo Sombrero." },
-          { time: "09:00 AM – 04:00 PM", title: "Día libre en Cayo Sombrero + Almuerzo", desc: "Toldo reservado, sillas, tiempo libre en las dos playas del cayo y almuerzo tradicional incluido." },
-          { time: "04:30 PM – 08:00 PM", title: "Retorno en lancha y bus directo a Valencia", desc: "Llegada al mismo punto de salida con seguimiento en vivo por WhatsApp." }
-        ],
-        includes: ["Transporte terrestre ejecutivo ida y vuelta desde Valencia", "Traslado marítimo en lancha certificada", "Almuerzo tradicional (pescado o pollo) + bebida", "Toldo compartido y 2 sillas por pareja", "Guía EnBus y seguro de viaje"],
-        excludes: ["Desayuno en ruta", "Bebidas alcohólicas o snacks extra", "Equipo de snorkel (alquiler opcional USD 5)"]
-      },
-      {
-        id: "pkg-choroni",
-        destino: "choroni",
-        oSlug: "maracay",
-        dSlug: "choroni",
-        oName: "Maracay",
-        oCode: "MAR",
-        dName: "Choroní",
-        dCode: "CHR",
-        label: "Choroní, Aragua",
-        categoria: "playa",
-        tipo: "VARIOS_DIAS",
-        tipoTxt: "2D / 1N",
-        badge: "Últimos 4 cupos",
-        badgeClass: "pkg-badge-coral",
-        rating: 4.8,
-        reviews: 164,
-        operador: "Costa & Cacao Aliado EnBus",
-        titulo: "Escapada a Playa Grande, Malecón y Choroní",
-        usd: 85,
-        imgMain: "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande-Choroni.jpg?width=900",
-        gallery: [
-          "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande-Choroni.jpg?width=900",
-          "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande_in_Choroni.jpg?width=600",
-          "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande_-_Choroni.JPG?width=600"
-        ],
-        inclusionsShort: ["🚌 Traslado Henri Pittier", "🏨 Posada colonial 1N", "🍳 Desayuno criollo", "🥁 Tarde de Malecón"],
-        meetingPoint: "Terminal Central de Maracay · Andén Costa",
-        meetingNote: "Encuentro 07:00 AM · Unidades autorizadas para montaña Henri Pittier.",
-        dates: [
-          { iso: futureIso(24), label: `Sáb ${fmtDayMonthEs(futureIso(24))} (2D/1N)`, short: fmtDayMonthEs(futureIso(24)).toUpperCase(), hora12: "07:30 AM", cupos: 4 },
-          { iso: futureIso(38), label: `Sáb ${fmtDayMonthEs(futureIso(38))} (2D/1N)`, short: fmtDayMonthEs(futureIso(38)).toUpperCase(), hora12: "07:30 AM", cupos: 9 }
-        ],
-        itinerary: [
-          { time: "Día 1 · 07:30 AM", title: "Salida desde Maracay por el P.N. Henri Pittier", desc: "Parada fotográfica en el mirador de la selva nublada y llegada a Puerto Colombia." },
-          { time: "Día 1 · 11:00 AM", title: "Check-in en posada + Playa Grande", desc: "Tarde completa entre cocoteros, olas turquesa y atardecer con tambores en el Malecón." },
-          { time: "Día 2 · 08:30 AM", title: "Desayuno criollo y ruta del cacao", desc: "Degustación artesanal de chocolate de Chuao/Choroní y paseo por casas coloniales." },
-          { time: "Día 2 · 03:00 PM", title: "Retorno garantizado a Maracay", desc: "Llegada estimada a las 05:30 PM al terminal." }
-        ],
-        includes: ["Traslado ida y vuelta desde Maracay", "1 noche en posada colonial con A/C y piscina", "Desayuno criollo del domingo", "Recorrido guiado por Puerto Colombia y cacao", "Asistencia 24/7 por WhatsApp"],
-        excludes: ["Almuerzos y cenas", "Lancha opcional a Chuao (USD 15 ida y vuelta)", "Gastos personales"]
-      },
-      {
-        id: "pkg-merida",
-        destino: "merida",
-        oSlug: "valencia",
-        dSlug: "merida",
-        oName: "Valencia",
-        oCode: "VLN",
-        dName: "Mérida",
-        dCode: "MRD",
-        label: "Mérida, Mérida",
-        categoria: "montana",
-        tipo: "VARIOS_DIAS",
-        tipoTxt: "3D / 2N",
-        badge: "⭐ Favorito Andes",
-        badgeClass: "pkg-badge-gold",
-        rating: 4.9,
-        reviews: 193,
-        operador: "Andes Express · Aliado EnBus",
-        titulo: "Fin de Semana Andino: Mukumbarí y Mucubají",
-        usd: 145,
-        imgMain: "https://commons.wikimedia.org/wiki/Special:FilePath/Sierra_Nevada_de_M%C3%A9rida_(Venezuela).jpg?width=900",
-        gallery: [
-          "https://commons.wikimedia.org/wiki/Special:FilePath/Sierra_Nevada_de_M%C3%A9rida_(Venezuela).jpg?width=900",
-          "https://commons.wikimedia.org/wiki/Special:FilePath/Teleferico_de_Merida.jpg?width=600",
-          "https://commons.wikimedia.org/wiki/Special:FilePath/PicoBolivar.jpg?width=600"
-        ],
-        inclusionsShort: ["🚌 Bus semi-cama ida/vuelta", "🏨 Hotel céntrico 2N", "🏔️ Tour Páramo Mucubají", "🍽️ 2 desayunos andinos"],
-        meetingPoint: "Terminal Big Low Center (Valencia) · Salida nocturna",
-        meetingNote: "Salida viernes 07:00 PM en bus semi-cama para amanecer en los Andes.",
-        dates: [
-          { iso: futureIso(36), label: `Vie ${fmtDayMonthEs(futureIso(36))} (3D/2N)`, short: fmtDayMonthEs(futureIso(36)).toUpperCase(), hora12: "07:00 PM", cupos: 8 },
-          { iso: futureIso(45), label: `Vie ${fmtDayMonthEs(futureIso(45))} (3D/2N)`, short: fmtDayMonthEs(futureIso(45)).toUpperCase(), hora12: "07:00 PM", cupos: 12 }
-        ],
-        itinerary: [
-          { time: "Día 1 · Mañana", title: "Llegada a Mérida y desayuno con pizca andina", desc: "Recepción en el terminal, check-in y caminata guiada por el casco histórico y Heladería Coromoto." },
-          { time: "Día 2 · 08:00 AM", title: "Expedición Páramo de Mucubají y Collado del Cóndor", desc: "Visita a la laguna glaciar a 3.540 msnm, capilla de piedra de San Rafael y chocolate caliente." },
-          { time: "Día 3 · 08:30 AM", title: "Mañana en Teleférico Mukumbarí y Mercado Principal", desc: "Tiempo libre para subir al sistema teleférico más alto del mundo y comprar artesanías." },
-          { time: "Día 3 · 06:00 PM", title: "Retorno en bus semi-cama a Valencia", desc: "Viaje nocturno cómodo con 2 maletas incluidas." }
-        ],
-        includes: ["Pasajes ida y vuelta en bus semi-cama desde Valencia", "2 noches de hospedaje verificado en Mérida", "2 desayunos típicos andinos", "Excursión guiada al Páramo de Mucubají", "Seguro de pasajero y soporte EnBus"],
-        excludes: ["Entrada al Teleférico Mukumbarí (se gestiona sin cola)", "Almuerzos y cenas", "Ropa térmica"]
-      },
-      {
-        id: "pkg-coro",
-        destino: "coro",
-        oSlug: "barquisimeto",
-        dSlug: "coro",
-        oName: "Barquisimeto",
-        oCode: "BRM",
-        dName: "Coro",
-        dCode: "CZE",
-        label: "Coro, Falcón",
-        categoria: "cultura",
-        tipo: "VARIOS_DIAS",
-        tipoTxt: "2D / 1N",
-        badge: "Patrimonio UNESCO",
-        badgeClass: "pkg-badge-dark",
-        rating: 4.7,
-        reviews: 88,
-        operador: "Falcón Ruta Cultural",
-        titulo: "Expedición Médanos de Coro y Casco Histórico",
-        usd: 92,
-        imgMain: "https://commons.wikimedia.org/wiki/Special:FilePath/MedanosdeCoro.jpg?width=900",
-        gallery: [
-          "https://commons.wikimedia.org/wiki/Special:FilePath/MedanosdeCoro.jpg?width=900",
-          "https://commons.wikimedia.org/wiki/Special:FilePath/Calle_en_Coro_2.JPG?width=600",
-          "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=600&q=80"
-        ],
-        inclusionsShort: ["🚌 Bus ejecutivo ida/vuelta", "🏜️ Atardecer en Médanos", "🏨 Posada colonial 1N", "🏛️ Tour UNESCO"],
-        meetingPoint: "Terminal de Pasajeros de Barquisimeto · Andén Falcón",
-        meetingNote: "Salida sábado 06:30 AM · Retorno domingo 04:00 PM.",
-        dates: [
-          { iso: futureIso(30), label: `Sáb ${fmtDayMonthEs(futureIso(30))} (2D/1N)`, short: fmtDayMonthEs(futureIso(30)).toUpperCase(), hora12: "06:30 AM", cupos: 10 },
-          { iso: futureIso(44), label: `Sáb ${fmtDayMonthEs(futureIso(44))} (2D/1N)`, short: fmtDayMonthEs(futureIso(44)).toUpperCase(), hora12: "06:30 AM", cupos: 14 }
-        ],
-        itinerary: [
-          { time: "Día 1 · 11:00 AM", title: "Llegada a Coro y paseo colonial UNESCO", desc: "Recorrido guiado por las casas de bahareque, Balcón de los Arcaya y Catedral." },
-          { time: "Día 1 · 04:30 PM", title: "Atardecer dorado en el P.N. Médanos de Coro", desc: "Sesión fotográfica en las dunas más icónicas de Venezuela con guía local." },
-          { time: "Día 2 · 09:00 AM", title: "Visita a La Vela de Coro y retorno a Barquisimeto", desc: "Desayuno incluido, paseo costero en La Vela y regreso directo." }
-        ],
-        includes: ["Bus ejecutivo ida y vuelta desde Barquisimeto", "1 noche en posada colonial", "Desayuno del domingo", "Tour guiado casco histórico + Médanos"],
-        excludes: ["Almuerzos y cenas", "Tablas de sandboard (opcional)"]
-      },
-      {
-        id: "pkg-guayana",
-        destino: "puerto-ordaz",
-        oSlug: "caracas",
-        dSlug: "puerto-ordaz",
-        oName: "Caracas",
-        oCode: "CCS",
-        dName: "Puerto Ordaz",
-        dCode: "PZO",
-        label: "Puerto Ordaz, Bolívar",
-        categoria: "aventura",
-        tipo: "VARIOS_DIAS",
-        tipoTxt: "2D / 1N",
-        badge: "🌿 Naturaleza épica",
-        badgeClass: "pkg-badge-dark",
-        rating: 4.8,
-        reviews: 74,
-        operador: "Guayana Aventura · Aliado EnBus",
-        titulo: "Aventura Guayana: Salto La Llovizna y Cachamay",
-        usd: 115,
-        imgMain: "https://commons.wikimedia.org/wiki/Special:FilePath/Parque_La_Llovizna.jpg?width=900",
-        gallery: [
-          "https://commons.wikimedia.org/wiki/Special:FilePath/Parque_La_Llovizna.jpg?width=900",
-          "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=600&q=80",
-          "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=600&q=80"
-        ],
-        inclusionsShort: ["🚌 Bus cama ida/vuelta", "🌊 Parque La Llovizna", "🚤 Paseo Orinoco-Caroní", "🏨 Hotel 1N"],
-        meetingPoint: "Terminal de Oriente (Caracas) · Salida nocturna",
-        meetingNote: "Encuentro 07:30 PM · Bus gran turismo con Wi-Fi y mantas.",
-        dates: [
-          { iso: futureIso(32), label: `Vie ${fmtDayMonthEs(futureIso(32))} (2D/1N)`, short: fmtDayMonthEs(futureIso(32)).toUpperCase(), hora12: "08:00 PM", cupos: 7 },
-          { iso: futureIso(46), label: `Vie ${fmtDayMonthEs(futureIso(46))} (2D/1N)`, short: fmtDayMonthEs(futureIso(46)).toUpperCase(), hora12: "08:00 PM", cupos: 13 }
-        ],
-        itinerary: [
-          { time: "Día 1 · 08:30 AM", title: "Parque La Llovizna y sus cascadas", desc: "Senderismo ligero por puentes colgantes, miradores y selva de galería." },
-          { time: "Día 1 · 02:30 PM", title: "Encuentro del Orinoco y el Caroní", desc: "Navegación guiada por la confluencia de los dos ríos más grandes del país." },
-          { time: "Día 2 · 09:00 AM", title: "Parque Cachamay y retorno a Caracas", desc: "Desayuno incluido, visita a los saltos de Cachamay y regreso." }
-        ],
-        includes: ["Bus Gran Turismo ida y vuelta desde Caracas", "1 noche de hotel 3★ en Puerto Ordaz", "Desayuno incluido", "Paseo fluvial Orinoco–Caroní", "Entradas y guía certificado"],
-        excludes: ["Almuerzos y cenas", "Propinas opcionales"]
-      },
-      {
-        id: "pkg-pittier",
-        destino: "maracay",
-        oSlug: "valencia",
-        dSlug: "maracay",
-        oName: "Valencia",
-        oCode: "VLN",
-        dName: "Henri Pittier",
-        dCode: "MAR",
-        label: "Maracay / Henri Pittier, Aragua",
-        categoria: "aventura",
-        tipo: "FULL_DAY",
-        tipoTxt: "Full Day · 12h",
-        badge: "⚡ Nuevo Full Day",
-        badgeClass: "pkg-badge-gold",
-        rating: 4.8,
-        reviews: 112,
-        operador: "EcoAndar Venezuela",
-        titulo: "Ruta del Cacao, Selva Nublada y Costa",
-        usd: 52,
-        imgMain: "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=900&q=80",
-        gallery: [
-          "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=900&q=80",
-          "https://commons.wikimedia.org/wiki/Special:FilePath/Playa_Grande-Choroni.jpg?width=600",
-          "https://commons.wikimedia.org/wiki/Special:FilePath/Teatro_de_la_%C3%93pera_de_Maracay.jpg?width=600"
-        ],
-        inclusionsShort: ["🚌 Traslado A/C", "🍫 Cata de cacao", "🌿 Senderismo guiado", "🍽️ Almuerzo incluido"],
-        meetingPoint: "Redoma de Guaparo / Big Low Center (Valencia)",
-        meetingNote: "Salida 06:30 AM · Regreso 06:30 PM el mismo día.",
-        dates: [
-          { iso: futureIso(22), label: `Dom ${fmtDayMonthEs(futureIso(22))}`, short: fmtDayMonthEs(futureIso(22)).toUpperCase(), hora12: "06:30 AM", cupos: 9 },
-          { iso: futureIso(36), label: `Sáb ${fmtDayMonthEs(futureIso(36))}`, short: fmtDayMonthEs(futureIso(36)).toUpperCase(), hora12: "06:30 AM", cupos: 15 }
-        ],
-        itinerary: [
-          { time: "06:30 AM", title: "Salida desde Valencia hacia Maracay", desc: "Ascenso panorámico al Parque Nacional Henri Pittier." },
-          { time: "09:00 AM", title: "Senderismo interpretativo en selva nublada", desc: "Avistamiento de aves y parada en Estación Biológica Rancho Grande." },
-          { time: "12:30 PM", title: "Hacienda cacaotera + almuerzo tradicional", desc: "Cata de chocolate artesanal venezolano y tarde libre junto al río." },
-          { time: "04:30 PM", title: "Retorno directo a Valencia", desc: "Llegada estimada 06:30 PM." }
-        ],
-        includes: ["Traslado ida y vuelta desde Valencia en unidad con A/C", "Guía naturalista certificado", "Cata de cacao y chocolate artesanal", "Almuerzo tradicional + hidratación"],
-        excludes: ["Desayuno", "Compras de artesanía"]
-      }
-    ];
-
-    let activePkgCat = "all";
-    let selectedPkg = null;
-    let selectedPkgDateIdx = 0;
-    let selectedPkgQty = 2;
-    let selectedPkgPlan = "full"; // "full" | "cuotas"
-    let selectedPkgFreq = "quincenal"; // "semanal" | "quincenal"
-    let selectedPkgInicialUsd = null; // custom USD amount chosen by user
-    let userOriginCity = ""; // user's typed city or municipality
-    let bookingMode = "bus"; // "bus" | "package"
-
-    function clearPkgOrigin() {
-      document.getElementById("pOriginInput").value = "";
-      userOriginCity = "";
-      renderPackages();
-    }
-
-    function clearPkgSearch() {
-      document.getElementById("pSearch").value = "";
-      renderPackages();
-    }
-
-    function resetPkgFilters() {
-      document.getElementById("pOriginInput").value = "";
-      userOriginCity = "";
-      document.getElementById("pSearch").value = "";
-      document.getElementById("pDur").value = "";
-      document.getElementById("pSort").value = "popular";
-      activePkgCat = "all";
-      document.querySelectorAll(".pkg-cat-chip").forEach((c) => c.classList.toggle("active", c.dataset.cat === "all"));
-      renderPackages();
-    }
-
-    function renderPackages() {
-      const originRaw = document.getElementById("pOriginInput").value.trim();
-      userOriginCity = originRaw;
-      const qRaw = document.getElementById("pSearch").value.trim();
-      const q = norm(qRaw);
-      const dur = document.getElementById("pDur").value;
-      const sort = document.getElementById("pSort").value;
-      document.getElementById("clrPOrigin").classList.toggle("visible", Boolean(originRaw));
-      document.getElementById("clrPSearch").classList.toggle("visible", Boolean(qRaw));
-
-      let list = PKGS.filter((p) => {
-        if (q && !norm(p.titulo + " " + p.label + " " + p.oName + " " + p.categoria).includes(q)) return false;
-        if (dur && p.tipo !== dur) return false;
-        if (activePkgCat === "fullday" && p.tipo !== "FULL_DAY") return false;
-        if (activePkgCat !== "all" && activePkgCat !== "fullday" && p.categoria !== activePkgCat) return false;
-        return true;
-      });
-
-      if (sort === "price_asc") list.sort((a, b) => a.usd - b.usd);
-      else if (sort === "rating_desc") list.sort((a, b) => b.rating - a.rating || b.reviews - a.reviews);
-      else list.sort((a, b) => b.reviews - a.reviews);
-
-      // If user typed a city/municipality of origin, prioritize packages departing directly from it
-      if (originRaw) {
-        const oq = norm(originRaw);
-        list.sort((a, b) => {
-          const aMatch = oq.includes(norm(a.oName)) || norm(a.oName).includes(oq) ? 1 : 0;
-          const bMatch = oq.includes(norm(b.oName)) || norm(b.oName).includes(oq) ? 1 : 0;
-          return bMatch - aMatch;
-        });
-      }
-
-      document.getElementById("pkgCountLabel").textContent = originRaw
-        ? `Mostrando ${list.length} experiencia${list.length === 1 ? "" : "s"} · Tu origen: ${originRaw}`
-        : `Mostrando ${list.length} experiencia${list.length === 1 ? "" : "s"} verificada${list.length === 1 ? "" : "s"}`;
-
-      const grid = document.getElementById("pkgGrid");
-      if (list.length === 0) {
-        grid.innerHTML = `
-          <div class="card" style="grid-column:1 / -1;text-align:center;padding:34px 20px;">
-            <div style="font-size:30px;margin-bottom:8px;">🗺️</div>
-            <h3 style="font-size:18px;font-weight:800;">No encontramos paquetes con ese filtro</h3>
-            <p style="font-size:13px;color:var(--muted);margin-top:4px;">Prueba limpiando los filtros o explora todas nuestras experiencias activas.</p>
-            <button class="btn-gold" type="button" style="margin-top:14px;" onclick="resetPkgFilters()">Mostrar los 6 paquetes activos</button>
-          </div>
-        `;
-        return;
-      }
-
-      grid.innerHTML = list
-        .map((p) => {
-          const minIni = Math.round(p.usd * 0.3 * 100) / 100;
-          const originBadge = originRaw
-            ? (norm(originRaw).includes(norm(p.oName)) ? `🚌 Salida directa · ${originRaw}` : `🚌 Salida ${p.oName} (conexión ${originRaw})`)
-            : `🚌 Salida desde ${p.oName}`;
-          return `
-          <article class="pkg-card-elite" onclick="openPkgDetail('${p.id}')">
-            <div class="pkg-media">
-              <img src="${p.imgMain}" alt="${p.titulo}" loading="lazy" />
-              <div class="pkg-media-scrim"></div>
-              <div class="pkg-media-top">
-                <span class="pkg-badge-pill ${p.badgeClass}">${p.badge}</span>
-                <span class="pkg-badge-pill pkg-badge-dark">${p.tipoTxt}</span>
-              </div>
-              <div class="pkg-media-bot">
-                <span>📍 ${p.label}</span>
-                <span>Cuotas semanales / quinc.</span>
-              </div>
-            </div>
-            <div class="pkg-body-elite">
-              <div class="pkg-rating-row">
-                <span class="pkg-origin-strip">${originBadge}</span>
-                <span class="pkg-stars">★ ${p.rating.toFixed(1)} <span>(${p.reviews})</span></span>
-              </div>
-              <h3 class="pkg-title-elite">${p.titulo}</h3>
-              <div class="pkg-inclusions">
-                ${p.inclusionsShort.map((inc) => `<span class="pkg-inc-chip">${inc}</span>`).join("")}
-              </div>
-              <div class="pkg-card-foot">
-                <div>
-                  <div class="pkg-price-label">Desde</div>
-                  <div class="pkg-price-usd mono">USD ${p.usd}</div>
-                  <div class="pkg-price-bs mono">≈ ${fmtBs(p.usd)} BCV</div>
-                  <div class="pkg-cuota-hint">o inicial desde ${fmtUsd(minIni)} en cuotas</div>
-                </div>
-                <button class="btn-gold" type="button" style="padding:10px 14px;font-size:12.5px;" onclick="event.stopPropagation(); openPkgDetail('${p.id}')">
-                  Ver itinerario →
-                </button>
-              </div>
-            </div>
-          </article>
-        `;
-        })
-        .join("");
-    }
-
-    document.querySelectorAll(".pkg-cat-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        activePkgCat = chip.dataset.cat;
-        document.querySelectorAll(".pkg-cat-chip").forEach((c) => c.classList.toggle("active", c === chip));
-        renderPackages();
-      });
-    });
-
-    ["pOriginInput", "pSearch", "pDur", "pSort"].forEach((id) => {
-      const el = document.getElementById(id);
-      el.addEventListener("input", renderPackages);
-      el.addEventListener("change", renderPackages);
-    });
-
-    function openPkgDetail(pkgId) {
-      selectedPkg = PKGS.find((p) => p.id === pkgId);
-      if (!selectedPkg) return;
-      selectedPkgDateIdx = 0;
-      selectedPkgQty = 2;
-      selectedPkgPlan = "full";
-      selectedPkgFreq = "quincenal";
-      selectedPkgInicialUsd = Math.round(selectedPkg.usd * selectedPkgQty * 0.30 * 100) / 100;
-
-      const origInput = document.getElementById("pdOriginInput");
-      origInput.value = userOriginCity || selectedPkg.oName;
-
-      document.getElementById("pdCategoryTag").textContent = `SALIDA DESDE ${selectedPkg.oName.toUpperCase()} · ${selectedPkg.tipoTxt.toUpperCase()}`;
-      document.getElementById("pdRatingTag").textContent = `★ ${selectedPkg.rating.toFixed(1)} (${selectedPkg.reviews} opiniones)`;
-      document.getElementById("pdTitle").textContent = selectedPkg.titulo;
-      document.getElementById("pdSub").textContent = `Origen: ${origInput.value} → Destino: ${selectedPkg.label} · ${selectedPkg.operador}`;
-
-      document.getElementById("pdImgMain").src = selectedPkg.gallery[0];
-      document.getElementById("pdImgSub1").src = selectedPkg.gallery[1] || selectedPkg.gallery[0];
-      document.getElementById("pdImgSub2").src = selectedPkg.gallery[2] || selectedPkg.gallery[0];
-
-      document.getElementById("pdQuickFacts").innerHTML = `
-        <div class="pkg-fact-box"><span>Origen</span><strong id="pdFactOrigin">${origInput.value}</strong></div>
-        <div class="pkg-fact-box"><span>Duración</span><strong>${selectedPkg.tipoTxt}</strong></div>
-        <div class="pkg-fact-box"><span>Cancelación</span><strong style="color:var(--green);">Gratis 24h</strong></div>
-        <div class="pkg-fact-box"><span>Cuotas</span><strong>Sem. / Quinc.</strong></div>
-      `;
-
-      document.getElementById("pdItinerary").innerHTML = selectedPkg.itinerary
-        .map((it) => `<div class="itin-item"><span class="itin-dot"></span><div class="itin-time mono">${it.time}</div><div class="itin-title">${it.title}</div><div class="itin-desc">${it.desc}</div></div>`)
-        .join("");
-
-      document.getElementById("pdIncludes").innerHTML = selectedPkg.includes.map((i) => `<li>✓ ${i}</li>`).join("");
-      document.getElementById("pdExcludes").innerHTML = selectedPkg.excludes.map((e) => `<li>✕ ${e}</li>`).join("");
-
-      document.getElementById("pdMeetingPoint").textContent = `${selectedPkg.oName} · ${selectedPkg.meetingPoint}`;
-      document.getElementById("pdMeetingNote").textContent = selectedPkg.meetingNote;
-      document.getElementById("pdPriceUsd").textContent = fmtUsd(selectedPkg.usd);
-      document.getElementById("pdPriceBs").textContent = `≈ ${fmtBs(selectedPkg.usd)} (tasa BCV)`;
-
-      document.getElementById("btnPkgToFids").onclick = () => {
-        document.getElementById("pkgDetailBackdrop").classList.remove("open");
-        switchMainTab("pasajes");
-        quickSet("", selectedPkg.dName === "Morrocoy" ? "Valencia" : selectedPkg.dName);
-      };
-
-      updatePdOriginHint();
-      renderPkgBookingControls();
-      document.getElementById("pkgDetailBackdrop").classList.add("open");
-    }
-
-    function updatePdOriginHint() {
-      if (!selectedPkg) return;
-      const val = document.getElementById("pdOriginInput").value.trim();
-      const hint = document.getElementById("pdOriginHint");
-      const fact = document.getElementById("pdFactOrigin");
-      if (fact) fact.textContent = val || selectedPkg.oName;
-      document.getElementById("pdSub").textContent = `Origen: ${val || selectedPkg.oName} → Destino: ${selectedPkg.label} · ${selectedPkg.operador}`;
-      if (!val || norm(val).includes(norm(selectedPkg.oName))) {
-        hint.textContent = `✓ Abordaje directo en ${selectedPkg.meetingPoint}`;
-      } else {
-        hint.textContent = `✓ Origen registrado: ${val} (coordinamos conexión al punto de salida en ${selectedPkg.oName})`;
-      }
-    }
-
-    document.getElementById("pdOriginInput").addEventListener("input", updatePdOriginHint);
-    document.getElementById("pdOriginInput").addEventListener("change", updatePdOriginHint);
-
-    function setPkgPayPlan(plan) {
-      selectedPkgPlan = plan;
-      renderPkgBookingControls();
-    }
-
-    function setPkgFreq(freq) {
-      selectedPkgFreq = freq;
-      renderPkgBookingControls();
-    }
-
-    function setPkgInicialUsdQuick(usd) {
-      selectedPkgInicialUsd = Math.round(usd * 100) / 100;
-      renderPkgBookingControls();
-    }
-
-    function onCustomInicialInput(val) {
-      const num = parseFloat(val);
-      if (!isNaN(num)) {
-        selectedPkgInicialUsd = num;
-        renderPkgBookingControls(true);
-      }
-    }
-
-    function renderPkgBookingControls(keepFocus = false) {
-      if (!selectedPkg) return;
-      const activeElId = document.activeElement?.id;
-
-      document.getElementById("pdDateList").innerHTML = selectedPkg.dates
-        .map(
-          (d, idx) => `
-          <button type="button" class="date-chip-btn ${idx === selectedPkgDateIdx ? "active" : ""}" onclick="selectPkgDate(${idx})">
-            <div style="text-align:left;">
-              <strong style="font-size:13px;color:var(--ink);">${d.label}</strong>
-              <div style="font-size:11px;color:var(--muted);">Salida ${d.hora12}</div>
-            </div>
-            <span class="tag ${d.cupos <= 6 ? "tag-coral" : "tag-green"}">${d.cupos} cupos</span>
-          </button>
-        `
-        )
-        .join("");
-
-      const dt = selectedPkg.dates[selectedPkgDateIdx];
-      const totalUsd = selectedPkg.usd * selectedPkgQty;
-      const minIni = Math.round(totalUsd * 0.30 * 100) / 100;
-      if (selectedPkgInicialUsd === null || selectedPkgInicialUsd < minIni) {
-        if (!keepFocus) selectedPkgInicialUsd = minIni;
-      }
-
-      document.getElementById("pdQtyNum").textContent = selectedPkgQty;
-      document.getElementById("pdQtySub").textContent = selectedPkgQty === 1 ? "viajero" : "viajeros";
-
-      document.getElementById("btnPlanFull").classList.toggle("active", selectedPkgPlan === "full");
-      document.getElementById("btnPlanCuotas").classList.toggle("active", selectedPkgPlan === "cuotas");
-
-      const cuotasBox = document.getElementById("pdCuotasBox");
-      if (selectedPkgPlan === "cuotas") {
-        cuotasBox.classList.remove("hidden");
-        const plan = calcularPlanCuotas(totalUsd, dt.iso, selectedPkgInicialUsd, selectedPkgFreq);
-        if (!plan.eligible) {
-          cuotasBox.innerHTML = `<div style="font-size:12px;color:var(--coral-text);font-weight:700;">⚠️ ${plan.reason}</div>`;
-          document.getElementById("pdTotalLabel").textContent = "Total transparente";
-          document.getElementById("pdTotalUsd").textContent = fmtUsd(totalUsd);
-          document.getElementById("pdTotalBs").textContent = `≈ ${fmtBs(totalUsd)} (BCV)`;
-          document.getElementById("btnStartPkgCheckout").textContent = `Reservar ${selectedPkgQty} cupo${selectedPkgQty > 1 ? "s" : ""} ahora →`;
-        } else {
-          const shownVal = keepFocus ? selectedPkgInicialUsd : plan.inicialUsd;
-          cuotasBox.innerHTML = `
-            <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;">Frecuencia de cuotas</div>
-            <div class="plan-switch" style="margin-top:5px;margin-bottom:10px;">
-              <button type="button" class="plan-btn ${selectedPkgFreq === "semanal" ? "active" : ""}" onclick="setPkgFreq('semanal')">Semanales (7 días)</button>
-              <button type="button" class="plan-btn ${selectedPkgFreq === "quincenal" ? "active" : ""}" onclick="setPkgFreq('quincenal')">Quincenales (15 días)</button>
-            </div>
-
-            <div class="field">
-              <label for="pdInicialUsdInput" style="display:flex;justify-content:space-between;">
-                <span>Inicial en USD (Mín. ${fmtUsd(plan.minInicialUsd)})</span>
-                <span style="color:var(--blue);">${plan.inicialPct}% del total</span>
-              </label>
-              <div style="display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;">
-                <input id="pdInicialUsdInput" class="mono" type="number" step="1" min="${plan.minInicialUsd}" max="${plan.maxInicialUsd}" value="${shownVal}" oninput="onCustomInicialInput(this.value)" />
-                <button type="button" class="pct-pill" style="padding:9px 8px;" onclick="setPkgInicialUsdQuick(${plan.minInicialUsd})">Mín.</button>
-                <button type="button" class="pct-pill" style="padding:9px 8px;" onclick="setPkgInicialUsdQuick(${Math.round(totalUsd * 0.5)})">50%</button>
-              </div>
-              ${plan.belowMin ? `<div class="field-err">El mínimo de inicial es ${fmtUsd(plan.minInicialUsd)} (30%). Ajustado automáticamente.</div>` : ""}
-            </div>
-
-            <div style="font-size:11.5px;font-weight:700;color:var(--ink);margin-top:10px;">
-              Te quedan <strong>${plan.numCuotas} cuota${plan.numCuotas > 1 ? "s" : ""} ${plan.freq === "semanal" ? "semanal" : "quincenal"}${plan.numCuotas > 1 ? "es" : ""}</strong> de <strong class="mono">${fmtUsd(plan.cuotas[0].usd)}</strong> (última: <strong>${plan.limitFechaTxt}</strong>, 7 días antes del viaje):
-            </div>
-            <div class="cuota-schedule">
-              <div class="cuota-row inicial">
-                <span><strong>Hoy · Inicial (${plan.inicialPct}%)</strong></span>
-                <span class="mono"><strong>${fmtUsd(plan.inicialUsd)}</strong></span>
-              </div>
-              ${plan.cuotas
-                .map(
-                  (c, idx) => `
-                <div class="cuota-row ${idx === plan.cuotas.length - 1 ? "final-due" : ""}">
-                  <span>${c.label} · <strong>${c.fechaTxt}</strong></span>
-                  <span class="mono"><strong>${fmtUsd(c.usd)}</strong></span>
-                </div>
-              `
-                )
-                .join("")}
-            </div>
-          `;
-          document.getElementById("pdTotalLabel").textContent = `Inicial hoy (${plan.inicialPct}%)`;
-          document.getElementById("pdTotalUsd").textContent = fmtUsd(plan.inicialUsd);
-          document.getElementById("pdTotalBs").textContent = `≈ ${fmtBs(plan.inicialUsd)} · Total ${fmtUsd(totalUsd)}`;
-          document.getElementById("btnStartPkgCheckout").textContent = `Reservar hoy con ${fmtUsd(plan.inicialUsd)} de inicial →`;
-
-          if (keepFocus && activeElId === "pdInicialUsdInput") {
-            const inp = document.getElementById("pdInicialUsdInput");
-            if (inp) inp.focus();
-          }
-        }
-      } else {
-        cuotasBox.classList.add("hidden");
-        document.getElementById("pdTotalLabel").textContent = "Total transparente";
-        document.getElementById("pdTotalUsd").textContent = fmtUsd(totalUsd);
-        document.getElementById("pdTotalBs").textContent = `≈ ${fmtBs(totalUsd)} (BCV)`;
-        document.getElementById("btnStartPkgCheckout").textContent =
-          `Reservar ${selectedPkgQty} cupo${selectedPkgQty > 1 ? "s" : ""} ahora →`;
-      }
-    }
-
-    function selectPkgDate(idx) {
-      selectedPkgDateIdx = idx;
-      renderPkgBookingControls();
-    }
-
-    document.getElementById("btnQtyMinus").addEventListener("click", () => {
-      if (selectedPkgQty > 1) {
-        selectedPkgQty--;
-        selectedPkgInicialUsd = Math.round(selectedPkg.usd * selectedPkgQty * 0.30 * 100) / 100;
-        renderPkgBookingControls();
-      }
-    });
-
-    document.getElementById("btnQtyPlus").addEventListener("click", () => {
-      if (selectedPkgQty < 4) {
-        selectedPkgQty++;
-        selectedPkgInicialUsd = Math.round(selectedPkg.usd * selectedPkgQty * 0.30 * 100) / 100;
-        renderPkgBookingControls();
-      }
-    });
-
-    document.getElementById("btnClosePkgDetail").addEventListener("click", () => {
-      document.getElementById("pkgDetailBackdrop").classList.remove("open");
-    });
-
-    // Seamless Handoff: Package Detail -> Unified Guest-First Checkout & Viral 9:16 Boarding Pass
-    document.getElementById("btnStartPkgCheckout").addEventListener("click", () => {
-      if (!selectedPkg) return;
-      const dt = selectedPkg.dates[selectedPkgDateIdx];
-      const totalUsd = selectedPkg.usd * selectedPkgQty;
-      const plan = selectedPkgPlan === "cuotas" ? calcularPlanCuotas(totalUsd, dt.iso, selectedPkgInicialUsd, selectedPkgFreq) : null;
-      activeInstallmentPlan = plan && plan.eligible ? plan : null;
-      const chosenOrigin = document.getElementById("pdOriginInput").value.trim() || selectedPkg.oName;
-
-      document.getElementById("pkgDetailBackdrop").classList.remove("open");
-      bookingMode = "package";
-
-      activeTrip = {
-        id: selectedPkg.id,
-        origen: chosenOrigin,
-        oSlug: selectedPkg.oSlug,
-        oCode: selectedPkg.oCode,
-        destino: selectedPkg.dName,
-        dSlug: selectedPkg.dSlug,
-        dCode: selectedPkg.dCode,
-        termO: `${chosenOrigin} · ${selectedPkg.meetingPoint}`,
-        termD: selectedPkg.label,
-        hora: dt.hora12,
-        hora12: dt.hora12,
-        fecha: dt.iso,
-        fechaTxt: dt.label,
-        dur: selectedPkg.tipoTxt,
-        operador: selectedPkg.operador,
-        bus: `${selectedPkg.titulo}`,
-        usd: selectedPkg.usd,
-        anden: "TOUR"
-      };
-
-      selectedSeats = Array.from({ length: selectedPkgQty }, (_, i) => `C${i + 1}`);
-      passengersBySeat = {};
-      selectedSeats.forEach((s) => { passengersBySeat[s] = { nombre: "", letra: "V", cedula: "" }; });
-      generatedCodes = {};
-      currentStep = 1;
-      payMethod = "pagomovil";
-      activeTicketIndex = 0;
-
-      document.querySelector(".bus-shell").classList.add("hidden");
-      document.querySelector(".step1-grid").style.gridTemplateColumns = "1fr";
-      document.getElementById("st1").innerHTML = `<span class="bm-step-num">1</span> Viajeros (${selectedPkgQty})`;
-      document.getElementById("bmTitle").textContent = selectedPkg.titulo;
-      document.getElementById("bmSub").textContent = `Origen: ${chosenOrigin} · ${dt.label} · ${dt.hora12}`;
-      document.getElementById("pmTitular").textContent = selectedPkg.operador;
-      document.getElementById("taqTerminal").textContent = `${chosenOrigin} (${selectedPkg.meetingPoint})`;
-
-      selectPayMethod("pagomovil");
-      renderPaxCards();
-      syncBookingStep();
-      document.getElementById("bookingBackdrop").classList.add("open");
-    });
-
-    // Ensure bus booking restores Bus Map and clears installment plan when opened from FIDS
-    const _origOpenBookingModal = openBookingModal;
-    openBookingModal = function(tripId) {
-      bookingMode = "bus";
-      activeInstallmentPlan = null;
-      document.querySelector(".bus-shell").classList.remove("hidden");
-      document.querySelector(".step1-grid").style.gridTemplateColumns = "";
-      document.getElementById("st1").innerHTML = `<span class="bm-step-num">1</span> Asiento y Pasajero`;
-      _origOpenBookingModal(tripId);
-    };
-
-    const FAQS = [
-      { q: "¿Cómo funciona el pago en bolívares a tasa BCV?", a: "El precio está anclado en USD y se convierte automáticamente a tasa oficial BCV del día. Pagas directo a la cooperativa." },
-      { q: "¿Cuánto dura la reserva del asiento?", a: "Tu puesto se bloquea 30 minutos mientras haces el Pago Móvil o pagas en taquilla." },
-      { q: "¿Cómo elimino mi cuenta sin la app móvil?", a: "Usa el formulario web de esta misma página: procesamos la baja en 24–48 h con confirmación por correo." },
-    ];
-    document.getElementById("faqList").innerHTML = FAQS.map((f, i) => `<div class="faq-item ${i === 0 ? "open" : ""}"><button class="faq-btn" type="button" aria-expanded="${i === 0}" onclick="this.parentElement.classList.toggle('open')"><span>${f.q}</span><span>▾</span></button><div class="faq-ans">${f.a}</div></div>`).join("");
-    document.getElementById("deleteAccountForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const email = document.getElementById("delEmail").value.trim();
-      const r = document.getElementById("deleteReceipt");
-      r.classList.remove("hidden");
-      r.innerHTML = `<strong>✓ Solicitud #BAJA-2026-418 recibida</strong> para ${email}. Eliminación garantizada en 24–48 h desde la web.`;
-    });
-
-    renderFids();
-    renderEncomiendas();
-    renderPackages();
-  </script>
+  <script type="module" src="src/app.js"></script>
 </body>
 </html>

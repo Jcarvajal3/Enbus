@@ -1,0 +1,12 @@
+{
+  "name": "enbus-fids-flujo-optimizado",
+  "private": true,
+  "type": "module",
+  "description": "Prototipo interactivo FIDS, checkout sin fricción, paquetes turísticos con cuotas y Boleto Viral 9:16 para EnBus.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
