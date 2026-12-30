@@ -227,9 +227,7 @@ export function PaqueteEditor({
 
   const descripcionHeader = paquete
     ? `${formatDestinoPaquete(paquete.ciudad_destino, paquete.estado_destino)} · ${textoDuracionPaquete(paquete)}`
-    : "Completa la información básica y luego añade fotos, itinerario y fechas de salida.";
-
-  const deshabilitarTabsAvanzados = modo === "crear" || !paquete;
+    : "Sube tu flyer o completa solo lo esencial para crear tu paquete en segundos.";
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
@@ -239,6 +237,20 @@ export function PaqueteEditor({
         estado={paquete ? <StatusBadge status={paquete.estado} dominio="paquete" /> : undefined}
         secundarias={secundarias}
       />
+
+      {modo === "crear" ? (
+        <TabInformacion
+          modo="crear"
+          paquete={null}
+          cooperativaId={cooperativaId}
+          esAdmin={esAdmin}
+          onGuardado={(actualizado, meta) => {
+            const tabDestino = meta?.conSalidaCreada ? "salidas" : meta?.conPortadaSubida ? "salidas" : "fotos";
+            router.replace(`${rutaEditarPaquete(actualizado.id)}?tab=${tabDestino}`);
+          }}
+        />
+      ) : (
+        <>
 
       {paquete && paquete.estado === "BORRADOR" && esAdmin && (
         <Alert>
@@ -322,7 +334,6 @@ export function PaqueteEditor({
         value={tabActivo}
         onValueChange={(valor) => {
           const siguiente = String(valor) as TabId;
-          if (deshabilitarTabsAvanzados && siguiente !== "informacion") return;
           setTabUrl(siguiente === "informacion" ? null : siguiente);
         }}
         className="gap-6"
@@ -334,7 +345,6 @@ export function PaqueteEditor({
           </TabsTrigger>
           <TabsTrigger
             value="fotos"
-            disabled={deshabilitarTabsAvanzados}
             className="px-2.5 sm:flex-none sm:px-4"
           >
             Fotos
@@ -346,14 +356,12 @@ export function PaqueteEditor({
           </TabsTrigger>
           <TabsTrigger
             value="itinerario"
-            disabled={deshabilitarTabsAvanzados}
             className="px-2.5 sm:flex-none sm:px-4"
           >
             Itinerario
           </TabsTrigger>
           <TabsTrigger
             value="salidas"
-            disabled={deshabilitarTabsAvanzados}
             className="px-2.5 sm:flex-none sm:px-4"
           >
             <span className="sm:hidden">Salidas</span>
@@ -368,14 +376,11 @@ export function PaqueteEditor({
 
         <TabsContent value="informacion">
           <TabInformacion
-            modo={modo}
+            modo="editar"
             paquete={paquete}
+            cooperativaId={cooperativaId}
             esAdmin={esAdmin}
             onGuardado={(actualizado) => {
-              if (modo === "crear") {
-                router.replace(`${rutaEditarPaquete(actualizado.id)}?tab=fotos`);
-                return;
-              }
               setPaquete(actualizado);
               router.refresh();
             }}
@@ -421,6 +426,8 @@ export function PaqueteEditor({
           </>
         )}
       </Tabs>
+        </>
+      )}
 
       <ConfirmDialog
         open={Boolean(estadoConfirmar)}
