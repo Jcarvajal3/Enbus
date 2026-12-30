@@ -23,7 +23,7 @@ export interface SalidaSugeridaFlyer {
   notas: string | null;
 }
 
-export type FuenteExtraccionFlyer = "ocr_local" | "texto_local" | "ia";
+export type FuenteExtraccionFlyer = "ocr_local" | "documento_local" | "texto_local" | "ia";
 
 export interface DatosPaqueteExtraidos {
   titulo: string | null;
@@ -389,7 +389,10 @@ function construirCamposDetectados(
   }
   if (d.ciudad_salida) lista.push("Ciudad de salida");
   if (d.incluye.length > 0) lista.push(`${d.incluye.length} incluidos`);
+  if (d.no_incluye.length > 0) lista.push(`${d.no_incluye.length} no incluidos`);
   if (d.itinerario.length > 0) lista.push(`Itinerario (${d.itinerario.length})`);
+  if (d.recomendaciones) lista.push("Recomendaciones");
+  if (d.politica_cancelacion) lista.push("Política de cancelación");
   if (d.salida_sugerida) lista.push(`Salida ${d.salida_sugerida.fecha_inicio.split("-").reverse().join("/")}`);
   return lista;
 }
@@ -709,7 +712,10 @@ export function extraerDesdeTextoLocal(
     }
   }
 
-  // 7. Servicios incluidos (catálogo turístico venezolano)
+  // 7. Servicios incluidos (catálogo turístico venezolano + sección explícita)
+  // Separar texto antes de "No incluye" para no mezclar exclusiones en "Incluye"
+  const idxNoIncluye = limpio.search(/\bno\s+incluye\b|\bexcluye\b|\bno\s+incluido\b/i);
+  const textoParaIncluye = idxNoIncluye > 0 ? limpio.slice(0, idxNoIncluye) : limpio;
   const incluyeDetectado: string[] = [];
   const CATALOGO_INCLUYE: Array<[RegExp, string]> = [
     [/transporte.*wifi|a\/a.*wifi|wifi/i, "Transporte A/A con WiFi"],
@@ -731,7 +737,7 @@ export function extraerDesdeTextoLocal(
     [/snack|refrigerio|merienda/i, "Refrigerio"],
   ];
   for (const [rx, label] of CATALOGO_INCLUYE) {
-    if (rx.test(limpio)) {
+    if (rx.test(textoParaIncluye)) {
       // Evitar duplicar "Transporte ida y vuelta" si ya se agregó "Transporte A/A con WiFi"
       if (label === "Transporte ida y vuelta" && incluyeDetectado.includes("Transporte A/A con WiFi")) {
         continue;
@@ -740,30 +746,105 @@ export function extraerDesdeTextoLocal(
     }
   }
 
-  // 8. Itinerario sugerido desde lugares/paradas mencionados en el flyer
-  const itinerario: ItemItinerario[] = [];
-  const lineasParadas = lineasLimpias.filter(
-    (l) =>
-      /(?:cayo\s+|playa\s+|paseo\s+a|isla\s+|laguna\s+|cascada\s+|telef[eé]rico|mirador|salto\s+|d[ií]a\s+\d)/i.test(
-        l
-      ) && !/precio|incluye|saliendo|retornando|salidas\s+desde/i.test(l)
-  );
-  lineasParadas.slice(0, 6).forEach((parada, idx) => {
-    const limpiaParada = parada
-      .replace(/^[^a-z0-9áéíóúñ]+/i, "")
-      .replace(/^(?:d[ií]a\s*\d+\s*[:\-–.]?\s*)/i, "")
-      .replace(/^mii\s*\+?\s*/i, "")
-      .trim();
-    if (limpiaParada.length >= 4) {
-      const diaEstimado =
-        duracion_dias && duracion_dias >= 2 ? Math.min(duracion_dias, idx + 1) : 1;
-      itinerario.push({
-        dia: diaEstimado,
-        titulo: limpiaParada.slice(0, 90),
-        detalle: "",
-      });
+  // 7b. Servicios NO incluidos (muy común en contratos Word/PDF)
+  const noIncluyeDetectado: string[] = [];
+  if (idxNoIncluye >= 0) {
+    const bloqueNoInc = limpio.slice(idxNoIncluye);
+    const finBloque = bloqueNoInc.search(
+      /\n\s*(?:itinerario|recomendaciones|qu[eé]\s+llevar|pol[ií]tica|cancelaci[oó]n|condiciones|cl[aá]usula|observaciones|notas|firma)\b/i
+    );
+    const seccionNoInc = (finBloque > 0 ? bloqueNoInc.slice(0, finBloque) : bloqueNoInc.slice(0, 600))
+      .replace(/^(?:no\s+incluye|no\s+incluido|excluye)\s*[:\-–.]?\s*/i, "");
+    const itemsNoInc = seccionNoInc
+      .split(/\r?\n|;|•|\u2022|,(?=\s*[A-Za-zÁÉÍÓÚÑáéíóúñ])/)
+      .map((s) => limpiarLineaOCR(s))
+      .filter((s) => s.length >= 3 && s.length <= 100 && !/^(?:no\s+incluye|excluye)$/i.test(s));
+    for (const item of itemsNoInc.slice(0, LIMITES_PAQUETE.MAX_NO_INCLUYE)) {
+      noIncluyeDetectado.push(item);
     }
-  });
+  }
+
+  // 7c. Política de cancelación y recomendaciones (cláusulas de contrato Word/PDF)
+  let politica_cancelacion: string | null = null;
+  const idxPolitica = limpio.search(
+    /(?:pol[ií]tica\s+de\s+cancelaci[oó]n|cancelaciones?\s+y\s+reembolsos?|condiciones\s+de\s+cancelaci[oó]n|reembolsos?\s+y\s+reprogramaci[oó]n|cl[aá]usula\s+de\s+cancelaci[oó]n)/i
+  );
+  if (idxPolitica >= 0) {
+    const resto = limpio.slice(idxPolitica);
+    const fin = resto.search(
+      /\n\s*(?:recomendaciones|qu[eé]\s+llevar|itinerario|incluye|no\s+incluye|firma|datos\s+del\s+pasajero|anexo)\b/i
+    );
+    const bloque = (fin > 0 ? resto.slice(0, fin) : resto.slice(0, 750))
+      .replace(/^[^\n:]{0,60}:\s*/i, "")
+      .trim();
+    if (bloque.length >= 12) {
+      politica_cancelacion = bloque.slice(0, LIMITES_PAQUETE.MAX_POLITICA);
+    }
+  } else {
+    const lineasPol = lineasLimpias.filter((l) =>
+      /(?:cancelaci[oó]n|reembolso|no\s+reembolsable|penalidad|reprogramaci[oó]n|no\s*show)/i.test(l)
+    );
+    if (lineasPol.length > 0) {
+      politica_cancelacion = lineasPol.join(" ").slice(0, LIMITES_PAQUETE.MAX_POLITICA);
+    }
+  }
+
+  let recomendaciones: string | null = null;
+  const idxRec = limpio.search(
+    /(?:recomendaciones|qu[eé]\s+llevar|requisitos\s+del\s+viaje|indumentaria\s+recomendada)/i
+  );
+  if (idxRec >= 0) {
+    const resto = limpio.slice(idxRec);
+    const fin = resto.search(
+      /\n\s*(?:pol[ií]tica|cancelaci[oó]n|condiciones|cl[aá]usula|itinerario|no\s+incluye|firma|datos\s+del\s+pasajero)\b/i
+    );
+    const bloque = (fin > 0 ? resto.slice(0, fin) : resto.slice(0, 650))
+      .replace(/^[^\n:]{0,50}:\s*/i, "")
+      .trim();
+    if (bloque.length >= 10) {
+      recomendaciones = bloque.slice(0, LIMITES_PAQUETE.MAX_RECOMENDACIONES);
+    }
+  }
+
+  // 8. Itinerario sugerido desde bloques "Día N:" o lugares/paradas mencionados
+  const itinerario: ItemItinerario[] = [];
+  const diasExplicitos = lineasLimpias.filter((l) => /^d[ií]a\s*\d+\b/i.test(l));
+  if (diasExplicitos.length > 0) {
+    for (const lineaDia of diasExplicitos.slice(0, LIMITES_PAQUETE.MAX_ITINERARIO)) {
+      const mDia = /^d[ií]a\s*(\d+)\s*[:\-–.]?\s*(.+)$/i.exec(lineaDia);
+      if (mDia) {
+        const diaNum = Math.max(1, Math.min(30, Number.parseInt(mDia[1], 10) || 1));
+        const partes = mDia[2].split(/\s+[—–-]\s+|\.\s+/);
+        itinerario.push({
+          dia: diaNum,
+          titulo: (partes[0] ?? mDia[2]).trim().slice(0, 90),
+          detalle: partes.slice(1).join(". ").trim().slice(0, 300),
+        });
+      }
+    }
+  } else {
+    const lineasParadas = lineasLimpias.filter(
+      (l) =>
+        /(?:cayo\s+|playa\s+|paseo\s+a|isla\s+|laguna\s+|cascada\s+|telef[eé]rico|mirador|salto\s+)/i.test(
+          l
+        ) && !/precio|incluye|saliendo|retornando|salidas\s+desde|cancelaci[oó]n|reembolso/i.test(l)
+    );
+    lineasParadas.slice(0, 6).forEach((parada, idx) => {
+      const limpiaParada = parada
+        .replace(/^[^a-z0-9áéíóúñ]+/i, "")
+        .replace(/^mii\s*\+?\s*/i, "")
+        .trim();
+      if (limpiaParada.length >= 4) {
+        const diaEstimado =
+          duracion_dias && duracion_dias >= 2 ? Math.min(duracion_dias, idx + 1) : 1;
+        itinerario.push({
+          dia: diaEstimado,
+          titulo: limpiaParada.slice(0, 90),
+          detalle: "",
+        });
+      }
+    });
+  }
 
   // 9. Título inteligente y limpio (evita ruido OCR como "E XCHICHIRIVICHE <=")
   let titulo: string | null = null;
@@ -815,8 +896,10 @@ export function extraerDesdeTextoLocal(
       descripcion_corta,
       descripcion,
       incluye: incluyeDetectado,
-      no_incluye: [],
+      no_incluye: noIncluyeDetectado,
       itinerario,
+      recomendaciones,
+      politica_cancelacion,
       salida_sugerida: fecha_inicio
         ? {
             fecha_inicio,
@@ -830,7 +913,7 @@ export function extraerDesdeTextoLocal(
     fuente,
     limpio,
     {
-      texto_ocr: fuente === "ocr_local" ? limpio : null,
+      texto_ocr: fuente === "ocr_local" || fuente === "documento_local" ? limpio : null,
       confianza_ocr: opciones?.confianzaOcr ?? null,
     }
   );

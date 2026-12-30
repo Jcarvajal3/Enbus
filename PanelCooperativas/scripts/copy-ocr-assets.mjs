@@ -37,6 +37,10 @@ const files = [
     path.join(nm, "@tesseract.js-data", "spa", "4.0.0_best_int", "spa.traineddata.gz"),
     path.join(langOut, "spa.traineddata.gz"),
   ],
+  [
+    path.join(nm, "pdfjs-dist", "build", "pdf.worker.min.mjs"),
+    path.join(outDir, "pdf.worker.min.mjs"),
+  ],
 ];
 
 let copied = 0;
