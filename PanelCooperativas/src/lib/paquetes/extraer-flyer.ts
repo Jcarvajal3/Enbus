@@ -751,7 +751,7 @@ export function extraerDesdeTextoLocal(
   if (idxNoIncluye >= 0) {
     const bloqueNoInc = limpio.slice(idxNoIncluye);
     const finBloque = bloqueNoInc.search(
-      /\n\s*(?:itinerario|recomendaciones|qu[eé]\s+llevar|pol[ií]tica|cancelaci[oó]n|condiciones|cl[aá]usula|observaciones|notas|firma)\b/i
+      /\n\s*(?:d[ií]a\s*\d+|itinerario|recomendaciones|qu[eé]\s+llevar|pol[ií]tica|cancelaci[oó]n|condiciones|cl[aá]usula|observaciones|notas|firma)\b/i
     );
     const seccionNoInc = (finBloque > 0 ? bloqueNoInc.slice(0, finBloque) : bloqueNoInc.slice(0, 600))
       .replace(/^(?:no\s+incluye|no\s+incluido|excluye)\s*[:\-–.]?\s*/i, "");
