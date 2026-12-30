@@ -24,6 +24,8 @@ export type MontoProps = {
   moneda?: MonedaPago;
   size?: keyof typeof TAMANOS;
   align?: "left" | "right";
+  /** Omite " · BCV DD/MM" en la línea secundaria para tablas y tarjetas móviles densas. */
+  compacto?: boolean;
   className?: string;
 };
 
@@ -39,10 +41,11 @@ function CifraGrande({ texto }: { texto: string }) {
   );
 }
 
-export function Monto({ usd, bs, tasa, moneda, size = "md", align = "left", className }: MontoProps) {
+export function Monto({ usd, bs, tasa, moneda, size = "md", align = "left", compacto = false, className }: MontoProps) {
   const tasaContexto = useTasaBCV();
   const tasaUsada = tasa === undefined ? tasaContexto : tasa;
   const { principal, secundario, accesible } = formatMoney({ usd, bs, tasa: tasaUsada, moneda });
+  const secundarioVisible = compacto && secundario ? secundario.replace(/\s*·\s*BCV\s+\d{2}\/\d{2}/i, "") : secundario;
 
   return (
     <span
@@ -55,9 +58,9 @@ export function Monto({ usd, bs, tasa, moneda, size = "md", align = "left", clas
       <span aria-hidden className={cn("whitespace-nowrap", TAMANOS[size])}>
         {size === "xl" ? <CifraGrande texto={principal} /> : principal}
       </span>
-      {secundario && (
-        <span aria-hidden className="text-xs text-muted-foreground">
-          {secundario}
+      {secundarioVisible && (
+        <span aria-hidden className="whitespace-nowrap text-xs text-muted-foreground">
+          {secundarioVisible}
         </span>
       )}
       <span className="sr-only">{accesible}</span>

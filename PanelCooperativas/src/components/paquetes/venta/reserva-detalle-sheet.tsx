@@ -1,9 +1,11 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   CheckCircle,
   Copy,
+  Receipt,
   SpinnerIcon,
   WhatsappLogo,
   XCircle,
@@ -112,6 +114,21 @@ export function ReservaDetalleSheet({
   const horaSalida = formatHoraSalida(reserva.salida?.hora_salida);
   const puedeCompletar = reserva.estado === "PAGADA";
   const puedeCancelar = reserva.estado === "PAGADA" || reserva.estado === "RESERVADA";
+  const pagoPorVerificarId =
+    reserva.estado === "RESERVADA" &&
+    reserva.pago?.estado_verificacion?.toUpperCase() === "PENDIENTE" &&
+    reserva.pago.id
+      ? reserva.pago.id
+      : null;
+
+  const copiarCodigo = async () => {
+    try {
+      await navigator.clipboard.writeText(reserva.codigo_reserva);
+      avisarExito(`Código ${reserva.codigo_reserva} copiado.`);
+    } catch {
+      avisarError("No pudimos copiar el código.");
+    }
+  };
 
   const copiarResumen = async () => {
     try {
@@ -129,6 +146,15 @@ export function ReservaDetalleSheet({
           <SheetHeader className="border-b border-border pb-4">
             <div className="flex flex-wrap items-center gap-2">
               <SheetTitle className="font-mono">{reserva.codigo_reserva}</SheetTitle>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Copiar código ${reserva.codigo_reserva}`}
+                onClick={() => void copiarCodigo()}
+              >
+                <Copy aria-hidden />
+              </Button>
               <StatusBadge status={estadoUi} dominio="reserva_paquete" />
             </div>
             <SheetDescription>
@@ -286,7 +312,7 @@ export function ReservaDetalleSheet({
             </div>
           </div>
 
-          {(puedeCompletar || puedeCancelar) && (
+          {(puedeCompletar || puedeCancelar || pagoPorVerificarId) && (
             <SheetFooter className="border-t border-border pt-4">
               {puedeCancelar && (
                 <Button
@@ -299,6 +325,16 @@ export function ReservaDetalleSheet({
                   <XCircle aria-hidden />
                   Cancelar reserva
                 </Button>
+              )}
+              {pagoPorVerificarId && (
+                <Link
+                  href={`/cooperativas/pagos?id=${encodeURIComponent(pagoPorVerificarId)}`}
+                  className={buttonVariants({ size: "lg" })}
+                  onClick={() => onOpenChange(false)}
+                >
+                  <Receipt aria-hidden />
+                  Verificar pago
+                </Link>
               )}
               {puedeCompletar && (
                 <Button type="button" size="lg" onClick={() => setConfirmarCompletar(true)}>

@@ -11,10 +11,10 @@ import { PageHeader } from "@/components/page-header";
 import { SectionLabel } from "@/components/section-label";
 import { KpiCard } from "@/components/kpi-card";
 import { IconTile, type IconTileTone } from "@/components/icon-tile";
+import { EmptyState } from "@/components/empty-state";
 import { EntityCard } from "@/components/entity-card";
 import { ListaResponsive } from "@/components/lista-responsive";
 import { CeldaEnlace } from "@/components/celda-enlace";
-import { FilaVacia } from "@/components/fila-vacia";
 import { Monto } from "@/components/monto";
 import { StatusBadge, TonoBadge } from "@/components/status-badge";
 import { ErrorState } from "@/components/error-state";
@@ -153,11 +153,15 @@ export function ResumenAgencia({
             title="Reservas hoy"
             value={kpis.reservasHoy}
             icon={ICONO_SECCION.reservasPaquetes}
+            href="/cooperativas/reservas-paquetes"
+            accion="Ver reservas"
           />
           <KpiCard
             title="Cupos vendidos hoy"
             value={kpis.cuposHoy}
             icon={Users}
+            href="/cooperativas/reservas-paquetes"
+            accion="Ver cupos"
           />
           <KpiCard
             title="Ingresos del día"
@@ -165,11 +169,15 @@ export function ResumenAgencia({
             value={ingresos ? <span aria-label={ingresos.accesible}>{ingresos.principal}</span> : "—"}
             detail={ingresos?.secundario ?? null}
             icon={Coins}
+            href="/cooperativas/pagos"
+            accion="Ver pagos"
           />
           <KpiCard
             title="Paquetes publicados"
             value={kpis.paquetesPublicados}
             icon={ICONO_SECCION.paquetes}
+            href="/cooperativas/paquetes"
+            accion="Ver catálogo"
           />
         </div>
       </section>
@@ -177,7 +185,21 @@ export function ResumenAgencia({
       {sla && <TarjetaCalidadSlaAgencia sla={sla} />}
 
       <section aria-label="Reservas recientes" className="flex flex-col gap-4">
-        <SectionLabel>Reservas recientes</SectionLabel>
+        <SectionLabel
+          accion={
+            reservasRecientes.length > 0 ? (
+              <Link
+                href="/cooperativas/reservas-paquetes"
+                className="inline-flex items-center gap-1 text-[13px] font-semibold text-foreground underline-offset-4 hover:underline"
+              >
+                Ver todas
+                <ArrowRight className="size-3.5" aria-hidden />
+              </Link>
+            ) : undefined
+          }
+        >
+          Reservas recientes
+        </SectionLabel>
         {recientesError ? (
           <ErrorRecargable titulo="No pudimos cargar las reservas recientes" />
         ) : (
@@ -226,12 +248,14 @@ function tarjetasAgencia(b: BandejaCooperativa): TarjetaAtencion[] {
     const cuando = [fecha, hora].filter(Boolean).join(" · ");
     lista.push({
       clave: "proxima-salida-paquete",
-      href: prox.paquete_id ? `/cooperativas/paquetes/${encodeURIComponent(prox.paquete_id)}` : "/cooperativas/paquetes",
+      href: prox.paquete_id
+        ? `/cooperativas/paquetes/${encodeURIComponent(prox.paquete_id)}?tab=salidas`
+        : "/cooperativas/paquetes",
       icono: ICONO_SECCION.paquetes,
-      titulo: `Próxima salida: ${prox.titulo}${cuando ? ` (${cuando})` : ""}`,
+      titulo: prox.titulo,
       detalle: [
-        plural(prox.cupos_vendidos, "1 cupo vendido", "{n} cupos vendidos"),
-        plural(prox.cupos_disponibles, "1 cupo disponible", "{n} cupos disponibles"),
+        cuando ? `Próxima salida: ${cuando}` : "Próxima salida",
+        `${prox.cupos_vendidos}/${prox.cupos_totales} ocupados · ${plural(prox.cupos_disponibles, "1 libre", "{n} libres")}`,
       ].join(" · "),
     });
   }
@@ -340,11 +364,21 @@ function ReservasRecientes({ items }: { items: ReservaPaqueteReciente[] }) {
         clave={(r) => r.id}
         etiqueta="Reservas recientes"
         vacio={
-          <Table>
-            <TableBody>
-              <FilaVacia colSpan={7} icon={ICONO_SECCION.reservasPaquetes} titulo="Todavía no hay reservas" />
-            </TableBody>
-          </Table>
+          <Card className="md:rounded-none md:shadow-none">
+            <EmptyState
+              compacto
+              icon={ICONO_SECCION.reservasPaquetes}
+              tono="sky"
+              title="Todavía no hay reservas"
+              description="Registra una venta directa o espera las primeras reservas desde el catálogo web."
+              action={
+                <Link href="/cooperativas/reservas-paquetes/vender" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                  <ICONO_SECCION.venderPaquete aria-hidden />
+                  Vender paquete
+                </Link>
+              }
+            />
+          </Card>
         }
         tabla={(filas) => (
           <Table>
@@ -378,7 +412,7 @@ function ReservasRecientes({ items }: { items: ReservaPaqueteReciente[] }) {
                     {plural(r.cantidad_personas, "1 persona", "{n} personas")}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Monto usd={r.total_usd} size="sm" align="right" />
+                    <Monto usd={r.total_usd} size="sm" align="right" compacto />
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={r.estado} dominio="reserva_paquete" />
@@ -394,7 +428,7 @@ function ReservasRecientes({ items }: { items: ReservaPaqueteReciente[] }) {
             leading={<IconTile icon={ICONO_SECCION.reservasPaquetes} tone="sky" />}
             title={r.titular_nombre}
             subtitle={[r.paquete_titulo, r.fecha_inicio ? formatFechaVE(r.fecha_inicio) : null].filter(Boolean).join(" · ")}
-            adorno={<Monto usd={r.total_usd} size="sm" align="right" />}
+            adorno={<Monto usd={r.total_usd} tasa={null} size="sm" align="right" />}
             badge={<StatusBadge status={r.estado} dominio="reserva_paquete" />}
             meta={`${r.codigo} · ${plural(r.cantidad_personas, "1 persona", "{n} personas")}`}
             etiqueta={`Ver reserva ${r.codigo}`}

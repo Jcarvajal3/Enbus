@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, SuitcaseRolling, X } from "@phosphor-icons/react";
+import { CalendarBlank, Plus, SuitcaseRolling, Tag, Warning, X } from "@phosphor-icons/react";
 import { BarraFiltros, TabsUrl } from "@/components/barra-filtros";
 import { CeldaEnlace } from "@/components/celda-enlace";
 import { EmptyState } from "@/components/empty-state";
@@ -41,6 +41,7 @@ import {
   normalizarTextoBusqueda,
   resumirSalidasFuturas,
   rutaEditarPaquete,
+  rutaVenderSalida,
   textoBuscablePaquete,
   type ResumenSalidasPaquete,
 } from "./helpers";
@@ -118,9 +119,12 @@ export function PaquetesLista({
       mapaSalidas.set(s.paquete_id, lista);
     }
 
-    const resultado = new Map<string, ResumenSalidasPaquete>();
+    const resultado = new Map<string, ResumenSalidasPaquete & { proximaSalidaId: string | null }>();
     for (const p of paquetes) {
-      resultado.set(p.id, resumirSalidasFuturas(mapaSalidas.get(p.id) ?? []));
+      const lista = mapaSalidas.get(p.id) ?? [];
+      const base = resumirSalidasFuturas(lista);
+      const primeraVendible = lista.find((s) => s.estado === "DISPONIBLE" && s.cupos_disponibles > 0) ?? null;
+      resultado.set(p.id, { ...base, proximaSalidaId: primeraVendible?.id ?? null });
     }
     return resultado;
   }, [paquetes, salidasFuturas]);
@@ -247,10 +251,13 @@ export function PaquetesLista({
                   <TableHeader>
                     <TableRow>
                       <TableHead>Paquete</TableHead>
-                      <TableHead>Destino</TableHead>
+                      <TableHead className="hidden xl:table-cell">Destino</TableHead>
                       <TableHead className="text-right">Precio</TableHead>
                       <TableHead>Próximas salidas</TableHead>
                       <TableHead>Estado</TableHead>
+                      <TableHead className="text-right">
+                        <span className="sr-only">Acciones rápidas</span>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -260,16 +267,21 @@ export function PaquetesLista({
                         cuposDisponibles: 0,
                         cuposTotales: 0,
                         proximaFecha: null,
+                        proximaSalidaId: null,
                       };
                       const fotoUrl = urlFotoPaquete(p.fotos[0]);
                       const destino = formatDestinoPaquete(p.ciudad_destino, p.estado_destino);
                       const duracion = textoDuracionPaquete(p);
+                      const sinSalidasPublicado = p.estado === "PUBLICADO" && resumen.totalActivas === 0;
+                      const puedeVenderRapido =
+                        p.estado === "PUBLICADO" && resumen.cuposDisponibles > 0 && resumen.proximaSalidaId !== null;
 
                       return (
                         <TableRow key={p.id} className="relative">
                           <CeldaEnlace
                             href={rutaEditarPaquete(p.id)}
                             etiqueta={`Ver paquete ${p.titulo}`}
+                            className="max-w-72"
                           >
                             <span className="flex min-w-0 items-center gap-3">
                               <MiniaturaPaquete src={fotoUrl} alt={p.titulo} />
@@ -277,23 +289,33 @@ export function PaquetesLista({
                                 <span className="truncate text-[15px] font-semibold text-foreground">
                                   {p.titulo}
                                 </span>
-                                <span className="text-[13px] font-normal text-muted-foreground">
+                                <span className="truncate text-[13px] font-normal text-muted-foreground">
+                                  <span className="xl:hidden">{destino} · </span>
                                   {duracion}
                                 </span>
                               </span>
                             </span>
                           </CeldaEnlace>
-                          <TableCell className="text-[15px] text-foreground">{destino}</TableCell>
+                          <TableCell className="hidden max-w-44 truncate text-[15px] text-foreground xl:table-cell">
+                            {destino}
+                          </TableCell>
                           <TableCell className="text-right">
-                            <Monto usd={p.precio_usd} size="sm" align="right" />
+                            <Monto usd={p.precio_usd} size="sm" align="right" compacto />
                           </TableCell>
                           <TableCell>
                             <div className="flex flex-col gap-0.5">
-                              <span className="text-[15px] font-medium text-foreground tabular-nums">
-                                {textoResumenSalidas(resumen)}
-                              </span>
+                              {sinSalidasPublicado ? (
+                                <span className="inline-flex items-center gap-1 text-[13px] font-medium text-warning-text">
+                                  <Warning weight="fill" className="size-3.5 shrink-0" aria-hidden />
+                                  Sin salidas activas
+                                </span>
+                              ) : (
+                                <span className="text-[14px] font-medium whitespace-nowrap text-foreground tabular-nums">
+                                  {textoResumenSalidas(resumen)}
+                                </span>
+                              )}
                               {resumen.proximaFecha && (
-                                <span className="text-xs text-muted-foreground tabular-nums">
+                                <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                                   Próxima: {formatFechaCalendario(resumen.proximaFecha)}
                                 </span>
                               )}
@@ -301,6 +323,27 @@ export function PaquetesLista({
                           </TableCell>
                           <TableCell>
                             <StatusBadge status={p.estado} dominio="paquete" />
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="relative z-10 flex items-center justify-end gap-1.5">
+                              {puedeVenderRapido && resumen.proximaSalidaId && (
+                                <Link
+                                  href={rutaVenderSalida(p.id, resumen.proximaSalidaId)}
+                                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                                >
+                                  <Tag aria-hidden />
+                                  Vender
+                                </Link>
+                              )}
+                              <Link
+                                href={`${rutaEditarPaquete(p.id)}?tab=salidas`}
+                                className={buttonVariants({ variant: "ghost", size: "sm" })}
+                                aria-label={`Gestionar salidas de ${p.titulo}`}
+                              >
+                                <CalendarBlank aria-hidden />
+                                Salidas
+                              </Link>
+                            </div>
                           </TableCell>
                         </TableRow>
                       );
@@ -314,10 +357,13 @@ export function PaquetesLista({
                   cuposDisponibles: 0,
                   cuposTotales: 0,
                   proximaFecha: null,
+                  proximaSalidaId: null,
                 };
                 const fotoUrl = urlFotoPaquete(p.fotos[0]);
                 const destino = formatDestinoPaquete(p.ciudad_destino, p.estado_destino);
                 const duracion = textoDuracionPaquete(p);
+                const puedeVenderRapido =
+                  p.estado === "PUBLICADO" && resumen.cuposDisponibles > 0 && resumen.proximaSalidaId !== null;
 
                 return (
                   <EntityCard
@@ -325,9 +371,30 @@ export function PaquetesLista({
                     leading={<MiniaturaPaquete src={fotoUrl} alt={p.titulo} />}
                     title={p.titulo}
                     subtitle={`${destino} · ${duracion}`}
-                    adorno={<Monto usd={p.precio_usd} size="sm" align="right" />}
+                    lineasSubtitulo={2}
+                    adorno={<Monto usd={p.precio_usd} tasa={null} size="sm" align="right" />}
                     badge={<StatusBadge status={p.estado} dominio="paquete" />}
                     meta={textoResumenSalidas(resumen)}
+                    acciones={
+                      puedeVenderRapido && resumen.proximaSalidaId ? (
+                        <div className="grid grid-cols-2 gap-2">
+                          <Link
+                            href={`${rutaEditarPaquete(p.id)}?tab=salidas`}
+                            className={buttonVariants({ variant: "secondary", size: "lg" })}
+                          >
+                            <CalendarBlank aria-hidden />
+                            Salidas
+                          </Link>
+                          <Link
+                            href={rutaVenderSalida(p.id, resumen.proximaSalidaId)}
+                            className={buttonVariants({ variant: "outline", size: "lg" })}
+                          >
+                            <Tag aria-hidden />
+                            Vender
+                          </Link>
+                        </div>
+                      ) : undefined
+                    }
                   />
                 );
               }}

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { leerCooperativasPrivadas } from "@/lib/supabase/cooperativas-privadas";
 import { exigirRolPanel } from "@/lib/supabase/auth-guards";
 import { PageHeader } from "@/components/page-header";
+import { esSoloAgencia } from "@/lib/aliados";
 import { humanizeError } from "@/lib/errores";
 import { DatosCooperativaTab } from "./tab-datos";
 import { MetodosPagoTab } from "./tab-metodos-pago";
@@ -59,9 +60,20 @@ export default async function ConfiguracionPage() {
     throw new Error(humanizeError(cooperativaResult.error, "cargar los datos de la cooperativa"));
   }
 
-  // Mientras la cooperativa está en revisión o rechazada, lo primero son sus datos (PN-32).
+  // Mientras el aliado está en revisión o rechazado, lo primero son sus datos (PN-32).
+  // Para agencias de viajes, ocultamos "Días no laborables" (exclusivo de horarios de bus)
+  // y priorizamos "Métodos de pago".
+  const soloAgencia = esSoloAgencia(user.cooperativa_modulos);
   const estado = cooperativa.estado ?? user.cooperativa_estado ?? null;
-  const defecto: Pestana = estado === "PENDIENTE" || estado === "RECHAZADA" ? "datos" : "sucursales";
+  const visibles: readonly Pestana[] = soloAgencia
+    ? ["metodos-pago", "datos", "sucursales"]
+    : ["sucursales", "metodos-pago", "no-laborables", "datos"];
+  const defecto: Pestana =
+    estado === "PENDIENTE" || estado === "RECHAZADA"
+      ? "datos"
+      : soloAgencia
+        ? "metodos-pago"
+        : "sucursales";
 
   return (
     <div className="flex w-full max-w-4xl flex-col gap-8">
@@ -69,17 +81,20 @@ export default async function ConfiguracionPage() {
 
       <PestanasConfiguracion
         defecto={defecto}
+        visibles={visibles}
         paneles={{
           sucursales: (
             <SucursalesTab
               sucursales={sucursales}
               miSucursalId={miSucursalId}
+              soloAgencia={soloAgencia}
               errorCarga={sucursalesResult.error ? humanizeError(sucursalesResult.error, "cargar las sucursales") : null}
             />
           ),
           "metodos-pago": (
             <MetodosPagoTab
               metodos={metodos}
+              soloAgencia={soloAgencia}
               errorCarga={metodosResult.error ? humanizeError(metodosResult.error, "cargar los métodos de pago") : null}
             />
           ),
@@ -89,7 +104,13 @@ export default async function ConfiguracionPage() {
               errorCarga={diasResult.error ? humanizeError(diasResult.error, "cargar los días no laborables") : null}
             />
           ),
-          datos: <DatosCooperativaTab cooperativa={cooperativa} estado={estado} />,
+          datos: (
+            <DatosCooperativaTab
+              cooperativa={cooperativa}
+              estado={estado}
+              tipoAliado={user.cooperativa_tipo}
+            />
+          ),
         }}
       />
     </div>

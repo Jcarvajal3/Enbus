@@ -6,7 +6,6 @@ import {
   Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BarraAccionFija } from "@/components/barra-accion-fija";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -149,10 +148,11 @@ interface SucursalesTabProps {
   sucursales: SucursalGuardada[];
   /** Sucursal desde la que opera quien está en sesión (null = sin elegir). */
   miSucursalId?: string | null;
+  soloAgencia?: boolean;
   errorCarga?: string | null;
 }
 
-export function SucursalesTab({ sucursales: initialSucursales, miSucursalId: miSucursalInicial = null, errorCarga = null }: SucursalesTabProps) {
+export function SucursalesTab({ sucursales: initialSucursales, miSucursalId: miSucursalInicial = null, soloAgencia = false, errorCarga = null }: SucursalesTabProps) {
   const router = useRouter();
   const uid = useId();
   const id = (s: string) => `${uid}-${s}`;
@@ -332,13 +332,17 @@ export function SucursalesTab({ sucursales: initialSucursales, miSucursalId: miS
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Sucursales</CardTitle>
-        <CardDescription>Los pasajeros ven su dirección y horario.</CardDescription>
+        <CardTitle>{soloAgencia ? "Sedes y oficinas" : "Sucursales"}</CardTitle>
+        <CardDescription>
+          {soloAgencia
+            ? "Oficinas desde donde opera tu equipo y atiende a tus clientes."
+            : "Los pasajeros ven su dirección y horario."}
+        </CardDescription>
         {!showForm && sucursales.length > 0 && (
           <CardAction anchoMovil>
             <Button size="lg" onClick={openCreate}>
               <Plus aria-hidden />
-              Nueva sucursal
+              {soloAgencia ? "Nueva sede" : "Nueva sucursal"}
             </Button>
           </CardAction>
         )}
@@ -353,7 +357,7 @@ export function SucursalesTab({ sucursales: initialSucursales, miSucursalId: miS
           />
         )}
 
-        {!showForm && sucursales.some((s) => s.activa) && (
+        {!soloAgencia && !showForm && sucursales.some((s) => s.activa) && (
           <div className="flex flex-col gap-2">
             <Label htmlFor={id("mi-sucursal")}>Mi sucursal</Label>
             <Select value={miSucursalId ?? ""} onValueChange={(v) => void elegirMiSucursal(v)} disabled={guardandoMia}>
@@ -387,7 +391,7 @@ export function SucursalesTab({ sucursales: initialSucursales, miSucursalId: miS
                 label="Nombre"
                 value={form.nombre}
                 onChange={(v) => setField("nombre", v)}
-                placeholder="Ej.: Terminal de Valencia"
+                placeholder={soloAgencia ? "Ej.: Sede Principal Mérida" : "Ej.: Terminal de Valencia"}
                 error={errores.nombre}
                 disabled={guardando}
                 className="md:col-span-2"
@@ -439,7 +443,7 @@ export function SucursalesTab({ sucursales: initialSucursales, miSucursalId: miS
                 label="Dirección"
                 value={form.direccion}
                 onChange={(v) => setField("direccion", v)}
-                placeholder="Ej.: Terminal Big Low Center, local 12"
+                placeholder={soloAgencia ? "Ej.: Av. Las Américas, C.C. Plaza Mayor, local 4" : "Ej.: Terminal Big Low Center, local 12"}
                 error={errores.direccion}
                 disabled={guardando}
                 className="md:col-span-2"
@@ -466,15 +470,15 @@ export function SucursalesTab({ sucursales: initialSucursales, miSucursalId: miS
 
             {errorGeneral && <AvisoError>{errorGeneral}</AvisoError>}
 
-            <BarraAccionFija>
-              <Button type="button" variant="outline" onClick={closeForm} disabled={guardando}>
+            <div className="flex flex-col-reverse gap-2 pt-2 md:flex-row md:justify-end md:gap-3">
+              <Button type="button" variant="outline" size="lg" onClick={closeForm} disabled={guardando} className="max-md:w-full">
                 Cancelar
               </Button>
-              <Button type="submit" disabled={guardando} aria-busy={guardando || undefined}>
+              <Button type="submit" size="lg" disabled={guardando} aria-busy={guardando || undefined} className="max-md:w-full">
                 {guardando && <Spinner size="sm" aria-hidden />}
-                {guardando ? "Guardando…" : editingId ? "Guardar cambios" : "Crear sucursal"}
+                {guardando ? "Guardando…" : editingId ? "Guardar cambios" : soloAgencia ? "Crear sede" : "Crear sucursal"}
               </Button>
-            </BarraAccionFija>
+            </div>
           </form>
         )}
 
@@ -482,12 +486,16 @@ export function SucursalesTab({ sucursales: initialSucursales, miSucursalId: miS
           <EmptyState
             compacto
             icon={MapPin}
-            title="Todavía no tienes sucursales"
-            description="Cada empleado y cada encomienda pertenecen a una."
+            title={soloAgencia ? "Todavía no tienes sedes" : "Todavía no tienes sucursales"}
+            description={
+              soloAgencia
+                ? "Crea una oficina principal para poder invitar asesores de ventas a tu equipo."
+                : "Cada empleado y cada encomienda pertenecen a una."
+            }
             action={
               <Button onClick={openCreate}>
                 <Plus aria-hidden />
-                Nueva sucursal
+                {soloAgencia ? "Nueva sede" : "Nueva sucursal"}
               </Button>
             }
           />

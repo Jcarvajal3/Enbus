@@ -11,6 +11,7 @@ import type { Icon } from "@phosphor-icons/react";
 import {
   ETIQUETA_TIPO_ALIADO_CORTO,
   MODULOS_POR_DEFECTO,
+  esSoloAgencia,
   tieneModulo,
   type ModuloAliado,
   type TipoAliado,
@@ -181,6 +182,100 @@ export function navParaContexto(
   const tieneBoletos = tieneModulo(mods, "boletos_bus");
   const tienePaquetes = tieneModulo(mods, "paquetes_turisticos");
   const etiquetaAliado = ETIQUETA_TIPO_ALIADO_CORTO[tipo ?? "COOPERATIVA"];
+
+  // Agencias de viajes (solo paquetes turísticos): arquitectura plana para que las
+  // 4 tareas operativas diarias estén a 1 clic en escritorio y 1 toque en móvil.
+  if (esSoloAgencia(mods)) {
+    const todosGestion: NavItem[] = [
+      {
+        title: "Reembolsos",
+        href: "/cooperativas/reembolsos",
+        icon: ICONO_SECCION.reembolsos,
+        roles: AMBOS,
+        contador: "reembolsos_por_devolver",
+      },
+      {
+        title: "Empleados",
+        href: "/cooperativas/empleados",
+        icon: ICONO_SECCION.empleados,
+        roles: ADMIN,
+      },
+      {
+        title: etiquetaAliado,
+        tituloPagina: "Configuración",
+        href: "/cooperativas/configuracion",
+        icon: ICONO_SECCION.cooperativa,
+        roles: ADMIN,
+      },
+    ];
+    const gestionItems = todosGestion.filter((i) => i.roles.includes(rol));
+
+    const gruposAgencia: NavGrupo[] = [
+      {
+        id: "resumen",
+        titulo: "Resumen",
+        icon: ICONO_SECCION.resumen,
+        directo: true,
+        items: [{ title: "Resumen", href: "/cooperativas/dashboard", icon: ICONO_SECCION.resumen, roles: AMBOS }],
+      },
+      {
+        id: "reservas",
+        titulo: "Reservas",
+        icon: ICONO_SECCION.reservasPaquetes,
+        directo: true,
+        modulo: "paquetes_turisticos",
+        items: [
+          {
+            title: "Reservas",
+            href: "/cooperativas/reservas-paquetes",
+            icon: ICONO_SECCION.reservasPaquetes,
+            roles: AMBOS,
+            modulo: "paquetes_turisticos",
+          },
+        ],
+      },
+      {
+        id: "paquetes",
+        titulo: "Paquetes",
+        icon: ICONO_SECCION.paquetes,
+        directo: true,
+        modulo: "paquetes_turisticos",
+        items: [
+          {
+            title: "Paquetes",
+            href: "/cooperativas/paquetes",
+            icon: ICONO_SECCION.paquetes,
+            roles: AMBOS,
+            modulo: "paquetes_turisticos",
+          },
+        ],
+      },
+      {
+        id: "pagos",
+        titulo: "Pagos",
+        icon: ICONO_SECCION.pagos,
+        directo: true,
+        items: [
+          {
+            ...ITEM_PAGOS_POR_VERIFICAR,
+            title: "Pagos",
+            tituloPagina: "Pagos por verificar",
+          },
+        ],
+      },
+    ];
+
+    if (gestionItems.length > 0) {
+      gruposAgencia.push({
+        id: "configuracion",
+        titulo: "Gestión",
+        icon: Gear,
+        items: gestionItems,
+      });
+    }
+
+    return gruposAgencia;
+  }
 
   return NAV_GRUPOS.filter((g) => !g.modulo || tieneModulo(mods, g.modulo))
     .map((g) => {

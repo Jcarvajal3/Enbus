@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -39,9 +40,10 @@ import { StatusBadge, TonoBadge } from "@/components/status-badge";
 import { GrupoOpciones, OpcionTile } from "@/components/opcion-tile";
 import { PaginacionTabla, usePaginacion } from "@/components/paginacion-tabla";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { ETIQUETA_TIPO_ALIADO_CORTO, etiquetaRolPorAliado, type TipoAliado } from "@/lib/aliados";
 import { avisarError, avisarExito } from "@/lib/avisos";
 import { humanizeError } from "@/lib/errores";
-import { ROLES, etiquetaRol } from "@/lib/estados";
+import { ROLES } from "@/lib/estados";
 import { formatFechaVE, formatHoraVE } from "@/lib/fechas";
 import { ICONO_SECCION } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -68,10 +70,21 @@ export type InvitacionPendiente = {
   created_at: string;
 };
 
-const ROLES_INVITACION: { value: RolInvitacion; titulo: string; ayuda: string }[] = [
-  { value: "taquillero", titulo: ROLES.taquillero, ayuda: "Vende boletos y atiende encomiendas." },
-  { value: "admin_cooperativa", titulo: "Administrador", ayuda: "Además configura la cooperativa." },
-];
+function rolesInvitacion(tipo?: TipoAliado | null, soloAgencia = false): { value: RolInvitacion; titulo: string; ayuda: string }[] {
+  const aliadoMin = ETIQUETA_TIPO_ALIADO_CORTO[tipo ?? "COOPERATIVA"].toLowerCase();
+  return [
+    {
+      value: "taquillero",
+      titulo: etiquetaRolPorAliado("taquillero", tipo) || ROLES.taquillero,
+      ayuda: soloAgencia ? "Vende paquetes y gestiona reservas." : "Vende boletos y atiende encomiendas.",
+    },
+    {
+      value: "admin_cooperativa",
+      titulo: "Administrador",
+      ayuda: `Además configura la ${aliadoMin}.`,
+    },
+  ];
+}
 
 /** "sáb. 05/10 a las 2:30 p. m." */
 function venceEl(iso: string) {
@@ -92,12 +105,13 @@ function enlaceInvitacion(token: string) {
   return `${window.location.origin}/cooperativas/invite/${token}`;
 }
 
-function mensajeWhatsApp(cooperativa: string | null, enlace: string) {
-  return `Hola, te invito a usar el panel de ${cooperativa || "nuestra cooperativa"} en EnBus. Crea tu cuenta aquí (vence en 48 horas): ${enlace}`;
+function mensajeWhatsApp(cooperativa: string | null, enlace: string, tipo?: TipoAliado | null) {
+  const aliadoMin = ETIQUETA_TIPO_ALIADO_CORTO[tipo ?? "COOPERATIVA"].toLowerCase();
+  return `Hola, te invito a usar el panel de ${cooperativa || `nuestra ${aliadoMin}`} en EnBus. Crea tu cuenta aquí (vence en 48 horas): ${enlace}`;
 }
 
-function abrirWhatsApp(cooperativa: string | null, token: string) {
-  const texto = mensajeWhatsApp(cooperativa, enlaceInvitacion(token));
+function abrirWhatsApp(cooperativa: string | null, token: string, tipo?: TipoAliado | null) {
+  const texto = mensajeWhatsApp(cooperativa, enlaceInvitacion(token), tipo);
   window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener,noreferrer");
 }
 
@@ -118,6 +132,8 @@ export function EmpleadosClient({
   sucursales,
   invitaciones,
   cooperativaNombre,
+  tipoAliado,
+  soloAgencia = false,
   currentUserId,
   errorCarga = null,
   errorInvitaciones = null,
@@ -126,6 +142,8 @@ export function EmpleadosClient({
   sucursales: SucursalOpcion[];
   invitaciones: InvitacionPendiente[];
   cooperativaNombre: string | null;
+  tipoAliado?: TipoAliado | null;
+  soloAgencia?: boolean;
   currentUserId: string;
   errorCarga?: string | null;
   errorInvitaciones?: string | null;
@@ -133,6 +151,8 @@ export function EmpleadosClient({
   const router = useRouter();
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const { visibles, pagina, paginas, ir } = usePaginacion(empleados);
+  const sucursalesActivas = sucursales.filter((s) => s.activa);
+  const labelRol = (r: string) => etiquetaRolPorAliado(r, tipoAliado);
 
   // Hora actual en el cliente (evita diferencias entre servidor y navegador) y se actualiza cada minuto.
   const [ahora, setAhora] = useState(0);
@@ -237,11 +257,41 @@ export function EmpleadosClient({
       <InvitarDialog
         open={isInviteOpen}
         onOpenChange={setIsInviteOpen}
-        sucursales={sucursales.filter((s) => s.activa)}
+        sucursales={sucursalesActivas}
         hayInactivas={sucursales.some((s) => !s.activa)}
         cooperativaNombre={cooperativaNombre}
+        tipoAliado={tipoAliado}
+        soloAgencia={soloAgencia}
         onCreada={() => router.refresh()}
       />
+
+      {sucursalesActivas.length === 0 && (
+        <Alert>
+          <MapPin aria-hidden />
+          <AlertTitle>
+            {sucursales.length > 0
+              ? soloAgencia
+                ? "Tus sedes están desactivadas"
+                : "Tus sucursales están desactivadas"
+              : soloAgencia
+                ? "Crea tu primera sede para invitar asesores"
+                : "Crea tu primera sucursal para invitar empleados"}
+          </AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              {soloAgencia
+                ? "Cada miembro del equipo se asigna a una oficina o sede principal."
+                : "Cada empleado debe estar asignado a una sucursal activa."}
+            </span>
+            <Link
+              href="/cooperativas/configuracion?tab=sucursales"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              {soloAgencia ? "Ir a Sedes" : "Ir a Sucursales"}
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Invitaciones pendientes */}
       {hayInvitaciones && (
@@ -275,7 +325,7 @@ export function EmpleadosClient({
                       etiqueta={`Acciones de la invitación de ${inv.email}`}
                       leading={<IconTile icon={EnvelopeSimple} tone={vencida ? "neutral" : "sky"} />}
                       title={inv.email}
-                      subtitle={`${etiquetaRol(inv.role)} · ${nombreSucursal(inv.sucursal_id)}`}
+                      subtitle={`${labelRol(inv.role)} · ${nombreSucursal(inv.sucursal_id)}`}
                       badge={vencida ? <TonoBadge tono="neutro">Vencida</TonoBadge> : undefined}
                       meta={ahora > 0 && !vencida ? venceEn(inv.expira_at, ahora) : undefined}
                     />
@@ -303,7 +353,7 @@ export function EmpleadosClient({
                         <TableCell>
                           <span className="block font-medium text-foreground">{inv.email}</span>
                         </TableCell>
-                        <TableCell className="hidden lg:table-cell">{etiquetaRol(inv.role)}</TableCell>
+                        <TableCell className="hidden lg:table-cell">{labelRol(inv.role)}</TableCell>
                         <TableCell className="hidden lg:table-cell">{nombreSucursal(inv.sucursal_id)}</TableCell>
                         <TableCell>
                           {ahora === 0 ? (
@@ -348,7 +398,7 @@ export function EmpleadosClient({
                               <DropdownMenuContent align="end">
                                 {!vencida && (
                                   <>
-                                    <DropdownMenuItem onClick={() => abrirWhatsApp(cooperativaNombre, inv.token)}>
+                                    <DropdownMenuItem onClick={() => abrirWhatsApp(cooperativaNombre, inv.token, tipoAliado)}>
                                       <WhatsappLogo aria-hidden />
                                       Enviar por WhatsApp
                                     </DropdownMenuItem>
@@ -426,7 +476,7 @@ export function EmpleadosClient({
                   title={`${emp.nombre_completo}${emp.id === currentUserId ? " (tú)" : ""}`}
                   subtitle={emp.email ?? "Sin correo"}
                   badge={<StatusBadge status={emp.isBanned ? "SUSPENDIDA" : "ACTIVA"} dominio="cuenta" />}
-                  meta={etiquetaRol(emp.role)}
+                  meta={labelRol(emp.role)}
                 />
               )}
               tabla={() => (
@@ -456,7 +506,7 @@ export function EmpleadosClient({
                         </span>
                         <span className="block text-[13px] text-muted-foreground">{emp.email ?? "Sin correo"}</span>
                       </TableCell>
-                      <TableCell>{etiquetaRol(emp.role)}</TableCell>
+                      <TableCell>{labelRol(emp.role)}</TableCell>
                       <TableCell className="hidden lg:table-cell">
                         {emp.role === "admin_cooperativa" && !emp.sucursal_id ? "Todas" : nombreSucursal(emp.sucursal_id)}
                       </TableCell>
@@ -587,7 +637,7 @@ export function EmpleadosClient({
                     type="button"
                     variant="outline"
                     onClick={() => {
-                      abrirWhatsApp(cooperativaNombre, hojaInv.token);
+                      abrirWhatsApp(cooperativaNombre, hojaInv.token, tipoAliado);
                       setHojaInv(null);
                     }}
                   >
@@ -656,6 +706,8 @@ function InvitarDialog({
   sucursales,
   hayInactivas,
   cooperativaNombre,
+  tipoAliado,
+  soloAgencia,
   onCreada,
 }: {
   open: boolean;
@@ -664,6 +716,8 @@ function InvitarDialog({
   /** Hay sucursales, pero todas desactivadas. */
   hayInactivas: boolean;
   cooperativaNombre: string | null;
+  tipoAliado?: TipoAliado | null;
+  soloAgencia: boolean;
   onCreada(): void;
 }) {
   const [enviando, setEnviando] = useState(false);
@@ -674,6 +728,8 @@ function InvitarDialog({
           sucursales={sucursales}
           hayInactivas={hayInactivas}
           cooperativaNombre={cooperativaNombre}
+          tipoAliado={tipoAliado}
+          soloAgencia={soloAgencia}
           enviando={enviando}
           setEnviando={setEnviando}
           onCerrar={() => onOpenChange(false)}
@@ -688,6 +744,8 @@ function FormularioInvitacion({
   sucursales,
   hayInactivas,
   cooperativaNombre,
+  tipoAliado,
+  soloAgencia,
   enviando,
   setEnviando,
   onCerrar,
@@ -696,6 +754,8 @@ function FormularioInvitacion({
   sucursales: SucursalOpcion[];
   hayInactivas: boolean;
   cooperativaNombre: string | null;
+  tipoAliado?: TipoAliado | null;
+  soloAgencia: boolean;
   enviando: boolean;
   setEnviando(v: boolean): void;
   onCerrar(): void;
@@ -710,6 +770,7 @@ function FormularioInvitacion({
   const [resultado, setResultado] = useState<{ token: string; expiraAt: string; existente: boolean } | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [errorCopia, setErrorCopia] = useState<string | null>(null);
+  const opcionesRoles = rolesInvitacion(tipoAliado, soloAgencia);
 
   if (sucursales.length === 0) {
     return (
@@ -720,15 +781,23 @@ function FormularioInvitacion({
         <EmptyState
           compacto
           icon={MapPin}
-          title={hayInactivas ? "Tus sucursales están desactivadas" : "Primero crea una sucursal"}
-          description="Cada empleado trabaja en una."
+          title={
+            hayInactivas
+              ? soloAgencia
+                ? "Tus sedes están desactivadas"
+                : "Tus sucursales están desactivadas"
+              : soloAgencia
+                ? "Primero crea una sede"
+                : "Primero crea una sucursal"
+          }
+          description={soloAgencia ? "Cada asesor trabaja asociado a una sede." : "Cada empleado trabaja en una."}
         />
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCerrar}>
             Cancelar
           </Button>
           <Link href="/cooperativas/configuracion?tab=sucursales" className={buttonVariants({ variant: "default" })}>
-            Ir a Sucursales
+            {soloAgencia ? "Ir a Sedes" : "Ir a Sucursales"}
           </Link>
         </DialogFooter>
       </DialogContent>
@@ -768,7 +837,7 @@ function FormularioInvitacion({
             {copiado ? <Check aria-hidden /> : <Copy aria-hidden />}
             {copiado ? "Copiado" : "Copiar enlace"}
           </Button>
-          <Button type="button" variant="outline" onClick={() => abrirWhatsApp(cooperativaNombre, resultado.token)}>
+          <Button type="button" variant="outline" onClick={() => abrirWhatsApp(cooperativaNombre, resultado.token, tipoAliado)}>
             <WhatsappLogo aria-hidden />
             Enviar por WhatsApp
           </Button>
@@ -857,7 +926,7 @@ function FormularioInvitacion({
         <div className="grid gap-2">
           <p className="text-[13px] font-medium text-foreground">Rol</p>
           <GrupoOpciones etiqueta="Rol" className="grid gap-2 md:grid-cols-2">
-            {ROLES_INVITACION.map((r) => (
+            {opcionesRoles.map((r) => (
               <OpcionTile
                 key={r.value}
                 seleccionado={rol === r.value}

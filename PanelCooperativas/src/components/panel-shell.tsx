@@ -121,6 +121,7 @@ const RUTAS_SIN_BARRA_INFERIOR = [
   "/cooperativas/taquilla/boletos/cobrar/",
   "/cooperativas/taquilla/encomiendas/nueva",
   "/cooperativas/reservas-paquetes/vender",
+  "/cooperativas/paquetes/nuevo",
 ];
 
 function ocultaBarraInferior(pathname: string): boolean {
@@ -136,6 +137,7 @@ function CabeceraMovilPanel({ headerExtra }: { headerExtra?: React.ReactNode }) 
     <CabeceraMovil
       seccion={seccionDe(usePathname(), grupos)}
       extra={headerExtra}
+      contexto={user.cooperativa_nombre ?? undefined}
       nombre={user.nombre_completo}
       rol={etiquetaRolPorAliado(user.role, user.cooperativa_tipo)}
       login="/ingresar"
@@ -176,7 +178,10 @@ export function PanelShell({
       <MigaObjetoProvider>
         <SidebarProvider open={menu.open} onOpenChange={menu.onOpenChange}>
           {!movil && <AppSidebar />}
-          <SidebarInset className={cn("min-w-0 bg-canvas", !sinBarraInferior && CLASE_MAIN_MOVIL)}>
+          <SidebarInset
+            style={sinBarraInferior ? ({ "--alto-pestanas": "0px" } as React.CSSProperties) : undefined}
+            className={cn("min-w-0 bg-canvas", !sinBarraInferior && CLASE_MAIN_MOVIL)}
+          >
             {/* Conectividad: siempre arriba, sobre la barra */}
             <ConnectivityBanner />
             {/* Estado de la cooperativa (en revisión, rechazada, suspendida o desactivada): no se puede cerrar */}

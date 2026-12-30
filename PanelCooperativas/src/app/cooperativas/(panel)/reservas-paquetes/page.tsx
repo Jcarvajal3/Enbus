@@ -216,7 +216,7 @@ export default async function ReservasPaquetesPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-5 py-6 sm:px-8">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
           <TablaSkeleton columnas={6} conFiltros />
         </div>
       }

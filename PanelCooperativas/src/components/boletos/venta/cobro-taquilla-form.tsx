@@ -28,7 +28,7 @@ import { GrupoOpciones, OpcionTile } from "@/components/opcion-tile";
 import { useTasaBCV } from "@/components/tasa-bcv-provider";
 import { useUser } from "@/hooks/use-user";
 import { createClient } from "@/lib/supabase/client";
-import { formatBs, formatNumeroVE, formatUsd, leerMonto, usdABs } from "@/lib/dinero";
+import { formatBs, formatNumeroVE, formatUsd, leerMonto, usdABs, type MonedaPago } from "@/lib/dinero";
 import { hoyVE, sumarDiasVE } from "@/lib/fechas";
 import { cn } from "@/lib/utils";
 import type { TipoMetodoPago } from "@/lib/types/pagos";
@@ -93,11 +93,13 @@ type CobroFormProps = {
   onCobrar: (datos: DatosPagoTaquilla) => void;
   /** Texto del botón de la página ("Cobrar Bs 2.500,00"), que depende del método elegido. */
   onEtiqueta?: (texto: string) => void;
+  /** Moneda activa según el método elegido ("USD" para efectivo USD y Zelle; "VES" para el resto). */
+  onMoneda?: (moneda: MonedaPago) => void;
   /** Se está subiendo el comprobante antes de cobrar (la página lo muestra en su botón). */
   onSubiendo?: (subiendo: boolean) => void;
 };
 
-export function CobroTaquillaForm({ totalUsd, enviando, errorCampo, onCobrar, onEtiqueta, onSubiendo }: CobroFormProps) {
+export function CobroTaquillaForm({ totalUsd, enviando, errorCampo, onCobrar, onEtiqueta, onMoneda, onSubiendo }: CobroFormProps) {
   const { user } = useUser();
   const cooperativaId = user?.cooperativa_id;
   const supabase = useMemo(() => createClient(), []);
@@ -261,6 +263,13 @@ export function CobroTaquillaForm({ totalUsd, enviando, errorCampo, onCobrar, on
   useEffect(() => {
     onEtiquetaRef.current?.(textoCobrar);
   }, [textoCobrar]);
+  const onMonedaRef = useRef(onMoneda);
+  useEffect(() => {
+    onMonedaRef.current = onMoneda;
+  });
+  useEffect(() => {
+    onMonedaRef.current?.(enUsd ? "USD" : "VES");
+  }, [enUsd]);
   const onSubiendoRef = useRef(onSubiendo);
   useEffect(() => {
     onSubiendoRef.current = onSubiendo;

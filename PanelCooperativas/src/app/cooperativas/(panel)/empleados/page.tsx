@@ -1,6 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { exigirRolPanel } from "@/lib/supabase/auth-guards";
+import { esSoloAgencia } from "@/lib/aliados";
 import { humanizeError } from "@/lib/errores";
 import { EmpleadosClient, type Empleado, type InvitacionPendiente, type SucursalOpcion } from "./client";
 
@@ -96,6 +97,8 @@ export default async function EmpleadosPage() {
       sucursales={(sucursalesResult.data ?? []) as SucursalOpcion[]}
       invitaciones={(invitacionesResult.data ?? []) as InvitacionPendiente[]}
       cooperativaNombre={user.cooperativa_nombre ?? null}
+      tipoAliado={user.cooperativa_tipo}
+      soloAgencia={esSoloAgencia(user.cooperativa_modulos)}
       currentUserId={user.id}
       errorCarga={error ? humanizeError(error, "cargar los empleados") : null}
       errorInvitaciones={

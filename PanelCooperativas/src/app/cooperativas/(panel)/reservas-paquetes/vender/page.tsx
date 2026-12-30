@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { MigaObjeto } from "@/components/miga-objeto";
 import { VentaPaquetePagina } from "@/components/paquetes/venta/venta-paquete-pagina";
 import type {
   PaqueteParaVenta,
@@ -112,20 +113,23 @@ export default async function VenderPaquetePage({
     });
 
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 py-6">
-          <Skeleton className="h-10 w-56" />
-          <Skeleton className="h-44 w-full rounded-xl" />
-          <Skeleton className="h-52 w-full rounded-xl" />
-        </div>
-      }
-    >
-      <VentaPaquetePagina
-        paquetes={paquetes}
-        paqueteIdInicial={paqueteParam}
-        salidaIdInicial={salidaParam}
-      />
-    </Suspense>
+    <>
+      <MigaObjeto label="Vender paquete" />
+      <Suspense
+        fallback={
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 py-6">
+            <Skeleton className="h-10 w-56" />
+            <Skeleton className="h-44 w-full rounded-xl" />
+            <Skeleton className="h-52 w-full rounded-xl" />
+          </div>
+        }
+      >
+        <VentaPaquetePagina
+          paquetes={paquetes}
+          paqueteIdInicial={paqueteParam}
+          salidaIdInicial={salidaParam}
+        />
+      </Suspense>
+    </>
   );
 }

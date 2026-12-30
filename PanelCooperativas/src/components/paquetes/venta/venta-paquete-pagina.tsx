@@ -22,6 +22,7 @@ import {
   formatRangoFechasSalida,
 } from "@/components/paquetes/helpers";
 import { useTasaBCV } from "@/components/tasa-bcv-provider";
+import type { MonedaPago } from "@/lib/dinero";
 import type { DatosPagoTaquilla } from "@/lib/pagos-taquilla";
 import {
   LIMITES_PAQUETE,
@@ -124,6 +125,7 @@ export function VentaPaquetePagina({
   const [aviso, setAviso] = useState<{ texto: string; paso: PasoVentaPaquete } | null>(null);
   const [errorCobro, setErrorCobro] = useState<ErrorCampoCobro | null>(null);
   const [etiquetaCobro, setEtiquetaCobro] = useState("Cobrar");
+  const [monedaCobro, setMonedaCobro] = useState<MonedaPago>("VES");
   const [subiendoComprobante, setSubiendoComprobante] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState<VentaPaqueteResultado | null>(null);
@@ -384,7 +386,7 @@ export function VentaPaquetePagina({
       <BarraFlujo
         resumen={`${textoPersonas(personasEfectivas)} · ${paquete.titulo}`}
         total={{
-          valor: <TotalCorto usd={totalUsd} className="font-[inherit]" />,
+          valor: <TotalCorto usd={totalUsd} moneda={monedaCobro} className="font-[inherit]" />,
         }}
         principal={{
           etiqueta: etiquetaCobro,
@@ -457,6 +459,7 @@ export function VentaPaquetePagina({
             errorCampo={errorCobro}
             onCobrar={(datos) => void cobrar(datos)}
             onEtiqueta={setEtiquetaCobro}
+            onMoneda={setMonedaCobro}
             onSubiendo={setSubiendoComprobante}
           />
         )}

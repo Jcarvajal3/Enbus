@@ -543,8 +543,8 @@ export function AppSidebar() {
   const { grupos, conteo } = useMenuPanel();
 
   const rol = user.role as RolPanel;
-  const cooperativa =
-    user.cooperativa_nombre || ETIQUETA_TIPO_ALIADO_CORTO[user.cooperativa_tipo ?? "COOPERATIVA"];
+  const etiquetaAliado = ETIQUETA_TIPO_ALIADO_CORTO[user.cooperativa_tipo ?? "COOPERATIVA"];
+  const cooperativa = user.cooperativa_nombre || etiquetaAliado;
   const sucursal = user.sucursal_nombre;
   const contexto = sucursal ? `${cooperativa} · ${sucursal}` : cooperativa;
 
@@ -554,7 +554,7 @@ export function AppSidebar() {
         {!sucursal && rol === "taquillero" && (
           <span
             className="inline-flex w-fit items-center rounded-full bg-warning-light px-2.5 py-0.5 text-[13px] font-semibold text-warning-deep group-data-[collapsible=icon]:hidden"
-            title="Pídele al administrador de tu cooperativa que te asigne una sucursal."
+            title={`Pídele al administrador de tu ${etiquetaAliado.toLowerCase()} que te asigne una sucursal.`}
           >
             Sin sucursal
           </span>

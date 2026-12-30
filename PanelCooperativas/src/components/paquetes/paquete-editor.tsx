@@ -6,8 +6,11 @@ import {
   Archive,
   ArrowCounterClockwise,
   ArrowSquareOut,
+  CheckCircle,
+  Circle,
   Globe,
   Pause,
+  Tag,
 } from "@phosphor-icons/react";
 import { cambiarEstadoPaquete } from "@/app/cooperativas/(panel)/paquetes/actions";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -163,9 +166,22 @@ export function PaqueteEditor({
     return { ok: true };
   };
 
+  const proximaVendible = useMemo(
+    () => salidas.find((s) => s.estado === "DISPONIBLE" && s.cupos_disponibles > 0) ?? null,
+    [salidas]
+  );
+
   const secundarias: AccionSecundaria[] = useMemo(() => {
     if (!paquete) return [];
     const lista: AccionSecundaria[] = [];
+
+    if (paquete.estado === "PUBLICADO" && proximaVendible) {
+      lista.push({
+        etiqueta: "Vender cupo",
+        icono: Tag,
+        href: `/cooperativas/reservas-paquetes/vender?paquete=${encodeURIComponent(paquete.id)}&salida=${encodeURIComponent(proximaVendible.id)}`,
+      });
+    }
 
     if (paquete.estado === "PUBLICADO" && paquete.slug) {
       lista.push({
@@ -207,16 +223,14 @@ export function PaqueteEditor({
     }
 
     return lista;
-  }, [paquete, esAdmin, abrirConfirmEstado]);
+  }, [paquete, proximaVendible, esAdmin, abrirConfirmEstado]);
 
   const descripcionHeader = paquete
     ? `${formatDestinoPaquete(paquete.ciudad_destino, paquete.estado_destino)} · ${textoDuracionPaquete(paquete)}`
-    : "Completa la información básica y luego añade fotos, itinerario y fechas de salida.";
-
-  const deshabilitarTabsAvanzados = modo === "crear" || !paquete;
+    : "Sube tu flyer o completa solo lo esencial para crear tu paquete en segundos.";
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-5 py-6 sm:px-8">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <PageHeader
         title={paquete ? paquete.titulo : "Nuevo paquete"}
         description={descripcionHeader}
@@ -224,22 +238,93 @@ export function PaqueteEditor({
         secundarias={secundarias}
       />
 
+      {modo === "crear" ? (
+        <TabInformacion
+          modo="crear"
+          paquete={null}
+          cooperativaId={cooperativaId}
+          esAdmin={esAdmin}
+          onGuardado={(actualizado, meta) => {
+            const tabDestino = meta?.conSalidaCreada ? "salidas" : meta?.conPortadaSubida ? "salidas" : "fotos";
+            router.replace(`${rutaEditarPaquete(actualizado.id)}?tab=${tabDestino}`);
+          }}
+        />
+      ) : (
+        <>
+
       {paquete && paquete.estado === "BORRADOR" && esAdmin && (
         <Alert>
           <Globe aria-hidden />
-          <AlertTitle>Este paquete aún está en borrador</AlertTitle>
+          <AlertTitle>Borrador: prepara estos pasos para publicar</AlertTitle>
+          <AlertDescription className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px]">
+              <button
+                type="button"
+                onClick={() => setTabUrl("fotos")}
+                className="inline-flex items-center gap-1.5 font-medium text-foreground underline-offset-4 hover:underline"
+              >
+                {paquete.fotos.length > 0 ? (
+                  <CheckCircle weight="fill" className="size-4 text-success-text" aria-hidden />
+                ) : (
+                  <Circle className="size-4 text-muted-foreground" aria-hidden />
+                )}
+                {paquete.fotos.length > 0 ? `${paquete.fotos.length} foto(s)` : "Subir fotos"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTabUrl("salidas")}
+                className="inline-flex items-center gap-1.5 font-medium text-foreground underline-offset-4 hover:underline"
+              >
+                {resumenSalidas.totalActivas > 0 ? (
+                  <CheckCircle weight="fill" className="size-4 text-success-text" aria-hidden />
+                ) : (
+                  <Circle className="size-4 text-muted-foreground" aria-hidden />
+                )}
+                {resumenSalidas.totalActivas > 0
+                  ? `${resumenSalidas.totalActivas} salida(s) activa(s)`
+                  : "Programar salida"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTabUrl(null)}
+                className="inline-flex items-center gap-1.5 font-medium text-foreground underline-offset-4 hover:underline"
+              >
+                {paquete.descripcion_corta && paquete.incluye.length > 0 ? (
+                  <CheckCircle weight="fill" className="size-4 text-success-text" aria-hidden />
+                ) : (
+                  <Circle className="size-4 text-muted-foreground" aria-hidden />
+                )}
+                Descripción y servicios
+              </button>
+            </div>
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => abrirConfirmEstado("PUBLICADO")}
+              >
+                <Globe aria-hidden />
+                Publicar en la web
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {paquete && paquete.estado === "PUBLICADO" && resumenSalidas.totalActivas === 0 && esAdmin && (
+        <Alert variant="warning">
+          <Globe aria-hidden />
+          <AlertTitle>Publicado sin salidas disponibles</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>
-              Solo es visible en tu panel. Publícalo para que aparezca en el catálogo público de EnBus.
-            </span>
+            <span>Los clientes no pueden reservar hasta que programes al menos una fecha con cupos.</span>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => abrirConfirmEstado("PUBLICADO")}
+              onClick={() => setTabUrl("salidas")}
             >
-              <Globe aria-hidden />
-              Publicar en la web
+              Programar salida
             </Button>
           </AlertDescription>
         </Alert>
@@ -249,19 +334,18 @@ export function PaqueteEditor({
         value={tabActivo}
         onValueChange={(valor) => {
           const siguiente = String(valor) as TabId;
-          if (deshabilitarTabsAvanzados && siguiente !== "informacion") return;
           setTabUrl(siguiente === "informacion" ? null : siguiente);
         }}
         className="gap-6"
       >
-        <TabsList>
-          <TabsTrigger value="informacion" className="flex-none">
-            Información
+        <TabsList className="max-sm:w-full">
+          <TabsTrigger value="informacion" className="px-2.5 sm:flex-none sm:px-4">
+            <span className="sm:hidden">Info</span>
+            <span className="hidden sm:inline">Información</span>
           </TabsTrigger>
           <TabsTrigger
             value="fotos"
-            disabled={deshabilitarTabsAvanzados}
-            className="flex-none"
+            className="px-2.5 sm:flex-none sm:px-4"
           >
             Fotos
             {paquete && paquete.fotos.length > 0 && (
@@ -272,17 +356,16 @@ export function PaqueteEditor({
           </TabsTrigger>
           <TabsTrigger
             value="itinerario"
-            disabled={deshabilitarTabsAvanzados}
-            className="flex-none"
+            className="px-2.5 sm:flex-none sm:px-4"
           >
             Itinerario
           </TabsTrigger>
           <TabsTrigger
             value="salidas"
-            disabled={deshabilitarTabsAvanzados}
-            className="flex-none"
+            className="px-2.5 sm:flex-none sm:px-4"
           >
-            Salidas y cupos
+            <span className="sm:hidden">Salidas</span>
+            <span className="hidden sm:inline">Salidas y cupos</span>
             {paquete && resumenSalidas.totalActivas > 0 && (
               <span className="min-w-5 rounded-full bg-surface-dark px-1.5 text-xs leading-5 font-semibold text-foreground tabular-nums">
                 {resumenSalidas.totalActivas}
@@ -293,14 +376,11 @@ export function PaqueteEditor({
 
         <TabsContent value="informacion">
           <TabInformacion
-            modo={modo}
+            modo="editar"
             paquete={paquete}
+            cooperativaId={cooperativaId}
             esAdmin={esAdmin}
             onGuardado={(actualizado) => {
-              if (modo === "crear") {
-                router.replace(`${rutaEditarPaquete(actualizado.id)}?tab=fotos`);
-                return;
-              }
               setPaquete(actualizado);
               router.refresh();
             }}
@@ -346,6 +426,8 @@ export function PaqueteEditor({
           </>
         )}
       </Tabs>
+        </>
+      )}
 
       <ConfirmDialog
         open={Boolean(estadoConfirmar)}
