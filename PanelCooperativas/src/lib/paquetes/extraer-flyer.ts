@@ -1,7 +1,7 @@
 // ─── Extracción y normalización de datos de paquetes desde flyer o texto ─────
-// Convierte la salida de IA (Gemini / OpenAI) o un texto promocional pegado por
-// la agencia en campos 100 % compatibles con el esquema de `paquetes` y
-// `paquete_salidas` de EnBus.
+// Convierte texto leído por OCR offline (Tesseract.js), texto promocional pegado
+// de WhatsApp/Instagram o salida de IA en campos 100 % compatibles con el esquema
+// de `paquetes` y `paquete_salidas` de EnBus.
 
 import { ciudadVE, normalizarCiudad } from "@/lib/ciudades";
 import { CIUDADES_POR_ESTADO, ESTADOS_VENEZUELA } from "@/lib/data/venezuela";
@@ -23,6 +23,8 @@ export interface SalidaSugeridaFlyer {
   notas: string | null;
 }
 
+export type FuenteExtraccionFlyer = "ocr_local" | "texto_local" | "ia";
+
 export interface DatosPaqueteExtraidos {
   titulo: string | null;
   estado_destino: string | null;
@@ -42,7 +44,9 @@ export interface DatosPaqueteExtraidos {
   politica_cancelacion: string | null;
   salida_sugerida: SalidaSugeridaFlyer | null;
   campos_detectados: string[];
-  fuente: "ia" | "texto_local";
+  fuente: FuenteExtraccionFlyer;
+  texto_ocr?: string | null;
+  confianza_ocr?: number | null;
 }
 
 /** Destinos turísticos frecuentes en Venezuela para selección en 1 clic. */
@@ -60,31 +64,137 @@ export const DESTINOS_RAPIDOS_VE: ReadonlyArray<{
   { etiqueta: "Adícora", estado: "falcon", ciudad: "adicora" },
 ];
 
-/** Alias turísticos frecuentes que mapean a estado/ciudad del catálogo oficial. */
+/**
+ * Alias turísticos frecuentes que mapean a estado/ciudad del catálogo oficial.
+ * Los nombres largos y distintivos prescinden de `\b` estricto al inicio para
+ * tolerar caracteres pegados por OCR (ej. `XCHICHIRIVICHE`).
+ */
 const ALIAS_DESTINOS_TURISTICOS: ReadonlyArray<{
   patron: RegExp;
   estado: string;
   ciudad: string;
+  nombreBonito: string;
 }> = [
-  { patron: /\b(chichiriviche|cayo\s+sal|cayo\s+muerto|cayo\s+peraza|cayo\s+pelon|las\s+cuevas|los\s+juanes)\b/i, estado: "falcon", ciudad: "chichiriviche" },
-  { patron: /\b(tucacas|cayo\s+sombrero|playuela|boca\s+seca|morrocoy)\b/i, estado: "falcon", ciudad: "chichiriviche" },
-  { patron: /\b(adicora|paraguana|cabo\s+san\s+roman)\b/i, estado: "falcon", ciudad: "adicora" },
-  { patron: /\b(medanos|coro)\b/i, estado: "falcon", ciudad: "coro" },
-  { patron: /\b(choroni|puerto\s+colombia|playa\s+grande|chuao|cepe)\b/i, estado: "aragua", ciudad: "choroni" },
-  { patron: /\b(ocumare\s+de\s+la\s+costa|bahia\s+de\s+cata|cata|cuyagua|la\s+cienaga)\b/i, estado: "aragua", ciudad: "ocumare_de_la_costa" },
-  { patron: /\b(colonia\s+tovar)\b/i, estado: "aragua", ciudad: "la_victoria" },
-  { patron: /\b(margarita|porlamar|playa\s+el\s+agua|parguito|el\s+yaque|isla\s+de\s+coche|coche)\b/i, estado: "nueva_esparta", ciudad: "porlamar" },
-  { patron: /\b(pampatar)\b/i, estado: "nueva_esparta", ciudad: "pampatar" },
-  { patron: /\b(juan\s+griego)\b/i, estado: "nueva_esparta", ciudad: "juan_griego" },
-  { patron: /\b(mochima|puerto\s+la\s+cruz|lecheria|el\s+faro|isla\s+de\s+plata)\b/i, estado: "anzoategui", ciudad: "puerto_la_cruz" },
-  { patron: /\b(merida|mukumbari|teleferico|pico\s+espejo|pico\s+bolivar|laguna\s+de\s+mucubaji)\b/i, estado: "merida", ciudad: "merida" },
-  { patron: /\b(apartaderos|pico\s+el\s+aguila)\b/i, estado: "merida", ciudad: "apartaderos" },
-  { patron: /\b(mucuchies)\b/i, estado: "merida", ciudad: "mucuchies" },
-  { patron: /\b(gran\s+sabana|roraima|santa\s+elena)\b/i, estado: "bolivar", ciudad: "santa_elena_de_uairen" },
-  { patron: /\b(canaima|salto\s+angel)\b/i, estado: "bolivar", ciudad: "ciudad_bolivar" },
-  { patron: /\b(patanemo|isla\s+larga|puerto\s+cabello)\b/i, estado: "carabobo", ciudad: "puerto_cabello" },
-  { patron: /\b(higuerote|rio\s+chico|buche|totumo)\b/i, estado: "miranda", ciudad: "rio_chico" },
-  { patron: /\b(chuspa|caruao|la\s+sabana|los\s+caracas)\b/i, estado: "la_guaira", ciudad: "chuspa" },
+  {
+    patron: /(chichiriviche|cayo\s+sal|cayo\s+muerto|cayo\s+peraza|cayo\s+pelon|las\s+cuevas|los\s+juanes)/i,
+    estado: "falcon",
+    ciudad: "chichiriviche",
+    nombreBonito: "Chichiriviche",
+  },
+  {
+    patron: /(tucacas|cayo\s+sombrero|playuela|boca\s+seca|morrocoy)/i,
+    estado: "falcon",
+    ciudad: "chichiriviche",
+    nombreBonito: "Morrocoy",
+  },
+  {
+    patron: /(adicora|paraguana|cabo\s+san\s+roman)/i,
+    estado: "falcon",
+    ciudad: "adicora",
+    nombreBonito: "Adícora",
+  },
+  {
+    patron: /(medanos|\bcoro\b)/i,
+    estado: "falcon",
+    ciudad: "coro",
+    nombreBonito: "Coro",
+  },
+  {
+    patron: /(choroni|puerto\s+colombia|playa\s+grande|\bchuao\b|\bcepe\b)/i,
+    estado: "aragua",
+    ciudad: "choroni",
+    nombreBonito: "Choroní",
+  },
+  {
+    patron: /(ocumare\s+de\s+la\s+costa|bahia\s+de\s+cata|\bcata\b|cuyagua|la\s+cienaga)/i,
+    estado: "aragua",
+    ciudad: "ocumare_de_la_costa",
+    nombreBonito: "Ocumare de la Costa",
+  },
+  {
+    patron: /(colonia\s+tovar)/i,
+    estado: "aragua",
+    ciudad: "la_victoria",
+    nombreBonito: "Colonia Tovar",
+  },
+  {
+    patron: /(margarita|porlamar|playa\s+el\s+agua|parguito|el\s+yaque|isla\s+de\s+coche)/i,
+    estado: "nueva_esparta",
+    ciudad: "porlamar",
+    nombreBonito: "Isla de Margarita",
+  },
+  {
+    patron: /(pampatar)/i,
+    estado: "nueva_esparta",
+    ciudad: "pampatar",
+    nombreBonito: "Pampatar",
+  },
+  {
+    patron: /(juan\s+griego)/i,
+    estado: "nueva_esparta",
+    ciudad: "juan_griego",
+    nombreBonito: "Juan Griego",
+  },
+  {
+    patron: /(mochima|puerto\s+la\s+cruz|lecheria|isla\s+de\s+plata)/i,
+    estado: "anzoategui",
+    ciudad: "puerto_la_cruz",
+    nombreBonito: "Mochima",
+  },
+  {
+    patron: /(merida|mukumbari|teleferico|pico\s+espejo|pico\s+bolivar|mucubaji)/i,
+    estado: "merida",
+    ciudad: "merida",
+    nombreBonito: "Mérida",
+  },
+  {
+    patron: /(apartaderos|pico\s+el\s+aguila)/i,
+    estado: "merida",
+    ciudad: "apartaderos",
+    nombreBonito: "Apartaderos",
+  },
+  {
+    patron: /(mucuchies)/i,
+    estado: "merida",
+    ciudad: "mucuchies",
+    nombreBonito: "Mucuchíes",
+  },
+  {
+    patron: /(gran\s+sabana|roraima|santa\s+elena)/i,
+    estado: "bolivar",
+    ciudad: "santa_elena_de_uairen",
+    nombreBonito: "La Gran Sabana",
+  },
+  {
+    patron: /(canaima|salto\s+angel)/i,
+    estado: "bolivar",
+    ciudad: "ciudad_bolivar",
+    nombreBonito: "Canaima",
+  },
+  {
+    patron: /(patanemo|isla\s+larga|puerto\s+cabello)/i,
+    estado: "carabobo",
+    ciudad: "puerto_cabello",
+    nombreBonito: "Puerto Cabello",
+  },
+  {
+    patron: /(higuerote|rio\s+chico|buche|totumo)/i,
+    estado: "miranda",
+    ciudad: "rio_chico",
+    nombreBonito: "Higuerote",
+  },
+  {
+    patron: /(chuspa|caruao|los\s+caracas)/i,
+    estado: "la_guaira",
+    ciudad: "chuspa",
+    nombreBonito: "Chuspa",
+  },
+  {
+    patron: /(playa\s+colorada|arapito|santa\s+fe|cumana)/i,
+    estado: "sucre",
+    ciudad: "cumana",
+    nombreBonito: "Playa Colorada",
+  },
 ];
 
 const MESES_ES: Record<string, number> = {
@@ -118,38 +228,55 @@ function recorteMultilinea(valor: unknown, max: number): string | null {
   return limpio ? limpio.slice(0, max) : null;
 }
 
+/**
+ * Elimina frases de origen ("Salidas desde Caracas, Maracay..." o "Caracas nos vamos a")
+ * para no confundir la ciudad de salida con el destino del paquete.
+ */
+function quitarFrasesDeOrigen(texto: string): string {
+  return texto
+    .replace(/salidas?\s+desde[^\n.]+/gi, " ")
+    .replace(/saliendo\s+desde[^\n.]+/gi, " ")
+    .replace(/punto\s+de\s+encuentro[^\n.]+/gi, " ")
+    .replace(/\b[a-z\s]{3,25}\bnos\s+vamos\s+a\b/gi, " ");
+}
+
 function resolverEstadoYCiudad(
   estadoRaw: string | null | undefined,
   ciudadRaw: string | null | undefined,
   textoContexto = ""
-): { estado: string | null; ciudad: string | null } {
-  const combinado = quitarTildes([ciudadRaw, estadoRaw, textoContexto].filter(Boolean).join(" "));
+): { estado: string | null; ciudad: string | null; nombreBonito: string | null } {
+  const contextoDestino = quitarFrasesDeOrigen(quitarTildes(textoContexto));
+  const combinado = quitarTildes([ciudadRaw, estadoRaw, contextoDestino].filter(Boolean).join(" "));
 
   // 1. Si vino ciudad concreta, buscarla primero en el catálogo oficial.
   if (ciudadRaw?.trim()) {
     const porCatalogo = ciudadVE(ciudadRaw.trim(), estadoRaw ?? undefined) ?? ciudadVE(ciudadRaw.trim());
     if (porCatalogo) {
-      return { estado: porCatalogo.estado.clave, ciudad: porCatalogo.ciudad.clave };
+      return {
+        estado: porCatalogo.estado.clave,
+        ciudad: porCatalogo.ciudad.clave,
+        nombreBonito: porCatalogo.ciudad.nombre,
+      };
     }
   }
 
   // 2. Alias turísticos venezolanos (Chichiriviche, Morrocoy, Choroní, Margarita, etc.).
   for (const alias of ALIAS_DESTINOS_TURISTICOS) {
     if (alias.patron.test(combinado)) {
-      if (/\btucacas\b/i.test(combinado) && alias.estado === "falcon") {
-        return { estado: "falcon", ciudad: "tucacas" };
+      if (/tucacas/i.test(combinado) && !/chichiriviche/i.test(combinado) && alias.estado === "falcon") {
+        return { estado: "falcon", ciudad: "tucacas", nombreBonito: "Tucacas" };
       }
-      return { estado: alias.estado, ciudad: alias.ciudad };
+      return { estado: alias.estado, ciudad: alias.ciudad, nombreBonito: alias.nombreBonito };
     }
   }
 
-  // 3. Buscar coincidencia directa con cualquier ciudad del catálogo en el contexto.
+  // 3. Buscar coincidencia directa con cualquier ciudad del catálogo en el contexto sin orígenes.
   const normContexto = ` ${combinado.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
   for (const est of ESTADOS_VE) {
     for (const ciu of est.ciudades) {
       const nombreNorm = quitarTildes(ciu.nombre).toLowerCase();
       if (nombreNorm.length >= 4 && normContexto.includes(` ${nombreNorm} `)) {
-        return { estado: est.clave, ciudad: ciu.clave };
+        return { estado: est.clave, ciudad: ciu.clave, nombreBonito: ciu.nombre };
       }
     }
   }
@@ -162,11 +289,15 @@ function resolverEstadoYCiudad(
     );
     if (estEncontrado) {
       const ciudades = CIUDADES_POR_ESTADO[estEncontrado.value] ?? [];
-      return { estado: estEncontrado.value, ciudad: ciudades[0]?.value ?? null };
+      return {
+        estado: estEncontrado.value,
+        ciudad: ciudades[0]?.value ?? null,
+        nombreBonito: ciudades[0]?.label ?? estEncontrado.label,
+      };
     }
   }
 
-  return { estado: null, ciudad: null };
+  return { estado: null, ciudad: null, nombreBonito: null };
 }
 
 function normalizarHoraHHMM(raw: unknown): string | null {
@@ -205,6 +336,20 @@ function fechaIsoValida(v: unknown): string | null {
   return limpio;
 }
 
+function construirFechaFutura(dia: number, mes: number, anioExplicito?: number): string | null {
+  if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+  const hoy = hoyVE();
+  const anioActual = Number.parseInt(hoy.slice(0, 4), 10);
+  let anio = anioExplicito && anioExplicito >= 2024 && anioExplicito <= 2035 ? anioExplicito : anioActual;
+  let iso = `${anio}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+  if (!fechaIsoValida(iso)) return null;
+  if (!anioExplicito && iso < hoy) {
+    anio += 1;
+    iso = `${anio}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+  }
+  return fechaIsoValida(iso);
+}
+
 function aNumeroPositivo(v: unknown): number | null {
   if (typeof v === "number") {
     return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null;
@@ -228,7 +373,9 @@ function aEntero(v: unknown): number | null {
   return null;
 }
 
-function construirCamposDetectados(d: Omit<DatosPaqueteExtraidos, "campos_detectados" | "fuente">): string[] {
+function construirCamposDetectados(
+  d: Omit<DatosPaqueteExtraidos, "campos_detectados" | "fuente" | "texto_ocr" | "confianza_ocr">
+): string[] {
   const lista: string[] = [];
   if (d.titulo) lista.push("Título");
   if (d.estado_destino && d.ciudad_destino) lista.push("Destino");
@@ -247,11 +394,37 @@ function construirCamposDetectados(d: Omit<DatosPaqueteExtraidos, "campos_detect
   return lista;
 }
 
-/** Normaliza la respuesta cruda (JSON de IA o parser local) al contrato estricto de EnBus. */
+/** Limpia ruido típico de OCR de una línea y decide si es texto legible útil. */
+function limpiarLineaOCR(linea: string): string {
+  return linea
+    .replace(/^[\s•✓✔✅⭐🌴☀️🏖️🚌📌👉\-_=|><~—–\[\](){}.,:;"'`]+/, "")
+    .replace(/[\s_=|><~—–\[\](){}]+$/, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function esLineaLegible(linea: string): boolean {
+  if (linea.length < 4) return false;
+  const letras = (linea.match(/[a-záéíóúñü]/gi) ?? []).length;
+  const digitos = (linea.match(/\d/g) ?? []).length;
+  const utiles = letras + digitos;
+  if (utiles < 4) return false;
+  // Descartar líneas con demasiados símbolos raros de fotos/fondos
+  const sinEspacios = linea.replace(/\s+/g, "").length;
+  if (sinEspacios === 0 || utiles / sinEspacios < 0.62) return false;
+  // Descartar basura tipo "PE UU E. NACHA des" (muchas palabras de 1-2 letras)
+  const palabras = linea.split(/\s+/).filter(Boolean);
+  const palabrasLargas = palabras.filter((p) => p.replace(/[^a-záéíóúñü0-9]/gi, "").length >= 3);
+  if (palabras.length >= 4 && palabrasLargas.length / palabras.length < 0.45) return false;
+  return true;
+}
+
+/** Normaliza la respuesta cruda (OCR, texto local o JSON de IA) al contrato estricto de EnBus. */
 export function normalizarDatosExtraidos(
   raw: Record<string, unknown>,
-  fuente: "ia" | "texto_local",
-  textoContexto = ""
+  fuente: FuenteExtraccionFlyer,
+  textoContexto = "",
+  meta?: { texto_ocr?: string | null; confianza_ocr?: number | null }
 ): DatosPaqueteExtraidos {
   const titulo = recorte(raw.titulo, LIMITES_PAQUETE.MAX_TITULO);
   const { estado: estado_destino, ciudad: ciudad_destino } = resolverEstadoYCiudad(
@@ -279,8 +452,10 @@ export function normalizarDatosExtraidos(
       ? raw.tipo_duracion
       : null;
 
-  let duracion_dias: number | null = diasRaw !== null && diasRaw >= 1 && diasRaw <= LIMITES_PAQUETE.MAX_DIAS ? diasRaw : null;
-  let duracion_noches: number | null = nochesRaw !== null && nochesRaw >= 0 && nochesRaw <= LIMITES_PAQUETE.MAX_NOCHES ? nochesRaw : null;
+  let duracion_dias: number | null =
+    diasRaw !== null && diasRaw >= 1 && diasRaw <= LIMITES_PAQUETE.MAX_DIAS ? diasRaw : null;
+  let duracion_noches: number | null =
+    nochesRaw !== null && nochesRaw >= 0 && nochesRaw <= LIMITES_PAQUETE.MAX_NOCHES ? nochesRaw : null;
 
   if (duracion_dias !== null && duracion_dias >= 2) {
     tipo_duracion = "MULTI_DIA";
@@ -361,43 +536,64 @@ export function normalizarDatosExtraidos(
     ...base,
     campos_detectados: construirCamposDetectados(base),
     fuente,
+    texto_ocr: meta?.texto_ocr ?? null,
+    confianza_ocr: meta?.confianza_ocr ?? null,
   };
 }
 
 /**
- * Parser determinístico local para textos promocionales (WhatsApp / Instagram).
- * Funciona al instante sin claves de IA externas y sirve de respaldo automático.
+ * Parser determinístico local y offline para texto de OCR (Tesseract.js) o
+ * mensajes promocionales pegados de WhatsApp / Instagram.
  */
-export function extraerDesdeTextoLocal(texto: string): DatosPaqueteExtraidos {
+export function extraerDesdeTextoLocal(
+  texto: string,
+  opciones?: { fuente?: FuenteExtraccionFlyer; confianzaOcr?: number | null }
+): DatosPaqueteExtraidos {
+  const fuente: FuenteExtraccionFlyer = opciones?.fuente ?? "texto_local";
   const limpio = texto.trim();
   const sinTildes = quitarTildes(limpio);
-  const lineas = limpio
-    .split(/\r?\n/)
-    .map((l) => l.replace(/^[\s•✓✔✅⭐🌴☀️🏖️🚌📌👉-]+/, "").trim())
-    .filter(Boolean);
 
-  // 1. Precio en USD
+  const lineasRaw = limpio.split(/\r?\n/).map(limpiarLineaOCR).filter(Boolean);
+  const lineasLimpias = lineasRaw.filter(esLineaLegible);
+
+  // 1. Destino primero (nos ayuda a construir un título limpio si el OCR tuvo ruido)
+  const destinoResuelto = resolverEstadoYCiudad(null, null, limpio);
+
+  // 2. Precio en USD (tolerante a espacios de OCR como "$ 99", "$ 99 99", "USD 45", "65$")
   let precio_usd: number | null = null;
-  const precioMatch =
-    /(?:\$|USD\s*|US\$\s*)(\d{1,4}(?:[.,]\d{1,2})?)|(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:\$|USD|dolares|dólares)/i.exec(
-      limpio
-    );
-  if (precioMatch) {
-    precio_usd = aNumeroPositivo(precioMatch[1] ?? precioMatch[2]);
+  const patronesPrecio = [
+    /(?:\$|USD|US\$)\s*(\d{1,4})(?:\s*[.,]\s*(\d{2}))?/i,
+    /(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:\$|USD|d[oó]lares)/i,
+    /(?:precio(?:\s+especial)?|inversi[oó]n|costo|tarifa|desde)\s*[:\-]?\s*\$?\s*(\d{1,4})(?:[.,](\d{2}))?/i,
+  ];
+  for (const rx of patronesPrecio) {
+    const m = rx.exec(limpio);
+    if (m) {
+      const candidato = m[2] ? `${m[1]}.${m[2]}` : m[1];
+      const num = aNumeroPositivo(candidato);
+      if (num !== null && num >= 5 && num <= 9999 && !(num >= 2024 && num <= 2035)) {
+        precio_usd = num;
+        break;
+      }
+    }
   }
 
-  // 2. Duración
+  // 3. Duración (ej. "2 Días y 1 noche", "3D/2N", "Full Day", "Fin de semana")
   let tipo_duracion: TipoDuracionPaquete | null = null;
   let duracion_dias: number | null = null;
   let duracion_noches: number | null = null;
-  const multiMatch = /(\d{1,2})\s*d[ií]as?(?:\s*(?:y|\/|\+)\s*(\d{1,2})\s*noches?)?/i.exec(limpio);
+
+  const multiMatch =
+    /(\d{1,2})\s*d[ií]as?(?:\s*(?:y|\/|\+)\s*(\d{1,2})\s*noches?)?/i.exec(limpio) ??
+    /\b(\d{1,2})\s*d\s*[/+y]\s*(\d{1,2})\s*n\b/i.exec(sinTildes);
+
   if (multiMatch) {
     const d = Number.parseInt(multiMatch[1], 10);
     const n = multiMatch[2] ? Number.parseInt(multiMatch[2], 10) : Math.max(0, d - 1);
-    if (d >= 2) {
+    if (d >= 2 && d <= LIMITES_PAQUETE.MAX_DIAS) {
       tipo_duracion = "MULTI_DIA";
       duracion_dias = d;
-      duracion_noches = n;
+      duracion_noches = Math.min(d, n);
     } else if (d === 1) {
       tipo_duracion = "FULL_DAY";
       duracion_dias = 1;
@@ -407,47 +603,96 @@ export function extraerDesdeTextoLocal(texto: string): DatosPaqueteExtraidos {
     tipo_duracion = "FULL_DAY";
     duracion_dias = 1;
     duracion_noches = 0;
+  } else if (/fin\s+de\s+semana/i.test(sinTildes)) {
+    tipo_duracion = "MULTI_DIA";
+    duracion_dias = 2;
+    duracion_noches = 1;
   }
 
-  // 3. Fechas y hora de salida
-  const anioActual = Number.parseInt(hoyVE().slice(0, 4), 10);
+  // 4. Fechas de salida (texto español o DD/MM/YYYY)
   let fecha_inicio: string | null = null;
   let fecha_fin: string | null = null;
+
   const rangoEs =
-    /(?:del\s+)?(\d{1,2})\s*(?:al|a|y|-)\s*(\d{1,2})\s*de\s*([a-záéíóú]+)(?:\s*(?:de\s*)?(\d{4}))?/i.exec(
+    /(?:del\s+)?(\d{1,2})\s*(?:al|a|y|-)\s*(\d{1,2})\s*de\s*([a-z]+)(?:\s*(?:de\s*|del\s*)?(\d{4}))?/i.exec(
       sinTildes
     );
   if (rangoEs) {
     const d1 = Number.parseInt(rangoEs[1], 10);
     const d2 = Number.parseInt(rangoEs[2], 10);
     const mes = MESES_ES[rangoEs[3].toLowerCase()];
-    const anio = rangoEs[4] ? Number.parseInt(rangoEs[4], 10) : anioActual;
-    if (mes && d1 >= 1 && d1 <= 31 && d2 >= 1 && d2 <= 31) {
-      fecha_inicio = `${anio}-${String(mes).padStart(2, "0")}-${String(d1).padStart(2, "0")}`;
-      fecha_fin = `${anio}-${String(mes).padStart(2, "0")}-${String(d2).padStart(2, "0")}`;
-      if (!tipo_duracion && d2 > d1) {
-        tipo_duracion = "MULTI_DIA";
-        duracion_dias = d2 - d1 + 1;
-        duracion_noches = d2 - d1;
+    const anio = rangoEs[4] ? Number.parseInt(rangoEs[4], 10) : undefined;
+    if (mes) {
+      fecha_inicio = construirFechaFutura(d1, mes, anio);
+      if (fecha_inicio) {
+        const anioResuelto = Number.parseInt(fecha_inicio.slice(0, 4), 10);
+        fecha_fin = construirFechaFutura(d2, mes, anioResuelto) ?? fecha_inicio;
+        if (!tipo_duracion && d2 > d1) {
+          tipo_duracion = "MULTI_DIA";
+          duracion_dias = d2 - d1 + 1;
+          duracion_noches = d2 - d1;
+        }
       }
     }
   } else {
-    const fechaUnica = /(\d{1,2})\s*de\s*([a-záéíóú]+)(?:\s*(?:de\s*)?(\d{4}))?/i.exec(sinTildes);
+    const fechaUnica =
+      /(\d{1,2})\s*de\s*([a-z]+)(?:\s*(?:de\s*|del\s*)?(\d{4}))?/i.exec(sinTildes);
     if (fechaUnica) {
       const d1 = Number.parseInt(fechaUnica[1], 10);
       const mes = MESES_ES[fechaUnica[2].toLowerCase()];
-      const anio = fechaUnica[3] ? Number.parseInt(fechaUnica[3], 10) : anioActual;
-      if (mes && d1 >= 1 && d1 <= 31) {
-        fecha_inicio = `${anio}-${String(mes).padStart(2, "0")}-${String(d1).padStart(2, "0")}`;
+      const anio = fechaUnica[3] ? Number.parseInt(fechaUnica[3], 10) : undefined;
+      if (mes) {
+        fecha_inicio = construirFechaFutura(d1, mes, anio);
+      }
+    } else {
+      const numFecha = /\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/.exec(sinTildes);
+      if (numFecha) {
+        const d1 = Number.parseInt(numFecha[1], 10);
+        const mes = Number.parseInt(numFecha[2], 10);
+        let anio = numFecha[3] ? Number.parseInt(numFecha[3], 10) : undefined;
+        if (anio !== undefined && anio < 100) anio += 2000;
+        fecha_inicio = construirFechaFutura(d1, mes, anio);
       }
     }
   }
 
-  const horaMatch = /(?:saliendo|salida|hora)[^0-9]{0,25}(\d{1,2}(?::\d{2})?\s*(?:a\.?\s*m\.?|p\.?\s*m\.?)|\d{1,2}:\d{2})/i.exec(limpio)
-    ?? /(\d{1,2}:\d{2}\s*(?:a\.?\s*m\.?|p\.?\s*m\.?))/i.exec(limpio);
-  const hora_salida = horaMatch ? normalizarHoraHHMM(horaMatch[1]) : null;
+  // 5. Hora de salida y nota de horario (tolerante a OCR tipo "Saliendo los vienes a las 11:00 My")
+  let hora_salida: string | null = null;
+  const horaExplicita =
+    /(?:saliendo|salida|hora(?:\s+de\s+salida)?)[^\n\d]{0,30}(\d{1,2}(?::\d{2})?\s*(?:a\.?\s*m\.?|p\.?\s*m\.?)|\d{1,2}:\d{2})/i.exec(
+      limpio
+    );
+  if (horaExplicita) {
+    hora_salida = normalizarHoraHHMM(horaExplicita[1]);
+    // Si el OCR mutiló "PM" en "11:00 My" junto a "saliendo" + viernes/noche/retornando
+    if (
+      hora_salida &&
+      !/a\.?\s*m\.?|p\.?\s*m\.?/i.test(horaExplicita[1]) &&
+      /(?:viernes|noche|nocturn|my\b)/i.test(horaExplicita[0] + limpio.slice(horaExplicita.index, horaExplicita.index + 65))
+    ) {
+      const h = Number.parseInt(hora_salida.slice(0, 2), 10);
+      if (h >= 7 && h <= 11) {
+        hora_salida = `${String(h + 12).padStart(2, "0")}${hora_salida.slice(2)}`;
+      }
+    }
+  } else {
+    const primeraHora = /(\d{1,2}:\d{2}\s*(?:a\.?\s*m\.?|p\.?\s*m\.?))/i.exec(limpio);
+    if (primeraHora) hora_salida = normalizarHoraHHMM(primeraHora[1]);
+  }
 
-  // 4. Ciudad de salida / punto de encuentro
+  const lineasHorario = lineasLimpias.filter((l) =>
+    /(?:saliendo|retornando|regreso|hora\s+de\s+salida)/i.test(l)
+  );
+  const notaSalida =
+    lineasHorario.length > 0
+      ? lineasHorario
+          .join(" · ")
+          .replace(/\bvienes\b/gi, "viernes")
+          .replace(/(\d{1,2}:\d{2})\s*My\b/g, "$1 PM")
+          .slice(0, LIMITES_PAQUETE.MAX_NOTAS_SALIDA)
+      : null;
+
+  // 6. Ciudad de salida / punto de encuentro
   let ciudad_salida: string | null = null;
   let punto_encuentro: string | null = null;
   const salidaMatch = /salidas?\s+desde\s+([^\n.]+)/i.exec(limpio);
@@ -455,35 +700,112 @@ export function extraerDesdeTextoLocal(texto: string): DatosPaqueteExtraidos {
     const listaOrigen = salidaMatch[1].trim();
     punto_encuentro = `Salidas desde ${listaOrigen}`;
     ciudad_salida = listaOrigen.split(/[,/|·]/)[0]?.trim() ?? null;
+  } else {
+    const vamosMatch = /\b(caracas|valencia|maracay|barquisimeto|maracaibo|merida|san\s+cristobal|puerto\s+ordaz|puerto\s+la\s+cruz|maturin|los\s+teques|guarenas|guatire)\b[^\n]{0,18}nos\s+vamos\s+a/i.exec(
+      sinTildes
+    );
+    if (vamosMatch) {
+      ciudad_salida = vamosMatch[1].trim();
+    }
   }
 
-  // 5. Incluye (keywords + lista tras "Incluye")
+  // 7. Servicios incluidos (catálogo turístico venezolano)
   const incluyeDetectado: string[] = [];
   const CATALOGO_INCLUYE: Array<[RegExp, string]> = [
+    [/transporte.*wifi|a\/a.*wifi|wifi/i, "Transporte A/A con WiFi"],
     [/transporte|bus|autobus|unidad|traslado\s+terrestre/i, "Transporte ida y vuelta"],
     [/hospedaje|posada|hotel|alojamiento/i, "Hospedaje"],
     [/comidas|alimentaci[oó]n/i, "Comidas"],
     [/desayuno/i, "Desayuno"],
     [/almuerzo/i, "Almuerzo"],
-    [/lancha|pe[ñn]ero|traslado\s+mar[ií]timo|cayos/i, "Traslado en lancha a los cayos"],
+    [/cena\b/i, "Cena"],
+    [/lancha|pe[ñn]ero|traslado\s+mar[ií]timo/i, "Traslado en lancha"],
+    [/cayos|cayo\s+/i, "Ida a los cayos"],
     [/gu[ií]a/i, "Guía turístico"],
-    [/animaci[oó]n|recreaci[oó]n|m[uú]sica/i, "Animación y recreación"],
+    [/animaci[oó]n|recreaci[oó]n|m[uú]sica/i, "Animación"],
     [/hidrataci[oó]n|agua|bebidas/i, "Hidratación"],
-    [/wifi/i, "Transporte con A/A y WiFi"],
+    [/toldo|silla/i, "Toldos y sillas"],
+    [/foto|dron|fotograf/i, "Fotografías del recorrido"],
     [/seguro/i, "Seguro de viaje"],
+    [/entrada|brazalete|acceso/i, "Entradas incluidas"],
+    [/snack|refrigerio|merienda/i, "Refrigerio"],
   ];
   for (const [rx, label] of CATALOGO_INCLUYE) {
-    if (rx.test(limpio)) incluyeDetectado.push(label);
+    if (rx.test(limpio)) {
+      // Evitar duplicar "Transporte ida y vuelta" si ya se agregó "Transporte A/A con WiFi"
+      if (label === "Transporte ida y vuelta" && incluyeDetectado.includes("Transporte A/A con WiFi")) {
+        continue;
+      }
+      incluyeDetectado.push(label);
+    }
   }
 
-  // 6. Título y descripción
-  const titulo = lineas[0] ? lineas[0].slice(0, LIMITES_PAQUETE.MAX_TITULO) : null;
+  // 8. Itinerario sugerido desde lugares/paradas mencionados en el flyer
+  const itinerario: ItemItinerario[] = [];
+  const lineasParadas = lineasLimpias.filter(
+    (l) =>
+      /(?:cayo\s+|playa\s+|paseo\s+a|isla\s+|laguna\s+|cascada\s+|telef[eé]rico|mirador|salto\s+|d[ií]a\s+\d)/i.test(
+        l
+      ) && !/precio|incluye|saliendo|retornando|salidas\s+desde/i.test(l)
+  );
+  lineasParadas.slice(0, 6).forEach((parada, idx) => {
+    const limpiaParada = parada
+      .replace(/^[^a-z0-9áéíóúñ]+/i, "")
+      .replace(/^(?:d[ií]a\s*\d+\s*[:\-–.]?\s*)/i, "")
+      .replace(/^mii\s*\+?\s*/i, "")
+      .trim();
+    if (limpiaParada.length >= 4) {
+      const diaEstimado =
+        duracion_dias && duracion_dias >= 2 ? Math.min(duracion_dias, idx + 1) : 1;
+      itinerario.push({
+        dia: diaEstimado,
+        titulo: limpiaParada.slice(0, 90),
+        detalle: "",
+      });
+    }
+  });
+
+  // 9. Título inteligente y limpio (evita ruido OCR como "E XCHICHIRIVICHE <=")
+  let titulo: string | null = null;
+  const esFullDay = tipo_duracion === "FULL_DAY" || /full\s*day/i.test(limpio);
+  const mencionaParque = /parque\s+nacional\s+([a-záéíóúñ\s]{3,30})/i.exec(limpio);
+
+  if (destinoResuelto.nombreBonito) {
+    const prefijo = esFullDay ? "Full Day" : "Tour";
+    const subtituloParque =
+      mencionaParque &&
+      !quitarTildes(mencionaParque[1]).toLowerCase().includes(quitarTildes(destinoResuelto.nombreBonito).toLowerCase())
+        ? ` · Parque Nacional ${mencionaParque[1].trim().replace(/[:.,;]+$/, "")}`
+        : "";
+    titulo = `${prefijo} ${destinoResuelto.nombreBonito}${subtituloParque}`.slice(
+      0,
+      LIMITES_PAQUETE.MAX_TITULO
+    );
+  } else {
+    const lineaTitulo =
+      lineasLimpias.find(
+        (l) =>
+          l.length >= 8 &&
+          l.length <= 90 &&
+          !/(?:precio|incluye|saliendo|retornando|\$|usd)/i.test(l)
+      ) ?? lineasLimpias[0];
+    titulo = lineaTitulo ? lineaTitulo.slice(0, LIMITES_PAQUETE.MAX_TITULO) : null;
+  }
+
+  // 10. Descripciones limpias (solo líneas legibles)
+  const lineasDesc = lineasLimpias.filter(
+    (l) => !/^(?:incluye|precio\s+especial|\$\s*\d+)$/i.test(l)
+  );
   const descripcion_corta =
-    lineas.slice(0, 3).join(" · ").slice(0, LIMITES_PAQUETE.MAX_DESC_CORTA) || null;
+    lineasDesc.slice(0, 3).join(" · ").slice(0, LIMITES_PAQUETE.MAX_DESC_CORTA) || null;
+  const descripcion =
+    lineasDesc.join("\n").slice(0, LIMITES_PAQUETE.MAX_DESC) || null;
 
   return normalizarDatosExtraidos(
     {
       titulo,
+      estado_destino: destinoResuelto.estado,
+      ciudad_destino: destinoResuelto.ciudad,
       ciudad_salida,
       punto_encuentro,
       tipo_duracion,
@@ -491,21 +813,25 @@ export function extraerDesdeTextoLocal(texto: string): DatosPaqueteExtraidos {
       duracion_noches,
       precio_usd,
       descripcion_corta,
-      descripcion: limpio.slice(0, LIMITES_PAQUETE.MAX_DESC),
+      descripcion,
       incluye: incluyeDetectado,
       no_incluye: [],
-      itinerario: [],
+      itinerario,
       salida_sugerida: fecha_inicio
         ? {
             fecha_inicio,
             fecha_fin: fecha_fin ?? fecha_inicio,
             hora_salida,
             cupos_totales: 20,
-            notas: null,
+            notas: notaSalida,
           }
         : null,
     },
-    "texto_local",
-    limpio
+    fuente,
+    limpio,
+    {
+      texto_ocr: fuente === "ocr_local" ? limpio : null,
+      confianza_ocr: opciones?.confianzaOcr ?? null,
+    }
   );
 }
